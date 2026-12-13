@@ -50,7 +50,7 @@ nav a:hover{color:var(--ink)}
 .facts span{white-space:nowrap}
 .facts b{color:var(--amber);font-weight:600}
 
-/* Portal animation: original 16 x 16 pixel art drawn in the script, shown pixel-sharp */
+/* Portal animation: the game's own 16 x 16 textures, shown pixel-sharp */
 .portal{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:clamp(24px,5vw,72px);align-items:center}
 .stage{background:radial-gradient(circle at 50% 55%,#1c140b,#0d0a07 70%);border:1px solid var(--edge);padding:clamp(20px,4vw,48px);display:grid;place-items:center;min-height:460px;transition:background .8s}
 .stage.lit{background:radial-gradient(circle at 50% 55%,#4a2f15,#0d0a07 72%)}
@@ -59,9 +59,9 @@ nav a:hover{color:var(--ink)}
 .b{filter:brightness(.5);transition:filter .8s}
 .lit .b{filter:brightness(1)}
 .b.gone{background:none!important}
-.b .crack{position:absolute;inset:0;background-size:100% 100%;image-rendering:pixelated}
+.b .crack{position:absolute;inset:0;background-size:100% 100%;image-rendering:pixelated;mix-blend-mode:multiply}
 .o{background:rgb(0 0 0/.3)}
-.o::before{content:"";position:absolute;inset:0;background:var(--glass) 0 0/100% 100%;image-rendering:pixelated;box-shadow:0 0 24px rgb(139 90 43/.55);opacity:0;transition:opacity .4s var(--d,0s)}
+.o::before{content:"";position:absolute;inset:0;background:var(--glass) 0 0/100% 100%,rgb(139 90 43/.25);image-rendering:pixelated;box-shadow:0 0 24px rgb(139 90 43/.55);opacity:0;transition:opacity .4s var(--d,0s)}
 .lit .o::before{opacity:1}
 .dust{position:absolute;width:7%;height:7%;background:#b07a42;opacity:0}
 .lit .dust{animation:drift 3.2s steps(12) infinite}
@@ -162,60 +162,14 @@ footer{border-top:1px solid var(--edge);color:var(--dim);font-size:14px;padding-
   </div>
 </section>
 
-<footer><div class="in">Backrooms by ChickenSplash · <a href="https://github.com/ChickenSplash/backrooms">Source</a> · GPL-3.0-or-later · Not affiliated with Mojang or Microsoft. Screenshots taken with shaders.</div></footer>
+<footer><div class="in">Backrooms by ChickenSplash · <a href="https://github.com/ChickenSplash/backrooms">Source</a> · GPL-3.0-or-later · Not affiliated with Mojang or Microsoft. Bookshelf, lantern, stained glass and block-breaking textures are Mojang's. Screenshots taken with shaders.</div></footer>
 
 <script>
 {
   // Portal: unlit, a lantern goes in, it lights, a bookshelf is broken, it goes out, and again.
-  // All pixel art is drawn here from scratch (16 x 16), not taken from the game.
-  const tile = (draw) => { const c = document.createElement('canvas'); c.width = c.height = 16; draw(c.getContext('2d')); return c.toDataURL(); };
-  const px = (g, col, x, y, w = 1, h = 1) => { g.fillStyle = col; g.fillRect(x, y, w, h); };
-  let seed = 7; const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647;
-  const shelf = tile(g => {
-    px(g, '#9a7646', 0, 0, 16, 16);
-    for (const y of [0, 7, 15]) px(g, '#b08a55', 0, y, 16, 1);
-    for (const y of [2, 8]) px(g, '#6b4e2b', 1, y, 14, 1);
-    px(g, '#6b4e2b', 0, 0, 1, 16); px(g, '#6b4e2b', 15, 0, 1, 16);
-    const books = ['#a8323a', '#7d2430', '#2f5fb3', '#244a8c', '#4f8f35', '#3b6e27', '#c9a13b', '#6a2f80', '#8a5a2b'];
-    for (const [y0, h] of [[3, 4], [9, 6]]) {
-      let x = 1;
-      while (x < 15) {
-        const w = rnd() < 0.3 ? 2 : 1, c = books[Math.floor(rnd() * books.length)];
-        const top = rnd() < 0.35 ? 1 : 0;
-        if (rnd() < 0.08) { px(g, '#3a2a18', x, y0, w, h); x += w; continue; }
-        px(g, '#3a2a18', x, y0, w, top);
-        px(g, c, x, y0 + top, Math.min(w, 15 - x), h - top);
-        px(g, 'rgba(255,255,255,.25)', x, y0 + top + 1, 1, 1);
-        x += w;
-      }
-    }
-  });
-  const glass = tile(g => {
-    px(g, 'rgba(139,90,43,.62)', 0, 0, 16, 16);
-    px(g, 'rgba(92,56,24,.9)', 0, 0, 16, 1); px(g, 'rgba(92,56,24,.9)', 0, 15, 16, 1);
-    px(g, 'rgba(92,56,24,.9)', 0, 0, 1, 16); px(g, 'rgba(92,56,24,.9)', 15, 0, 1, 16);
-    for (const [x, y] of [[3, 3], [4, 4], [5, 5], [10, 9], [11, 10]]) px(g, 'rgba(230,180,120,.45)', x, y);
-  });
-  const lantern = tile(g => {
-    const d = '#2f3036', m = '#4a4c55', l = '#6a6d78';
-    px(g, d, 7, 0, 2, 1); px(g, d, 6, 1, 1, 2); px(g, d, 9, 1, 1, 2);
-    px(g, d, 5, 3, 6, 1); px(g, m, 5, 4, 6, 2); px(g, l, 6, 4, 4, 1);
-    px(g, d, 5, 6, 1, 6); px(g, d, 10, 6, 1, 6);
-    px(g, '#ffb43b', 6, 6, 4, 6); px(g, '#ffd36b', 7, 7, 2, 4); px(g, '#fff3c4', 7, 8, 2, 2);
-    px(g, m, 5, 12, 6, 1); px(g, d, 5, 13, 6, 1); px(g, l, 6, 12, 2, 1);
-  });
-  const cracks = [1, 2, 3, 4].map(stage => tile(g => {
-    let s2 = 11;
-    const r2 = () => (s2 = s2 * 48271 % 2147483647) / 2147483647;
-    for (let line = 0; line < stage * 2; line++) {
-      let x = 8, y = 8;
-      for (let k = 0; k < 3 + stage * 2; k++) {
-        px(g, 'rgba(20,12,6,.85)', x, y);
-        x += Math.round(r2() * 2 - 1) || (line % 2 ? 1 : -1); y += Math.round(r2() * 2 - 1);
-        x = Math.max(0, Math.min(15, x)); y = Math.max(0, Math.min(15, y));
-      }
-    }
-  }));
+  // Block and item textures from Minecraft 26.4 (Mojang's, in textures/).
+  const shelf = 'textures/bookshelf.png', glass = 'textures/brown_stained_glass.png', lantern = 'textures/lantern.png';
+  const cracks = [2, 4, 6, 8].map(n => `textures/destroy_stage_${n}.png`);
 
   const frame = document.getElementById('frame'), stage = document.getElementById('stage');
   frame.style.setProperty('--glass', `url(${glass})`);

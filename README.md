@@ -42,3 +42,5 @@ Stop the server and delete the jar. The world loads as plain vanilla: the Backro
 ## Licence
 
 GPL-3.0-or-later. See [LICENSE](LICENSE).
+
+The Minecraft textures in `showcase/textures/` (bookshelf, lantern, brown stained glass, block-breaking stages) belong to Mojang and are not covered by this licence.

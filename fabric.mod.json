@@ -1,0 +1,31 @@
+{
+  "schemaVersion": 1,
+  "id": "backrooms",
+  "version": "0.8.0",
+  "name": "Backrooms",
+  "description": "A dark, five-level bookshelf maze dimension with zones, stairwells, lanterns, hidden loot and the odd enderman, reached through lantern-lit bookshelf portals. Server-side only and vanilla blocks only, so players need nothing and the world stays vanilla without it.",
+  "authors": [
+    "ChickenSplash"
+  ],
+  "contact": {
+    "homepage": "https://github.com/ChickenSplash/backrooms",
+    "sources": "https://github.com/ChickenSplash/backrooms",
+    "issues": "https://github.com/ChickenSplash/backrooms/issues"
+  },
+  "license": "GPL-3.0-or-later",
+  "environment": "*",
+  "entrypoints": {
+    "main": [
+      "dev.chickensplash.backrooms.Backrooms"
+    ]
+  },
+  "depends": {
+    "fabricloader": ">=0.16",
+    "minecraft": "~26.4",
+    "fabric-lifecycle-events-v1": "*",
+    "fabric-resource-loader-v0": "*",
+    "java": ">=25",
+    "fabric-command-api-v2": "*",
+    "fabric-events-interaction-v0": "*"
+  }
+}

@@ -1,0 +1,702 @@
+package dev.chickensplash.backrooms;
+
+import java.util.ArrayDeque;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.SplittableRandom;
+import java.util.concurrent.ConcurrentHashMap;
+
+/**
+ * The whole Backrooms layout as plain Java (no Minecraft classes), so it can be checked offline.
+ * Everything is worked out from the world seed, the same way every time.
+ *
+ * Height 32: bedrock at y 0 and 31, and five levels of 6 blocks each (floor, 4 rows of wall,
+ * ceiling). Level L's floor is at y 1 + 6L.
+ *
+ * Each level is cut into square regions of {@link #REGION} blocks. A region has a zone (which
+ * sets its character) and a corridor width of 1 to 4, i.e. a grid period of 2 to 5 (60 divides
+ * by all of them, so the region borders are always wall lines). Each region is a perfect maze,
+ * plus loops, rooms of several shapes, wall openings of several shapes, and gaps in its west and
+ * north borders, so each level is one connected maze. Stairwells join the levels.
+ */
+final class Layout {
+    static final int REGION = 60;
+    static final int LEVELS = 5;
+    static final int HEIGHT = 32;
+    static final int TOP = HEIGHT - 1;
+
+    // Block codes in a column. Stair codes are a base plus a direction (0 N, 1 E, 2 S, 3 W).
+    static final byte AIR = 0, BEDROCK = 1, FLOOR = 2, WALL = 3, CEILING = 4, OAK_CEILING = 5,
+        LANTERN = 11, SOUL_LANTERN = 12, COPPER_LANTERN = 13, EXPOSED_COPPER_LANTERN = 14,
+        WEATHERED_COPPER_LANTERN = 15, OXIDIZED_COPPER_LANTERN = 16,
+        OAK_STAIR = 20, BIRCH_STAIR = 24, SANDSTONE_STAIR = 28, BIRCH_STAIR_TOP = 32, SANDSTONE_STAIR_TOP = 36, CHISELED = 40,
+        ENCHANTING_TABLE = 44, CHEST = 45, LECTERN = 49, STONE_FLOOR = 53, STONE_BRICK_STAIR = 54,
+        STONE_BRICK_STAIR_TOP = 58;
+    static final int CODES = 62;
+
+    /** Stone brick floor areas: each floor area (Voronoi over 4 x 4 regions) has a 1 in this chance per level. */
+    static final int STONE_FLOOR_ONE_IN = 5;
+
+    /** Enchanting rooms: each region has this chance per level of one. */
+    static final int LIBRARY_ONE_IN = 3;
+    /** Chests and lecterns: a 2 in this chance per floor block in a corner (or dead end), or along one wall. */
+    static final int CORNER_ONE_IN = 300, EDGE_ONE_IN = 1500;
+
+    static boolean isLectern(byte b) {
+        return b >= LECTERN && b < LECTERN + 4;
+    }
+
+    static boolean isChest(byte b) {
+        return b >= CHEST && b < CHEST + 4;
+    }
+
+    /** Chiseled bookshelves: a wall column gets one (on a reachable row, facing a corridor) with this chance per level. */
+    static final int CHISELED_ONE_IN = 120;
+
+    static boolean isChiseled(byte b) {
+        return b >= CHISELED && b < CHISELED + 4;
+    }
+
+    static boolean isLantern(byte b) {
+        return b >= LANTERN && b <= OXIDIZED_COPPER_LANTERN;
+    }
+
+    static boolean isStair(byte b) {
+        return (b >= OAK_STAIR && b < BIRCH_STAIR_TOP) || (b >= STONE_BRICK_STAIR && b < STONE_BRICK_STAIR + 4);
+    }
+
+    // Wall segment shapes and which of the 4 wall rows (bit 0 = bottom) stay solid.
+    static final byte CLOSED = 0, FULL = 1, WINDOW = 2;
+    private static final int[] SHAPE_MASK = {0b1111, 0b0000, 0b1001};
+
+    /** Lanterns: at most one per LANTERN_GRID square, placed in its middle part so two are never closer than 5 blocks. */
+    static final int LANTERN_GRID = 8, LANTERN_MARGIN = 2;
+
+
+    enum Room { PLAIN, HALL, RING, CROSS, ELL }
+
+    enum Zone {
+        //            id                   title                width 1,2,3,4            loops rooms  plain,hall,ring,cross,ell        lower  oak   lantern
+        STACKS("the_stacks", "The Stacks", new int[] {5, 45, 40, 10}, 0.06, 1, 3, new int[] {40, 15, 15, 15, 15}, 0.10, 0.12, 0.45),
+        NARROWS("the_narrows", "The Narrows", new int[] {45, 40, 15, 0}, 0.02, 0, 1, new int[] {60, 0, 20, 10, 10}, 0.20, 0.12, 0.35),
+        HALLS("the_halls", "The Halls", new int[] {0, 15, 40, 45}, 0.12, 2, 4, new int[] {20, 60, 10, 10, 0}, 0.05, 0.12, 0.60),
+        READING_ROOMS("the_reading_rooms", "The Reading Rooms", new int[] {0, 40, 45, 15}, 0.08, 3, 6, new int[] {30, 10, 20, 20, 20}, 0.08, 0.20, 0.90);
+
+        static final int[] WEIGHTS = {40, 20, 20, 20};
+
+        final String id, title;
+        final int[] widths, rooms;
+        final double loops, lower, oak, lantern;
+        final int minRooms, maxRooms;
+
+        /**
+         * @param lower chance a patch of corridor has its ceiling 1 or 2 lower (doubled for 1-wide corridors)
+         * @param oak chance a patch at normal height has an oak ceiling (lowered ones always do)
+         * @param lantern chance each lantern square has a lantern
+         */
+        Zone(String id, String title, int[] widths, double loops, int minRooms, int maxRooms, int[] rooms,
+                double lower, double oak, double lantern) {
+            this.id = id;
+            this.title = title;
+            this.widths = widths;
+            this.loops = loops;
+            this.minRooms = minRooms;
+            this.maxRooms = maxRooms;
+            this.rooms = rooms;
+            this.lower = lower;
+            this.oak = oak;
+            this.lantern = lantern;
+        }
+    }
+
+    /** One region of one level. Cells are indexed [cx][cz]; each owns its west and north wall and its north-west pillar. */
+    record Plan(Zone zone, int period, int cells, byte[][] west, byte[][] north, boolean[][] pillarOpen,
+            boolean[][] solid, boolean[] westGap, boolean[] northGap, byte[][] lower, boolean[][] oak, boolean[][] room) {}
+
+    /** What a block column on one level looks like: solid wall rows, how far the ceiling is lowered, its material, and a bookshelf lintel where two ceiling heights meet. */
+    record Spot(int mask, int lower, boolean oak, boolean lintel) {
+        static final Spot OPEN = new Spot(0, 0, false, false);
+        static final Spot SOLID = new Spot(0b1111, 0, false, false);
+    }
+
+    /** A stairwell from level {@code gap} up to {@code gap + 1}; it climbs from (x0, z0) towards {@code dir} (0 N, 1 E, 2 S, 3 W). */
+    record Stair(int gap, int x0, int z0, int dir) {
+        int u(int x, int z) {
+            return switch (dir) { case 1 -> x - x0; case 3 -> x0 - x; case 2 -> z - z0; default -> z0 - z; };
+        }
+        int v(int x, int z) {
+            return dir == 1 || dir == 3 ? z - z0 : x - x0;
+        }
+        boolean contains(int x, int z) {
+            int u = u(x, z), v = v(x, z);
+            return u >= -2 && u <= 7 && v >= -1 && v <= 2;
+        }
+    }
+
+    /** An enchanting room on one level: a table at (x0, z0) in a ring of bookshelves 2 blocks out, with two openings. */
+    record Library(int level, int x0, int z0, boolean alongX) {
+        boolean contains(int x, int z) {
+            return Math.abs(x - x0) <= 3 && Math.abs(z - z0) <= 3;
+        }
+    }
+
+    private Layout() {}
+
+    static int floorY(int level) {
+        return 1 + 6 * level;
+    }
+
+    static int levelOf(int y) {
+        return Math.max(0, Math.min(LEVELS - 1, Math.floorDiv(y - 1, 6)));
+    }
+
+    // ---- Columns ----
+
+    /** Block codes from y 0 to 31 at (x, z). */
+    static byte[] column(long seed, int x, int z) {
+        byte[] c = baseColumn(seed, x, z);
+        for (int level = 0; level < LEVELS; level++) {
+            int at = lanternAt(seed, Math.floorDiv(x, LANTERN_GRID), Math.floorDiv(z, LANTERN_GRID), level);
+            if (at == NONE || unpackX(at) != (x & 0xFFF) || unpackZ(at) != (z & 0xFFF)) continue;
+            c[lanternY(c, level)] = (byte) unpackKind(at);
+        }
+        if (inFeature(seed, x, z)) return c;
+        int[][] sides = {{0, -1}, {1, 0}, {0, 1}, {-1, 0}};
+        // Chests and lecterns (as rare as each other), tucked into corners or against a wall, in rooms
+        // or corridors, facing the open side. Never where they'd block a 1-wide corridor: there only at dead ends.
+        for (int level = 0; level < LEVELS; level++) {
+            int y = floorY(level) + 1;
+            int period = cellFloor(seed, x, z, level);
+            if (period == 0 || c[y] != AIR || c[y + 1] != AIR) continue;
+            boolean[] wall = new boolean[4];
+            int walls = 0;
+            for (int d = 0; d < 4; d++) {
+                byte b = baseColumn(seed, x + sides[d][0], z + sides[d][1])[y];
+                wall[d] = b != AIR;
+                if (wall[d]) walls++;
+            }
+            if (walls == 0 || walls == 4 || (period == 2 && walls < 3)) continue;
+            SplittableRandom r = random(seed, x, z, level, 12);
+            int roll = r.nextInt(walls >= 2 ? CORNER_ONE_IN : EDGE_ONE_IN);
+            if (roll > 1) continue;
+            byte kind = roll == 0 ? CHEST : LECTERN;
+            int start = r.nextInt(4);
+            for (int i = 0; i < 4; i++) {
+                int d = (start + i) % 4;
+                if (!wall[d] && wall[(d + 2) % 4]) {
+                    c[y] = (byte) (kind + d);
+                    break;
+                }
+            }
+        }
+        for (int level = 0; level < LEVELS; level++) {
+            SplittableRandom r = random(seed, x, z, level, 9);
+            if (r.nextInt(CHISELED_ONE_IN) != 0) continue;
+            int y = floorY(level) + 1 + r.nextInt(3);
+            if (c[y] != WALL) continue;
+            int start = r.nextInt(4);
+            for (int i = 0; i < 4; i++) {
+                int d = (start + i) % 4, nx = x + sides[d][0], nz = z + sides[d][1];
+                if (inFeature(seed, nx, nz)) continue;
+                if (baseColumn(seed, nx, nz)[y] == AIR) {
+                    c[y] = (byte) (CHISELED + d);
+                    break;
+                }
+            }
+        }
+        return c;
+    }
+
+    /** Everything but the random lanterns. */
+    static byte[] baseColumn(long seed, int x, int z) {
+        byte[] c = new byte[HEIGHT];
+        c[0] = BEDROCK;
+        c[TOP] = BEDROCK;
+        int rx = Math.floorDiv(x, REGION), rz = Math.floorDiv(z, REGION);
+        List<Stair> stairs = stairs(seed, rx, rz);
+        List<Library> libraries = libraries(seed, rx, rz);
+        for (int level = 0; level < LEVELS; level++) {
+            int f = floorY(level);
+            Spot spot = carved(stairs, libraries, level, x, z) ? Spot.OPEN : spot(seed, x, z, level);
+            c[f] = stoneFloor(seed, rx, rz, level) ? STONE_FLOOR : FLOOR;
+            c[f + 5] = spot.oak ? OAK_CEILING : CEILING;
+            for (int r = 0; r < 4; r++) {
+                byte b = (spot.mask >> r & 1) != 0 ? WALL : AIR;
+                if (b == AIR && r >= 4 - spot.lower) b = spot.lintel ? WALL : OAK_CEILING;
+                c[f + 1 + r] = b;
+            }
+        }
+        for (Stair s : stairs) {
+            if (s.contains(x, z)) stairBlocks(c, s, x, z);
+        }
+        for (Library l : libraries) {
+            if (l.contains(x, z)) libraryBlocks(c, l, x, z);
+        }
+        return c;
+    }
+
+    /** Where a lantern would hang in this column on this level, or -1: under a ceiling, with at least 2 clear blocks below it. */
+    static int lanternY(byte[] c, int level) {
+        int f = floorY(level), air = 0;
+        while (air < 4 && c[f + 1 + air] == AIR) air++;
+        byte above = c[f + 1 + air];
+        if (air < 3 || (above != CEILING && above != OAK_CEILING)) return -1;
+        return f + air;
+    }
+
+    private static final int NONE = -1;
+    private static final ConcurrentHashMap<Key, Integer> LANTERNS = new ConcurrentHashMap<>();
+
+    /** The lantern in one grid square on one level, packed (x, z, kind), or NONE. */
+    private static int lanternAt(long seed, int gx, int gz, int level) {
+        if (LANTERNS.size() > 65536) LANTERNS.clear();
+        return LANTERNS.computeIfAbsent(new Key(seed, gx, gz, level), k -> {
+            SplittableRandom r = random(seed, gx, gz, level, 7);
+            int x0 = gx * LANTERN_GRID, z0 = gz * LANTERN_GRID;
+            Zone zone = zone(seed, Math.floorDiv(x0, REGION), Math.floorDiv(z0, REGION), level);
+            if (r.nextDouble() >= zone.lantern) return NONE;
+            int roll = r.nextInt(20);
+            int kind = roll < 16 ? LANTERN : roll < 18 ? SOUL_LANTERN : COPPER_LANTERN + r.nextInt(4);
+            // Try the middle part of the square from a random start, so narrow corridors get one too.
+            int side = LANTERN_GRID - 2 * LANTERN_MARGIN, start = r.nextInt(side * side);
+            for (int i = 0; i < side * side; i++) {
+                int j = (start + i) % (side * side);
+                int x = x0 + LANTERN_MARGIN + j % side, z = z0 + LANTERN_MARGIN + j / side;
+                if (inFeature(seed, x, z) || nearLibrary(seed, x, z)) continue;
+                if (lanternY(baseColumn(seed, x, z), level) >= 0) return pack(x, z, kind);
+            }
+            return NONE;
+        });
+    }
+
+    private static int pack(int x, int z, int kind) {
+        // Only the low 12 bits of x and z: enough to tell positions apart within one grid square.
+        return ((x & 0xFFF) << 20) | ((z & 0xFFF) << 8) | kind;
+    }
+
+    private static int unpackX(int packed) {
+        return packed >>> 20;
+    }
+
+    private static int unpackZ(int packed) {
+        return packed >>> 8 & 0xFFF;
+    }
+
+    private static int unpackKind(int packed) {
+        return packed & 0xFF;
+    }
+
+    private static boolean carved(List<Stair> stairs, List<Library> libraries, int level, int x, int z) {
+        for (Library l : libraries) {
+            if (l.level == level && l.contains(x, z)) return true;
+        }
+        for (Stair s : stairs) {
+            if ((level == s.gap || level == s.gap + 1) && s.contains(x, z)) return true;
+        }
+        return false;
+    }
+
+    /** In a stairwell or an enchanting room (on any level): no random lanterns, shelves or chests. */
+    static boolean inFeature(long seed, int x, int z) {
+        int rx = Math.floorDiv(x, REGION), rz = Math.floorDiv(z, REGION);
+        if (inAnyStair(stairs(seed, rx, rz), x, z)) return true;
+        for (Library l : libraries(seed, rx, rz)) if (l.contains(x, z)) return true;
+        return false;
+    }
+
+    /** Within 4 blocks (each way) of an enchanting room's centre, where its own lantern hangs. */
+    private static boolean nearLibrary(long seed, int x, int z) {
+        for (int dx = -1; dx <= 1; dx++) {
+            for (int dz = -1; dz <= 1; dz++) {
+                for (Library l : libraries(seed, Math.floorDiv(x, REGION) + dx, Math.floorDiv(z, REGION) + dz)) {
+                    if (Math.abs(x - l.x0) <= 4 && Math.abs(z - l.z0) <= 4) return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    /** The grid period if (x, z) is open floor inside a maze cell (a room or a corridor, not in a wall line), else 0. */
+    static int cellFloor(long seed, int x, int z, int level) {
+        int lx = Math.floorMod(x, REGION), lz = Math.floorMod(z, REGION);
+        Plan p = plan(seed, Math.floorDiv(x, REGION), Math.floorDiv(z, REGION), level);
+        int cx = lx / p.period, cz = lz / p.period;
+        return lx % p.period != 0 && lz % p.period != 0 && !p.solid[cx][cz] ? p.period : 0;
+    }
+
+    private static void libraryBlocks(byte[] c, Library l, int x, int z) {
+        int dx = x - l.x0, dz = z - l.z0, f = floorY(l.level);
+        boolean ring = Math.max(Math.abs(dx), Math.abs(dz)) == 2;
+        boolean door = l.alongX ? (dz == 0 && Math.abs(dx) == 2) : (dx == 0 && Math.abs(dz) == 2);
+        if (ring && !door) for (int y = f + 1; y <= f + 4; y++) c[y] = WALL;
+        if (dx == 0 && dz == 0) {
+            c[f + 1] = ENCHANTING_TABLE;
+            c[f + 4] = LANTERN;
+        }
+    }
+
+    private static final ConcurrentHashMap<Key, List<Library>> LIBRARIES = new ConcurrentHashMap<>();
+
+    static List<Library> libraries(long seed, int rx, int rz) {
+        if (LIBRARIES.size() > 4096) LIBRARIES.clear();
+        return LIBRARIES.computeIfAbsent(new Key(seed, rx, rz, -2), k -> buildLibraries(seed, rx, rz));
+    }
+
+    /** Rare: a region has a 1 in LIBRARY_ONE_IN chance per level, placed clear of that level's stairwells and the hub. */
+    private static List<Library> buildLibraries(long seed, int rx, int rz) {
+        List<Library> out = new ArrayList<>();
+        List<Stair> stairs = stairs(seed, rx, rz);
+        for (int level = 0; level < LEVELS; level++) {
+            SplittableRandom r = random(seed, rx, rz, level, 11);
+            if (r.nextInt(LIBRARY_ONE_IN) != 0) continue;
+            boolean alongX = r.nextBoolean();
+            for (int attempt = 0; attempt < 4; attempt++) {
+                int q = r.nextInt(4);
+                int x0 = rx * REGION + q % 2 * 30 + 6 + r.nextInt(18), z0 = rz * REGION + q / 2 * 30 + 6 + r.nextInt(18);
+                boolean clear = true;
+                for (int x = x0 - 4; x <= x0 + 4 && clear; x++) {
+                    for (int z = z0 - 4; z <= z0 + 4 && clear; z++) {
+                        for (Stair s : stairs) {
+                            if ((s.gap == level || s.gap + 1 == level) && s.contains(x, z)) clear = false;
+                        }
+                    }
+                }
+                if (clear) {
+                    out.add(new Library(level, x0, z0, alongX));
+                    break;
+                }
+            }
+        }
+        return out;
+    }
+
+    private static boolean inAnyStair(List<Stair> stairs, int x, int z) {
+        for (Stair s : stairs) if (s.contains(x, z)) return true;
+        return false;
+    }
+
+    private static void stairBlocks(byte[] c, Stair s, int x, int z) {
+        int u = s.u(x, z), v = s.v(x, z);
+        int f = floorY(s.gap);
+        boolean run = v == 0 || v == 1;
+        // Six stairs climb the 6 blocks from one floor to the next; the last one sits in the upper floor.
+        // Oak in the open, birch where the stairs pass the ceiling, and in the floor above whatever that floor is.
+        boolean stone = c[f + 6] == STONE_FLOOR;
+        if (run && u >= 0 && u <= 5) {
+            for (int y = f + 1; y < f + 1 + u; y++) c[y] = WALL;
+            int base = u == 5 ? (stone ? STONE_BRICK_STAIR : SANDSTONE_STAIR) : u == 4 ? BIRCH_STAIR : OAK_STAIR;
+            c[f + 1 + u] = (byte) (base + s.dir);
+        }
+        // The ceiling ends over the stairs in an upside-down birch stair.
+        // (over the first step, where it is clear of your head on the way up).
+        if (run && u == 0) c[f + 5] = (byte) (BIRCH_STAIR_TOP + (s.dir + 2) % 4);
+        if (run && u >= 1 && u <= 3) c[f + 5] = AIR;
+        if (run && u >= 2 && u <= 4) c[f + 6] = AIR;
+        // And the floor above ends in an upside-down stair of its own material, at the tip over the climb.
+        if (run && u == 1) c[f + 6] = (byte) ((stone ? STONE_BRICK_STAIR_TOP : SANDSTONE_STAIR_TOP) + (s.dir + 2) % 4);
+        // A one-block bookshelf rail round the hole on the level above.
+        boolean rail = (u >= 1 && u <= 4 && (v == -1 || v == 2)) || (u == 1 && run);
+        if (rail && c[f + 7] == AIR) c[f + 7] = WALL;
+    }
+
+    // ---- Maze walls ----
+
+    /** The wall rows and ceiling at (x, z) on a level. */
+    static Spot spot(long seed, int x, int z, int level) {
+        int rx = Math.floorDiv(x, REGION), rz = Math.floorDiv(z, REGION);
+        int lx = Math.floorMod(x, REGION), lz = Math.floorMod(z, REGION);
+        Plan p = plan(seed, rx, rz, level);
+        int mx = lx % p.period, mz = lz % p.period, cx = lx / p.period, cz = lz / p.period;
+        int mask;
+        if (mx != 0 && mz != 0) {
+            if (p.solid[cx][cz]) return Spot.SOLID;
+            return new Spot(0, p.lower[cx][cz], p.oak[cx][cz], false);
+        }
+        if (mx == 0 && mz != 0) mask = cx == 0 ? (p.westGap[lz] ? 0 : 0b1111) : SHAPE_MASK[p.west[cx][cz]];
+        else if (mx != 0) mask = cz == 0 ? (p.northGap[lx] ? 0 : 0b1111) : SHAPE_MASK[p.north[cx][cz]];
+        else mask = cx == 0 || cz == 0 || !p.pillarOpen[cx][cz] ? 0b1111 : 0;
+        if (mask == 0b1111) return Spot.SOLID;
+        // An opening takes the lower of the ceilings either side; where they differ, the drop is bookshelf.
+        int[][] around = mx == 0 && mz == 0 ? new int[][] {{-1, -1}, {1, -1}, {-1, 1}, {1, 1}}
+            : mx == 0 ? new int[][] {{-1, 0}, {1, 0}} : new int[][] {{0, -1}, {0, 1}};
+        int lo = 2, hi = 0;
+        boolean oak = false;
+        for (int[] d : around) {
+            int ax = x + d[0], az = z + d[1];
+            Plan q = plan(seed, Math.floorDiv(ax, REGION), Math.floorDiv(az, REGION), level);
+            int qx = Math.floorMod(ax, REGION) / q.period, qz = Math.floorMod(az, REGION) / q.period;
+            lo = Math.min(lo, q.lower[qx][qz]);
+            hi = Math.max(hi, q.lower[qx][qz]);
+            oak |= q.oak[qx][qz];
+        }
+        return new Spot(mask, hi, oak, lo != hi);
+    }
+
+    private record Key(long seed, int a, int b, int c) {}
+
+    private static final ConcurrentHashMap<Key, Plan> PLANS = new ConcurrentHashMap<>();
+    private static final ConcurrentHashMap<Key, List<Stair>> STAIRS = new ConcurrentHashMap<>();
+
+    static Plan plan(long seed, int rx, int rz, int level) {
+        if (PLANS.size() > 4096) PLANS.clear();
+        return PLANS.computeIfAbsent(new Key(seed, rx, rz, level), k -> buildPlan(seed, rx, rz, level));
+    }
+
+    /** Whether a region's floor on a level is stone bricks: areas a few hundred blocks across, independent of zones. */
+    static boolean stoneFloor(long seed, int rx, int rz, int level) {
+        int sx = Math.floorDiv(rx, 4), sz = Math.floorDiv(rz, 4);
+        double best = Double.MAX_VALUE;
+        boolean stone = false;
+        for (int dx = -1; dx <= 1; dx++) {
+            for (int dz = -1; dz <= 1; dz++) {
+                SplittableRandom r = random(seed, sx + dx, sz + dz, level, 16);
+                double px = (sx + dx) * 4 + r.nextDouble() * 4, pz = (sz + dz) * 4 + r.nextDouble() * 4;
+                double d = sq(rx + 0.5 - px) + sq(rz + 0.5 - pz);
+                if (d < best) {
+                    best = d;
+                    stone = r.nextInt(STONE_FLOOR_ONE_IN) == 0;
+                }
+            }
+        }
+        return stone;
+    }
+
+    static Zone zone(long seed, int rx, int rz, int level) {
+        // Voronoi over super-cells of 4 x 4 regions, so zones are a few hundred blocks across
+        // and their edges always fall on region borders.
+        int sx = Math.floorDiv(rx, 4), sz = Math.floorDiv(rz, 4);
+        double best = Double.MAX_VALUE;
+        Zone zone = Zone.STACKS;
+        for (int dx = -1; dx <= 1; dx++) {
+            for (int dz = -1; dz <= 1; dz++) {
+                SplittableRandom r = random(seed, sx + dx, sz + dz, level, 1);
+                double px = (sx + dx) * 4 + r.nextDouble() * 4, pz = (sz + dz) * 4 + r.nextDouble() * 4;
+                double d = sq(rx + 0.5 - px) + sq(rz + 0.5 - pz);
+                if (d < best) {
+                    best = d;
+                    zone = Zone.values()[pick(r, Zone.WEIGHTS)];
+                }
+            }
+        }
+        return zone;
+    }
+
+    static int period(long seed, int rx, int rz, int level) {
+        return 2 + pick(random(seed, rx, rz, level, 2), zone(seed, rx, rz, level).widths);
+    }
+
+    private static Plan buildPlan(long seed, int rx, int rz, int level) {
+        Zone zone = zone(seed, rx, rz, level);
+        int period = period(seed, rx, rz, level);
+        int n = REGION / period;
+        SplittableRandom r = random(seed, rx, rz, level, 3);
+        byte[][] west = new byte[n][n], north = new byte[n][n];
+        boolean[][] pillarOpen = new boolean[n][n], solid = new boolean[n][n], room = new boolean[n][n];
+
+        // Depth-first spanning tree: every cell reachable.
+        boolean[][] seen = new boolean[n][n];
+        ArrayDeque<int[]> stack = new ArrayDeque<>();
+        int sx = r.nextInt(n), sz = r.nextInt(n);
+        seen[sx][sz] = true;
+        stack.push(new int[] {sx, sz});
+        int[][] steps = {{1, 0}, {-1, 0}, {0, 1}, {0, -1}};
+        int[] options = new int[4];
+        while (!stack.isEmpty()) {
+            int[] c = stack.peek();
+            int k = 0;
+            for (int i = 0; i < 4; i++) {
+                int nx = c[0] + steps[i][0], nz = c[1] + steps[i][1];
+                if (nx >= 0 && nz >= 0 && nx < n && nz < n && !seen[nx][nz]) options[k++] = i;
+            }
+            if (k == 0) {
+                stack.pop();
+                continue;
+            }
+            int i = options[r.nextInt(k)];
+            int nx = c[0] + steps[i][0], nz = c[1] + steps[i][1];
+            byte shape = FULL;
+            if (nx != c[0]) west[Math.max(nx, c[0])][nz] = shape;
+            else north[nx][Math.max(nz, c[1])] = shape;
+            seen[nx][nz] = true;
+            stack.push(new int[] {nx, nz});
+        }
+
+        // Loops: a few more openings, some of them windows you climb through.
+        for (int x = 0; x < n; x++) {
+            for (int z = 0; z < n; z++) {
+                if (x > 0 && west[x][z] == CLOSED && r.nextDouble() < zone.loops) west[x][z] = loopOpening(r);
+                if (z > 0 && north[x][z] == CLOSED && r.nextDouble() < zone.loops) north[x][z] = loopOpening(r);
+            }
+        }
+
+        // Rooms, kept off the region's edge cells so the border gaps always lead somewhere.
+        int rooms = zone.minRooms + r.nextInt(zone.maxRooms - zone.minRooms + 1);
+        for (int k = 0; k < rooms; k++) {
+            Room kind = Room.values()[pick(r, zone.rooms)];
+            int w = cellsFor(6 + r.nextInt(10), period, n), h = cellsFor(6 + r.nextInt(10), period, n);
+            if (kind != Room.PLAIN && (w < 3 || h < 3)) kind = Room.PLAIN;
+            int ox = 1 + r.nextInt(Math.max(1, n - 1 - w)), oz = 1 + r.nextInt(Math.max(1, n - 1 - h));
+            if (ox + w > n - 1 || oz + h > n - 1) continue;
+            switch (kind) {
+                case PLAIN -> clear(west, north, pillarOpen, room, ox, oz, w, h, false);
+                case HALL -> clear(west, north, pillarOpen, room, ox, oz, w, h, true);
+                case RING -> {
+                    clear(west, north, pillarOpen, room, ox, oz, w, h, false);
+                    for (int x = ox + 1; x < ox + w - 1; x++) {
+                        for (int z = oz + 1; z < oz + h - 1; z++) {
+                            solid[x][z] = true;
+                            if (x > ox + 1) west[x][z] = CLOSED;
+                            if (z > oz + 1) north[x][z] = CLOSED;
+                            if (x > ox + 1 && z > oz + 1) pillarOpen[x][z] = false;
+                        }
+                    }
+                }
+                case CROSS -> {
+                    int t = Math.max(1, Math.min(w, h) / 3);
+                    clear(west, north, pillarOpen, room, ox, oz + (h - t) / 2, w, t, false);
+                    clear(west, north, pillarOpen, room, ox + (w - t) / 2, oz, t, h, false);
+                }
+                case ELL -> {
+                    int t = Math.max(1, Math.min(w, h) / 2);
+                    clear(west, north, pillarOpen, room, ox, oz, w, t, false);
+                    clear(west, north, pillarOpen, room, ox, oz, t, h, false);
+                }
+            }
+        }
+
+        boolean[] westGap = gaps(seed, rx, rz, level, period, period(seed, rx - 1, rz, level), 4);
+        boolean[] northGap = gaps(seed, rx, rz, level, period, period(seed, rx, rz - 1, level), 5);
+        // Ceilings, by patches about 6 blocks across: sometimes lowered by 1 or 2 (always oak), sometimes oak.
+        byte[][] lower = new byte[n][n];
+        boolean[][] oak = new boolean[n][n];
+        int patch = Math.max(1, Math.round(6f / period));
+        double lowerChance = zone.lower * (period == 2 ? 2 : 1);
+        for (int px = 0; px * patch < n; px++) {
+            for (int pz = 0; pz * patch < n; pz++) {
+                SplittableRandom pr = random(seed, rx * 64 + px, rz * 64 + pz, level, 8);
+                byte d = pr.nextDouble() < lowerChance ? (byte) (pr.nextInt(10) < 6 ? 1 : 2) : 0;
+                boolean o = d > 0 || pr.nextDouble() < zone.oak;
+                for (int x = px * patch; x < Math.min(n, (px + 1) * patch); x++) {
+                    for (int z = pz * patch; z < Math.min(n, (pz + 1) * patch); z++) {
+                        lower[x][z] = d;
+                        oak[x][z] = o;
+                    }
+                }
+            }
+        }
+        return new Plan(zone, period, n, west, north, pillarOpen, solid, westGap, northGap, lower, oak, room);
+    }
+
+    private static int cellsFor(int blocks, int period, int n) {
+        return Math.max(2, Math.min(n - 3, Math.round(blocks / (float) period)));
+    }
+
+    private static void clear(byte[][] west, byte[][] north, boolean[][] pillarOpen, boolean[][] room, int ox, int oz,
+            int w, int h, boolean keepPillars) {
+        for (int x = ox; x < ox + w; x++) {
+            for (int z = oz; z < oz + h; z++) {
+                room[x][z] = true;
+                if (x > ox) west[x][z] = FULL;
+                if (z > oz) north[x][z] = FULL;
+                if (x > ox && z > oz && !keepPillars) pillarOpen[x][z] = true;
+            }
+        }
+    }
+
+    private static byte loopOpening(SplittableRandom r) {
+        return r.nextInt(4) == 0 ? WINDOW : FULL;
+    }
+
+    /**
+     * Two gaps in the border line at local 0 (west or north), each the overlap of a path cell on
+     * this side's grid and one on the neighbour's, so both sides walk straight through.
+     */
+    private static boolean[] gaps(long seed, int rx, int rz, int level, int p, int q, int salt) {
+        boolean[] open = new boolean[REGION];
+        SplittableRandom r = random(seed, rx, rz, level, salt);
+        for (int k = 0; k < 2; k++) {
+            int at = 1;
+            for (int tries = 0; tries < 30; tries++) {
+                int t = 1 + r.nextInt(REGION - 2);
+                if (t % p != 0 && t % q != 0) {
+                    at = t;
+                    break;
+                }
+            }
+            int a0 = at / p * p + 1, a1 = at / p * p + p - 1;
+            int b0 = at / q * q + 1, b1 = at / q * q + q - 1;
+            for (int i = Math.max(a0, b0); i <= Math.min(a1, b1); i++) open[i] = true;
+        }
+        return open;
+    }
+
+    // ---- Stairwells ----
+
+    /** The region's stairwells: each gap between levels has one with even odds, in its own quarter of the region. */
+    static List<Stair> stairs(long seed, int rx, int rz) {
+        if (STAIRS.size() > 4096) STAIRS.clear();
+        return STAIRS.computeIfAbsent(new Key(seed, rx, rz, -1), k -> buildStairs(seed, rx, rz));
+    }
+
+    private static List<Stair> buildStairs(long seed, int rx, int rz) {
+        SplittableRandom r = random(seed, rx, rz, 0, 6);
+        int[] quarter = {0, 1, 2, 3};
+        for (int i = 3; i > 0; i--) {
+            int j = r.nextInt(i + 1), t = quarter[i];
+            quarter[i] = quarter[j];
+            quarter[j] = t;
+        }
+        List<Stair> out = new ArrayList<>();
+        for (int gap = 0; gap < LEVELS - 1; gap++) {
+            boolean present = r.nextBoolean();
+            int dir = r.nextInt(4);
+            boolean alongX = dir == 1 || dir == 3;
+            int wx = alongX ? 10 : 4, wz = alongX ? 4 : 10;
+            int qx = quarter[gap] % 2 * 30, qz = quarter[gap] / 2 * 30;
+            int bx = rx * REGION + qx + 2 + r.nextInt(30 - 4 - wx + 1);
+            int bz = rz * REGION + qz + 2 + r.nextInt(30 - 4 - wz + 1);
+            if (!present) continue;
+            int x0, z0;
+            switch (dir) {
+                case 1 -> { x0 = bx + 2; z0 = bz + 1; }
+                case 3 -> { x0 = bx + 7; z0 = bz + 1; }
+                case 2 -> { x0 = bx + 1; z0 = bz + 2; }
+                default -> { x0 = bx + 1; z0 = bz + 7; }
+            }
+            out.add(new Stair(gap, x0, z0, dir));
+        }
+        return out;
+    }
+
+    // ---- Randomness ----
+
+    static SplittableRandom random(long seed, int a, int b, int c, int salt) {
+        long h = seed;
+        h = mix(h ^ (a * 0x9E3779B97F4A7C15L));
+        h = mix(h ^ (b * 0xC2B2AE3D27D4EB4FL));
+        h = mix(h ^ (c * 0x165667B19E3779F9L));
+        h = mix(h ^ (salt * 0xD6E8FEB86659FD93L));
+        return new SplittableRandom(h);
+    }
+
+    private static int pick(SplittableRandom r, int[] weights) {
+        int total = 0;
+        for (int w : weights) total += w;
+        int roll = r.nextInt(total);
+        for (int i = 0; i < weights.length; i++) {
+            roll -= weights[i];
+            if (roll < 0) return i;
+        }
+        return weights.length - 1;
+    }
+
+    private static double sq(double d) {
+        return d * d;
+    }
+
+    private static long mix(long z) {
+        z = (z ^ (z >>> 30)) * 0xBF58476D1CE4E5B9L;
+        z = (z ^ (z >>> 27)) * 0x94D049BB133111EBL;
+        return z ^ (z >>> 31);
+    }
+}

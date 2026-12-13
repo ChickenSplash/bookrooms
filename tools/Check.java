@@ -1,0 +1,168 @@
+package dev.chickensplash.backrooms;
+
+import java.util.ArrayDeque;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+
+/**
+ * Offline check of Layout: a top-down map round 0, 0, every level reachable from an open spot near 0, 0
+ * point, lantern spacing and headroom, and how often ceilings are lowered. Run with tools/check.sh.
+ */
+public class Check {
+    static long seed = 12345L;
+    static final int N = 480, O = 240;
+    static byte[][][] cols = new byte[N][N][];
+
+    static byte[] col(int x, int z) {
+        int i = x + O, k = z + O;
+        if (cols[i][k] == null) cols[i][k] = Layout.column(seed, x, z);
+        return cols[i][k];
+    }
+
+    /** Can a player stand here (2 clear blocks, or climb a 1-block sill through a window, or on a stair)? */
+    static boolean open(int level, int x, int z) {
+        byte[] c = col(x, z);
+        int f = Layout.floorY(level);
+        if (Layout.isStair(c[f + 1])) return true;
+        return (c[f + 1] == 0 && c[f + 2] == 0) || (c[f + 1] == Layout.WALL && c[f + 2] == 0 && c[f + 3] == 0);
+    }
+
+    static long key(int gx, int gz) {
+        return ((long) gx << 32) | (gz & 0xffffffffL);
+    }
+
+    public static void main(String[] args) {
+        // Level 1 round 0, 0: # wall, s stair, * lantern, 1/2 ceiling lowered, o oak ceiling.
+        for (int z = -8; z <= 10; z++) {
+            StringBuilder sb = new StringBuilder();
+            for (int x = -10; x <= 40; x++) {
+                byte[] c = col(x, z);
+                sb.append(Layout.isStair(c[2]) ? 's' : Layout.isLantern(c[5]) || Layout.isLantern(c[4]) ? '*' : c[2] != 0 ? '#' : c[4] != 0 ? '2'
+                    : c[5] != 0 ? '1' : c[6] == Layout.OAK_CEILING ? 'o' : '.');
+            }
+            System.out.println(sb);
+        }
+
+        boolean[][][] seen = new boolean[Layout.LEVELS][N][N];
+        ArrayDeque<int[]> queue = new ArrayDeque<>();
+        int sx = 0, sz = 0;
+        search:
+        for (sx = 0; sx < 20; sx++) for (sz = 0; sz < 20; sz++) if (open(0, sx, sz)) break search;
+        queue.add(new int[] {0, sx, sz});
+        seen[0][sx + O][sz + O] = true;
+        int[][] steps = {{1, 0}, {-1, 0}, {0, 1}, {0, -1}};
+        while (!queue.isEmpty()) {
+            int[] p = queue.poll();
+            int level = p[0], x = p[1], z = p[2];
+            for (int[] s : steps) {
+                int nx = x + s[0], nz = z + s[1];
+                if (Math.abs(nx) >= O - 1 || Math.abs(nz) >= O - 1) continue;
+                if (!seen[level][nx + O][nz + O] && open(level, nx, nz)) {
+                    seen[level][nx + O][nz + O] = true;
+                    queue.add(new int[] {level, nx, nz});
+                }
+            }
+            for (Layout.Stair s : Layout.stairs(seed, Math.floorDiv(x, 60), Math.floorDiv(z, 60))) {
+                if (!s.contains(x, z)) continue;
+                for (int m : new int[] {s.gap(), s.gap() + 1}) {
+                    if (m != level && !seen[m][x + O][z + O] && open(m, x, z)) {
+                        seen[m][x + O][z + O] = true;
+                        queue.add(new int[] {m, x, z});
+                    }
+                }
+            }
+        }
+        for (int level = 0; level < Layout.LEVELS; level++) {
+            int open = 0, unreachable = 0;
+            for (int x = -180; x < 180; x++) {
+                for (int z = -180; z < 180; z++) {
+                    if (!open(level, x, z)) continue;
+                    open++;
+                    if (!seen[level][x + O][z + O]) unreachable++;
+                }
+            }
+            System.out.println("level " + (level + 1) + ": open " + open + ", unreachable " + unreachable);
+        }
+
+        int total = 0, close = 0, badHead = 0, narrow = 0, low1 = 0, low2 = 0, oakNormal = 0, floor = 0;
+        for (int level = 0; level < Layout.LEVELS; level++) {
+            int f = Layout.floorY(level);
+            List<int[]> lanterns = new ArrayList<>();
+            for (int x = -180; x < 180; x++) {
+                for (int z = -180; z < 180; z++) {
+                    byte[] c = col(x, z);
+                    for (int y = f + 1; y <= f + 4; y++) {
+                        if (!Layout.isLantern(c[y])) continue;
+                        lanterns.add(new int[] {x, z});
+                        total++;
+                        if (y - f - 1 < 2) badHead++;
+                        for (int k = f + 1; k < y; k++) if (c[k] != 0 && c[k] != Layout.ENCHANTING_TABLE && !Layout.isChest(c[k]) && !Layout.isLectern(c[k])) badHead++;
+                        if (Layout.period(seed, Math.floorDiv(x, 60), Math.floorDiv(z, 60), level) == 2) narrow++;
+                    }
+                    if (c[f + 1] != 0) continue;
+                    floor++;
+                    if (c[f + 3] == Layout.OAK_CEILING) low2++;
+                    else if (c[f + 4] == Layout.OAK_CEILING) low1++;
+                    else if (c[f + 5] == Layout.OAK_CEILING) oakNormal++;
+                }
+            }
+            Map<Long, List<int[]>> grid = new HashMap<>();
+            for (int[] l : lanterns) grid.computeIfAbsent(key(l[0] >> 3, l[1] >> 3), k -> new ArrayList<>()).add(l);
+            for (int[] l : lanterns) {
+                for (int gx = -1; gx <= 1; gx++) {
+                    for (int gz = -1; gz <= 1; gz++) {
+                        for (int[] m : grid.getOrDefault(key((l[0] >> 3) + gx, (l[1] >> 3) + gz), List.of())) {
+                            int dx = m[0] - l[0], dz = m[1] - l[1];
+                            if (m != l && dx * dx + dz * dz < 25) close++;
+                        }
+                    }
+                }
+            }
+        }
+        int shelves = 0, chests = 0, lecterns = 0, tables = 0, weakTables = 0;
+        for (int level = 0; level < Layout.LEVELS; level++) {
+            int f = Layout.floorY(level);
+            for (int x = -180; x < 180; x++) {
+                for (int z = -180; z < 180; z++) {
+                    byte[] c = col(x, z);
+                    for (int y = f + 1; y <= f + 4; y++) if (Layout.isChiseled(c[y])) shelves++;
+                    if (Layout.isLectern(c[f + 1])) lecterns++;
+                    if (Layout.isChest(c[f + 1])) {
+                        chests++;
+                        if (!seen[level][x + O][z + O] && !open(level, x + 1, z) && !open(level, x - 1, z)
+                            && !open(level, x, z + 1) && !open(level, x, z - 1)) System.out.println("chest not reachable at " + x + " " + z);
+                    }
+                    if (c[f + 1] == Layout.ENCHANTING_TABLE) {
+                        tables++;
+                        int power = 0;
+                        for (int dx = -2; dx <= 2; dx++) for (int dz = -2; dz <= 2; dz++) {
+                            if (Math.max(Math.abs(dx), Math.abs(dz)) != 2) continue;
+                            for (int dy = 0; dy <= 1; dy++) if (col(x + dx, z + dz)[f + 1 + dy] == Layout.WALL) power++;
+                        }
+                        if (power < 15) weakTables++;
+                    }
+                }
+            }
+        }
+        System.out.println("chiseled shelves " + shelves + ", chests " + chests + ", lecterns " + lecterns + ", enchanting rooms " + tables
+            + " (under 15 bookshelves: " + weakTables + ")");
+        System.out.println("lanterns " + total + ", pairs closer than 5: " + close + ", bad headroom: " + badHead
+            + ", in 1-wide regions: " + narrow);
+        int stoneFloor = 0, stoneStairs = 0, columns = 0;
+        for (int x = -180; x < 180; x++) {
+            for (int z = -180; z < 180; z++) {
+                byte[] c = col(x, z);
+                for (int level = 0; level < Layout.LEVELS; level++) {
+                    columns++;
+                    if (c[Layout.floorY(level)] == Layout.STONE_FLOOR) stoneFloor++;
+                }
+                for (byte b : c) if (b >= Layout.STONE_BRICK_STAIR && b < Layout.STONE_BRICK_STAIR_TOP + 4) stoneStairs++;
+            }
+        }
+        System.out.printf("stone brick floor %.1f%%, stone brick stair blocks %d%n", 100.0 * stoneFloor / columns, stoneStairs);
+        System.out.printf("floor blocks: ceiling lowered 1 %.1f%%, lowered 2 %.1f%%, oak at normal height %.1f%%%n",
+            100.0 * low1 / floor, 100.0 * low2 / floor, 100.0 * oakNormal / floor);
+    }
+}

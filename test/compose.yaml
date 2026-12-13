@@ -1,0 +1,27 @@
+# Throwaway test server for the Backrooms mod: offline mode, localhost only.
+#   docker compose up -d --wait   (in this folder), then ./build.sh copies the jar into data/mods
+name: backrooms-test
+services:
+  minecraft:
+    image: itzg/minecraft-server:java25
+    container_name: backrooms-test
+    ports:
+      - "127.0.0.1:25595:25565/tcp"
+    environment:
+      EULA: "TRUE"
+      TYPE: FABRIC
+      VERSION: "26.4"
+      FABRIC_LOADER_VERSION: "0.20.1"
+      MEMORY: 3G
+      UID: "1000"
+      GID: "1000"
+      ONLINE_MODE: "false"
+      LEVEL_TYPE: minecraft:flat
+      SEED: "12345"
+      MODE: creative
+      ENABLE_RCON: "true"
+      RCON_PASSWORD: "backrooms-test-local"
+      SPAWN_PROTECTION: "0"
+      VIEW_DISTANCE: "6"
+    volumes:
+      - ./data:/data

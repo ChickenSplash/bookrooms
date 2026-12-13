@@ -2,9 +2,11 @@ package dev.chickensplash.bookrooms;
 
 import com.mojang.brigadier.CommandDispatcher;
 import java.util.List;
+import java.util.Set;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Holder;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
@@ -19,8 +21,11 @@ import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.monster.Enderman;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.chunk.LevelChunk;
+import net.minecraft.world.level.chunk.LevelChunkSection;
 import net.minecraft.world.phys.BlockHitResult;
 
 /**
@@ -37,11 +42,12 @@ public final class Bookrooms {
 
     /** Endermen: a try every this many ticks per player, with this chance, while fewer than MAX are within RANGE. */
     private static final int ENDERMAN_EVERY = 200;
-    private static final int ENDERMAN_ONE_IN = 6;
+    private static final int ENDERMAN_ONE_IN = 3;
     private static final int ENDERMAN_MAX = 2;
     private static final double ENDERMAN_RANGE = 48;
 
     private static volatile long seed;
+    private static volatile boolean reportedBiomes;
 
     private final Portals portals = new Portals();
 
@@ -56,6 +62,26 @@ public final class Bookrooms {
     /** Levels load before any chunk is generated, and every level shares the world seed. */
     public void levelLoaded(ServerLevel level) {
         seed = level.getSeed();
+    }
+
+    /**
+     * Chunks saved under another name for the mod (Backrooms, before 0.9.0) name biomes that no longer
+     * exist, which load as plains and so spawn plains mobs. Give any chunk like that its zone biomes back.
+     */
+    public void chunkLoaded(ServerLevel level, LevelChunk chunk) {
+        if (level.dimension() != DIMENSION
+            || !(level.getChunkSource().getGenerator().getBiomeSource() instanceof ZoneBiomeSource zones)) return;
+        Set<Holder<Biome>> ours = zones.possibleBiomes();
+        for (LevelChunkSection section : chunk.getSections()) {
+            if (!section.getBiomes().maybeHas(biome -> !ours.contains(biome))) continue;
+            chunk.fillBiomes(zones::getNoiseBiome);
+            chunk.markUnsaved();
+            if (!reportedBiomes) {
+                reportedBiomes = true;
+                LOG.info("Giving chunks saved with other biomes their zone biomes back (first at {})", chunk.getPos());
+            }
+            return;
+        }
     }
 
     public void commands(CommandDispatcher<CommandSourceStack> dispatcher) {

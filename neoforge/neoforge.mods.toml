@@ -10,7 +10,7 @@ version="${version}"
 displayName="Bookrooms"
 authors="ChickenSplash"
 description='''${description}'''
-displayURL="https://github.com/ChickenSplash/bookrooms"
+displayURL="https://minecraft-mods.chickensplash.dpdns.org/bookrooms/"
 logoFile="assets/bookrooms/icon.png"
 
 [[dependencies.bookrooms]]

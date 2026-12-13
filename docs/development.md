@@ -13,7 +13,7 @@
 
 1. Bump `version` in `fabric/fabric.mod.json`, build, try both jars on their test servers.
 2. `gh release create v<version> build/jar/fabric/*.jar build/jar/neoforge/*.jar`.
-3. Point the showcase's Download button (`showcase/index.html`) at the new jar.
+3. The showcase (`showcase/`) is served at https://minecraft-mods.chickensplash.dpdns.org/bookrooms/ by the homelab's `minecraft-mods` container from a clone of this repo: `git pull` in `~/homelab/minecraft-mods/bookrooms` there to update it.
 
 ## Logo
 

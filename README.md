@@ -8,6 +8,8 @@ A server-side mod for Minecraft 26.4, for Fabric and NeoForge, that adds the Boo
 
 ![A lectern in a long corridor](showcase/shots/lectern.jpg)
 
+**[See the website and screenshots](https://minecraft-mods.chickensplash.dpdns.org/bookrooms/)**
+
 ## Getting in
 
 1. Build a frame of **bookshelves** round an opening 1 to 3 blocks wide and 2 to 3 high (corners optional), like a nether portal.

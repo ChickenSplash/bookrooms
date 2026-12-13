@@ -1,4 +1,4 @@
-// The Backrooms logo: a hanging lantern ringed with portal brown, as 16 x 16 pixel art (original).
+// The Bookrooms logo: a hanging lantern ringed with portal brown, as 16 x 16 pixel art (original).
 //   node tools/logo.mjs   →   showcase/logo.svg (and the PNGs via magick, see docs/development.md)
 import { writeFileSync } from 'node:fs'
 

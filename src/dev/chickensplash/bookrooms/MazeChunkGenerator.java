@@ -1,4 +1,4 @@
-package dev.chickensplash.backrooms;
+package dev.chickensplash.bookrooms;
 
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
@@ -234,6 +234,6 @@ public final class MazeChunkGenerator extends ChunkGenerator {
     @Override
     public void addDebugScreenInfo(BiConsumer<String, String> info, RandomState randomState, BlockPos pos,
             SamplerContext context) {
-        info.accept("Backrooms level", String.valueOf(Layout.levelOf(pos.getY()) + 1));
+        info.accept("Bookrooms level", String.valueOf(Layout.levelOf(pos.getY()) + 1));
     }
 }

@@ -1,0 +1,15 @@
+{
+  "type": "bookrooms:bookrooms",
+  "generator": {
+    "type": "bookrooms:maze",
+    "biome_source": {
+      "type": "bookrooms:zones",
+      "zones": [
+        "bookrooms:the_stacks",
+        "bookrooms:the_narrows",
+        "bookrooms:the_halls",
+        "bookrooms:the_reading_rooms"
+      ]
+    }
+  }
+}

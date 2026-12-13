@@ -1,4 +1,4 @@
-package dev.chickensplash.backrooms;
+package dev.chickensplash.bookrooms;
 
 /** Prints the nearest chiseled bookshelf, chest and enchanting table to 0, 0 (seed 12345), for in-game checks. */
 public class Find {

@@ -1,4 +1,4 @@
-package dev.chickensplash.backrooms;
+package dev.chickensplash.bookrooms;
 
 import java.util.ArrayDeque;
 import java.util.ArrayList;

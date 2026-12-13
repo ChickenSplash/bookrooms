@@ -1,4 +1,4 @@
-package dev.chickensplash.backrooms;
+package dev.chickensplash.bookrooms;
 
 import java.io.IOException;
 import java.nio.file.Files;
@@ -40,7 +40,7 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * Lantern-lit portals between the overworld and the Backrooms.
+ * Lantern-lit portals between the overworld and the Bookrooms.
  *
  * <p>A frame of bookshelves round an opening 1 to 3 wide and 2 to 3 high (corners optional) opens
  * when a lantern is placed in the opening: the lantern is used up and each opening block gets its
@@ -49,21 +49,23 @@ import net.minecraft.world.phys.Vec3;
  *
  * <p>Portals link by coordinates at 1:1, as nether portals do at 1:8: going through looks for a
  * lit portal within {@value #SEARCH} blocks of the same x and z on the other side (nearest first,
- * then the highest), and builds a matching one if there is none: on level 3 in the Backrooms, or
+ * then the highest), and builds a matching one if there is none: on level 3 in the Bookrooms, or
  * in the overworld where the ground allows, as the nether does. Players wait {@value #WAIT} ticks
  * in a portal; everything else goes straight through. Known portals are kept in
- * {@code backrooms-portals.txt} in the world folder.
+ * {@code bookrooms-portals.txt} in the world folder.
  */
 final class Portals {
-    static final String TAG = "backrooms_portal";
-    static final String TAG_Z = "backrooms_portal_z";
+    static final String TAG = "bookrooms_portal";
+    static final String TAG_Z = "bookrooms_portal_z";
     /** Each panel also carries its portal's tag: this prefix, then x_y_z_w_h_axis of the opening. */
-    static final String GROUP = "backrooms_portal@";
+    static final String GROUP = "bookrooms_portal@";
+    /** The mod was called Backrooms up to 0.8.0: its panels and list are taken over. */
+    private static final String OLD_TAG = "backrooms_portal", OLD_GROUP = "backrooms_portal@", OLD_FILE = "backrooms-portals.txt";
     static final int MAX_WIDTH = 3, MIN_HEIGHT = 2, MAX_HEIGHT = 3;
     static final int SEARCH = 16;
     static final int WAIT = 80;
-    /** Portals built in the Backrooms stand on this level (0-based: level 3 of 5). */
-    static final int BACKROOMS_LEVEL = 2;
+    /** Portals built in the Bookrooms stand on this level (0-based: level 3 of 5). */
+    static final int BOOKROOMS_LEVEL = 2;
     private static final int BROWN = 0x8B5A2B;
 
     /**
@@ -140,7 +142,7 @@ final class Portals {
     }
 
     private static boolean linked(ServerLevel level) {
-        return level.dimension() == Level.OVERWORLD || level.dimension() == Backrooms.DIMENSION;
+        return level.dimension() == Level.OVERWORLD || level.dimension() == Bookrooms.DIMENSION;
     }
 
     void tick(MinecraftServer server) {
@@ -236,13 +238,18 @@ final class Portals {
         open.clear();
         for (ServerLevel level : server.getAllLevels()) {
             Map<String, List<Entity>> groups = new LinkedHashMap<>();
+            for (Entity panel : level.getEntities(EntityTypes.BLOCK_DISPLAY, e -> e.entityTags().contains(OLD_TAG))) {
+                // A panel from before the rename (or from 0.6 and 0.7, one per 1 x 2 portal): relight it the new way.
+                String old = panel.entityTags().stream().filter(s -> s.startsWith(OLD_GROUP)).findFirst().orElse(null);
+                Frame f = old != null ? Frame.parse(level.dimension(), GROUP + old.substring(OLD_GROUP.length()))
+                    : new Frame(level.dimension(), cellOf(panel), 1, 2, panel.entityTags().contains(OLD_TAG + "_z"));
+                panel.discard();
+                if (linked(level) && framed(level, f, null) && !lit(level, f)) light(level, f);
+            }
             for (Entity panel : level.getEntities(EntityTypes.BLOCK_DISPLAY, e -> e.entityTags().contains(TAG))) {
                 String group = panel.entityTags().stream().filter(s -> s.startsWith(GROUP)).findFirst().orElse(null);
                 if (group == null) {
-                    // A panel from 0.6 or 0.7, one per 1 x 2 portal: relight it the new way.
-                    Frame f = new Frame(level.dimension(), cellOf(panel), 1, 2, panel.entityTags().contains(TAG_Z));
                     panel.discard();
-                    if (linked(level) && framed(level, f, null) && !known.containsKey(f.key())) light(level, f);
                     continue;
                 }
                 groups.computeIfAbsent(group, g -> new ArrayList<>()).add(panel);
@@ -333,7 +340,7 @@ final class Portals {
 
     /** The portal on the other side: a lit one near the same x and z, or a new one. */
     private Frame destination(Frame from) {
-        ResourceKey<Level> dim = from.dim == Backrooms.DIMENSION ? Level.OVERWORLD : Backrooms.DIMENSION;
+        ResourceKey<Level> dim = from.dim == Bookrooms.DIMENSION ? Level.OVERWORLD : Bookrooms.DIMENSION;
         ServerLevel level = server.getLevel(dim);
         if (level == null) return null;
         int x = from.origin.getX(), z = from.origin.getZ();
@@ -353,7 +360,7 @@ final class Portals {
             known.remove(f.key());
             save();
         }
-        Frame made = dim == Backrooms.DIMENSION ? buildInBackrooms(level, from) : buildInOverworld(level, from);
+        Frame made = dim == Bookrooms.DIMENSION ? buildInBookrooms(level, from) : buildInOverworld(level, from);
         light(level, made);
         open.add(made);
         return made;
@@ -377,8 +384,8 @@ final class Portals {
     }
 
     /** Same x and z, standing on level 3's floor, carved out of whatever maze is there. */
-    private static Frame buildInBackrooms(ServerLevel level, Frame from) {
-        int floor = Layout.floorY(BACKROOMS_LEVEL);
+    private static Frame buildInBookrooms(ServerLevel level, Frame from) {
+        int floor = Layout.floorY(BOOKROOMS_LEVEL);
         Frame f = new Frame(level.dimension(), new BlockPos(from.origin.getX(), floor + 1, from.origin.getZ()), from.w, from.h, from.alongZ);
         level.getChunk(f.origin);
         BlockState sandstone = Blocks.SANDSTONE.defaultBlockState();
@@ -474,19 +481,27 @@ final class Portals {
 
     private void load(MinecraftServer server) {
         this.server = server;
-        file = server.getWorldPath(LevelResource.ROOT).resolve("backrooms-portals.txt");
+        file = server.getWorldPath(LevelResource.ROOT).resolve("bookrooms-portals.txt");
         known.clear();
-        if (!Files.exists(file)) return;
+        Path old = server.getWorldPath(LevelResource.ROOT).resolve(OLD_FILE);
+        boolean migrate = !Files.exists(file) && Files.exists(old);
+        if (!Files.exists(file) && !migrate) return;
         try {
-            for (String line : Files.readAllLines(file)) {
+            for (String line : Files.readAllLines(migrate ? old : file)) {
                 String[] p = line.trim().split(" ");
                 if (p.length != 2) continue;
+                if (migrate) {
+                    // Overworld portals carry over; the old dimension's portals went with it.
+                    if (!p[0].equals("minecraft:overworld") || !p[1].startsWith(OLD_GROUP)) continue;
+                    p[1] = GROUP + p[1].substring(OLD_GROUP.length());
+                }
                 ResourceKey<Level> dim = ResourceKey.create(Registries.DIMENSION, Identifier.parse(p[0]));
                 Frame f = Frame.parse(dim, p[1]);
                 known.put(f.key(), f);
             }
+            if (migrate) save();
         } catch (IOException | RuntimeException e) {
-            Backrooms.LOG.warn("Could not read {}: {}", file, e.toString());
+            Bookrooms.LOG.warn("Could not read {}: {}", file, e.toString());
         }
     }
 
@@ -497,7 +512,7 @@ final class Portals {
         try {
             Files.writeString(file, sb);
         } catch (IOException e) {
-            Backrooms.LOG.warn("Could not write {}: {}", file, e.toString());
+            Bookrooms.LOG.warn("Could not write {}: {}", file, e.toString());
         }
     }
 }

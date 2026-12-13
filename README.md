@@ -1,8 +1,8 @@
-<p align="center"><img src="showcase/logo-512.png" width="128" height="128" alt="Backrooms logo: a lantern ringed with portal brown"></p>
+<p align="center"><img src="showcase/logo-512.png" width="128" height="128" alt="Bookrooms logo: a lantern ringed with portal brown"></p>
 
-# Backrooms
+# Bookrooms
 
-A Fabric mod for Minecraft 26.4 that adds the Backrooms: an endless, dark library maze of bookshelves, five levels deep, lit by the odd hanging lantern.
+A Fabric mod for Minecraft 26.4 that adds the Bookrooms: an endless, dark library maze of bookshelves, five levels deep, lit by the odd hanging lantern.
 
 **Server-side only, vanilla blocks only.** Players join with an unmodded client, and a world stays vanilla if the mod is removed.
 
@@ -14,7 +14,7 @@ A Fabric mod for Minecraft 26.4 that adds the Backrooms: an endless, dark librar
 2. Place a **lantern** in the opening (plain, soul or copper). It is used up and the opening fills with a glowing brown panel.
 3. Stand in it for **4 seconds**. Mobs, items, minecarts and boats go straight through.
 
-Portals link by coordinates at **1:1**: a portal at x 1200, z -340 in the overworld leads to x 1200, z -340 in the Backrooms (always level 3), and back. If there is no portal on the other side within 16 blocks, a matching one is built, as the nether does. Portals only work between the overworld and the Backrooms.
+Portals link by coordinates at **1:1**: a portal at x 1200, z -340 in the overworld leads to x 1200, z -340 in the Bookrooms (always level 3), and back. If there is no portal on the other side within 16 blocks, a matching one is built, as the nether does. Portals only work between the overworld and the Bookrooms.
 
 Break a frame bookshelf to close a portal.
 
@@ -26,20 +26,24 @@ Break a frame bookshelf to close a portal.
 - **Light** only from hanging lanterns, soul lanterns and copper lanterns. Bring torches.
 - **Things to find:** chests with stronghold library loot, lecterns holding books of nonsense, chiseled bookshelves with (sometimes enchanted) books, and rare enchanting rooms ringed with bookshelves.
 - **Endermen** turn up now and then. Nothing else spawns.
-- **`/backrooms`** tells you the level, zone, corridor width and floor where you stand.
+- **`/bookrooms`** tells you the level, zone, corridor width and floor where you stand.
 
 ## Install
 
-Put `backrooms-<version>.jar` in the server's `mods/` folder, next to [Fabric API](https://modrinth.com/mod/fabric-api). Needs Minecraft 26.4, Fabric Loader 0.16 or later and Java 25. Nothing is needed on the client.
+Put `bookrooms-<version>.jar` in the server's `mods/` folder, next to [Fabric API](https://modrinth.com/mod/fabric-api). Needs Minecraft 26.4, Fabric Loader 0.16 or later and Java 25. Nothing is needed on the client.
 
 ## Removing it
 
-Stop the server and delete the jar. The world loads as plain vanilla: the Backrooms dimension is skipped, and lit portals stay as harmless brown panels (`/kill @e[tag=backrooms_portal]` clears them). Players who were inside are moved to the overworld.
+Stop the server and delete the jar. The world loads as plain vanilla: the Bookrooms dimension is skipped, and lit portals stay as harmless brown panels (`/kill @e[tag=bookrooms_portal]` clears them). Players who were inside are moved to the overworld.
 
 ## More
 
 - [How it works](docs/how-it-works.md): generation, zones, loot rates and portal rules in detail.
 - [Development](docs/development.md): building, the test server and the offline checker.
+
+## Coming from Backrooms 0.8.0
+
+The mod was called Backrooms until 0.9.0. Its dimension is now `bookrooms:bookrooms`, so the old maze is not carried over: it is regenerated. Lit overworld portals and their panels carry over by themselves. To keep the old maze instead, stop the server and move `world/dimensions/backrooms/backrooms` to `world/dimensions/bookrooms/bookrooms` before the first start.
 
 ## Licence
 

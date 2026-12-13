@@ -1,4 +1,4 @@
-package dev.chickensplash.backrooms;
+package dev.chickensplash.bookrooms;
 
 import java.util.List;
 import net.fabricmc.api.ModInitializer;
@@ -26,14 +26,14 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 
 /**
- * The Backrooms: registers the maze generator and zone biomes, runs the lantern portals (see
- * {@link Portals}), spawns the odd enderman near players inside, and adds /backrooms.
+ * The Bookrooms: registers the maze generator and zone biomes, runs the lantern portals (see
+ * {@link Portals}), spawns the odd enderman near players inside, and adds /bookrooms.
  */
-public final class Backrooms implements ModInitializer {
-    public static final String ID = "backrooms";
+public final class Bookrooms implements ModInitializer {
+    public static final String ID = "bookrooms";
     static final org.slf4j.Logger LOG = org.slf4j.LoggerFactory.getLogger(ID);
     public static final ResourceKey<Level> DIMENSION =
-        ResourceKey.create(Registries.DIMENSION, Identifier.fromNamespaceAndPath(ID, "backrooms"));
+        ResourceKey.create(Registries.DIMENSION, Identifier.fromNamespaceAndPath(ID, "bookrooms"));
 
     /** Endermen: a try every this many ticks per player, with this chance, while fewer than MAX are within RANGE. */
     private static final int ENDERMAN_EVERY = 200;
@@ -60,12 +60,12 @@ public final class Backrooms implements ModInitializer {
         ServerTickEvents.END_SERVER_TICK.register(this::tick);
         portals.register();
         CommandRegistrationCallback.EVENT.register((dispatcher, context, environment) ->
-            dispatcher.register(Commands.literal("backrooms").executes(c -> where(c.getSource()))));
+            dispatcher.register(Commands.literal("bookrooms").executes(c -> where(c.getSource()))));
     }
 
     private static int where(CommandSourceStack source) {
         if (source.getLevel().dimension() != DIMENSION) {
-            source.sendSuccess(() -> Component.literal("You're not in the Backrooms."), false);
+            source.sendSuccess(() -> Component.literal("You're not in the Bookrooms."), false);
             return 0;
         }
         BlockPos pos = BlockPos.containing(source.getPosition());
@@ -74,7 +74,7 @@ public final class Backrooms implements ModInitializer {
         Layout.Zone zone = Layout.zone(seed, rx, rz, level);
         int width = Layout.period(seed, rx, rz, level) - 1;
         String floor = Layout.stoneFloor(seed, rx, rz, level) ? "stone brick" : "sandstone";
-        source.sendSuccess(() -> Component.literal("Backrooms · level " + (level + 1) + " of " + Layout.LEVELS
+        source.sendSuccess(() -> Component.literal("Bookrooms · level " + (level + 1) + " of " + Layout.LEVELS
             + " · " + zone.title + " · " + width + "-wide corridors · " + floor + " floor"), false);
         return 1;
     }

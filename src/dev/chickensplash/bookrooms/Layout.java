@@ -1,4 +1,4 @@
-package dev.chickensplash.backrooms;
+package dev.chickensplash.bookrooms;
 
 import java.util.ArrayDeque;
 import java.util.ArrayList;
@@ -7,7 +7,7 @@ import java.util.SplittableRandom;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
- * The whole Backrooms layout as plain Java (no Minecraft classes), so it can be checked offline.
+ * The whole Bookrooms layout as plain Java (no Minecraft classes), so it can be checked offline.
  * Everything is worked out from the world seed, the same way every time.
  *
  * Height 32: bedrock at y 0 and 31, and five levels of 6 blocks each (floor, 4 rows of wall,

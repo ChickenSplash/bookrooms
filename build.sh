@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Builds the mod with plain javac in Docker, against a server's own jars (Minecraft 26.x ships
 # unobfuscated, so no Gradle or Loom). The server must have started once so its jars exist.
-#   ./build.sh [server data folder]   →   build/jar/backrooms-<version>.jar
+#   ./build.sh [server data folder]   →   build/jar/bookrooms-<version>.jar
 set -euo pipefail
 
 here=$(cd "$(dirname "$0")" && pwd)
@@ -23,7 +23,7 @@ docker run --rm \
     javac --release 25 -Xlint:all,-classfile,-processing -Werror -proc:none -cp "$cp" -d /mod/build/classes $(find /mod/src -name "*.java")
     cp /mod/fabric.mod.json /mod/build/classes/
     cp -r /mod/data /mod/assets /mod/build/classes/
-    jar --create --file "/mod/build/jar/backrooms-'"$version"'.jar" -C /mod/build/classes .
+    jar --create --file "/mod/build/jar/bookrooms-'"$version"'.jar" -C /mod/build/classes .
   '
 rm -rf "$here/build/api" "$here/build/classes"
-echo "Built $here/build/jar/backrooms-$version.jar"
+echo "Built $here/build/jar/bookrooms-$version.jar"

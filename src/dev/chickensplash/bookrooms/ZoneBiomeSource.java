@@ -1,4 +1,4 @@
-package dev.chickensplash.backrooms;
+package dev.chickensplash.bookrooms;
 
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
@@ -13,7 +13,7 @@ import net.minecraft.world.level.biome.NoiseBiomeResolver;
 /**
  * One biome per {@link Layout.Zone}, listed in the zones' order, so F3, /locate biome and
  * /execute if biome all name the zone. Needs the world seed, which a biome source isn't given,
- * so it reads the one {@link Backrooms} saves as the server starts.
+ * so it reads the one {@link Bookrooms} saves as the server starts.
  */
 public final class ZoneBiomeSource extends BiomeSource implements NoiseBiomeResolver {
     public static final MapCodec<ZoneBiomeSource> CODEC = RecordCodecBuilder.mapCodec(i -> i.group(
@@ -48,6 +48,6 @@ public final class ZoneBiomeSource extends BiomeSource implements NoiseBiomeReso
     public Holder<Biome> getNoiseBiome(int qx, int qy, int qz) {
         int level = Layout.levelOf(qy << 2);
         int rx = Math.floorDiv(qx << 2, Layout.REGION), rz = Math.floorDiv(qz << 2, Layout.REGION);
-        return zones.get(Layout.zone(Backrooms.seed(), rx, rz, level).ordinal());
+        return zones.get(Layout.zone(Bookrooms.seed(), rx, rz, level).ordinal());
     }
 }

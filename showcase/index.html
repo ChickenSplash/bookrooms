@@ -3,21 +3,22 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Backrooms mod</title>
+<title>Bookrooms mod</title>
 <meta name="description" content="A server-side Fabric mod for Minecraft 26.4: an endless, dark library maze of bookshelves, five levels deep, reached through lantern-lit bookshelf portals.">
 <meta name="color-scheme" content="dark">
 <link rel="icon" type="image/svg+xml" href="logo.svg">
 <link rel="icon" type="image/png" href="favicon.png">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@500;700&family=Inter:wght@400;600&display=swap">
 <style>
 /* VOICE occasion, hushed: a game mod's landing page, dark and lantern-lit
    IDEA a library after closing time, lit by a few lanterns
    PICTURE full-bleed in-game shot behind the title; an animated bookshelf portal being lit
    COLOUR near-black warm ground, parchment ink, lantern amber, portal brown
-   TYPE Pixelify Sans (blocky game lettering) + Inter
+   TYPE Monocraft (as the Live Stats showcase) + Inter
    LAYOUT hero; portal animation beside one line; full-width carousel; three plain install steps */
-:root{color-scheme:dark;--bg:#0c0a07;--panel:#16120c;--edge:#2c241a;--ink:#efe6d3;--dim:#b2a58d;--amber:#f4b448;--brown:#8b5a2b;--px:'Pixelify Sans',ui-monospace,monospace}
+@font-face{font-family:'Monocraft';src:url('fonts/monocraft-400.woff2') format('woff2');font-weight:400;font-display:swap}
+@font-face{font-family:'Monocraft';src:url('fonts/monocraft-700.woff2') format('woff2');font-weight:700;font-display:swap}
+@font-face{font-family:'Inter';src:url('fonts/inter.woff2') format('woff2');font-weight:100 900;font-display:swap}
+:root{color-scheme:dark;--bg:#0c0a07;--panel:#16120c;--edge:#2c241a;--ink:#efe6d3;--dim:#b2a58d;--amber:#f4b448;--brown:#8b5a2b;--px:'Monocraft',ui-monospace,monospace}
 *{box-sizing:border-box;min-width:0}
 html{background:var(--bg);scroll-behavior:smooth}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Inter,ui-sans-serif,system-ui,sans-serif;overflow-x:clip}
@@ -108,12 +109,12 @@ footer{border-top:1px solid var(--edge);color:var(--dim);font-size:14px;padding-
 
 <header>
   <div class="in">
-    <a class="brand" href="#top"><img src="logo.svg" alt="">Backrooms</a>
+    <a class="brand" href="#top"><img src="logo.svg" alt="">Bookrooms</a>
     <nav>
       <a href="#portal">Portal</a>
       <a href="#screenshots">Screenshots</a>
       <a class="keep" href="#install">Install</a>
-      <a class="keep" href="https://github.com/ChickenSplash/backrooms">GitHub</a>
+      <a class="keep" href="https://github.com/ChickenSplash/bookrooms">GitHub</a>
     </nav>
   </div>
 </header>
@@ -121,10 +122,10 @@ footer{border-top:1px solid var(--edge);color:var(--dim);font-size:14px;padding-
 <section class="hero" id="top">
   <img class="bgshot" src="shots/room.jpg" alt="A lantern-lit room of bookshelves with a dark corridor beyond">
   <div class="in">
-    <h1 class="title"><img src="logo.svg" alt="">Backrooms</h1>
+    <h1 class="title"><img src="logo.svg" alt="">Bookrooms</h1>
     <p>An endless, dark library maze for your Minecraft server. Five levels of bookshelves, a few lanterns, and something tall in the corridors.</p>
     <div class="btns">
-      <a class="btn main" href="https://github.com/ChickenSplash/backrooms/releases/latest">Download .jar</a>
+      <a class="btn main" href="https://github.com/ChickenSplash/bookrooms/releases/latest">Download .jar</a>
       <a class="btn" href="#portal">How to get in</a>
     </div>
     <div class="facts"><span><b>Server-side</b> only</span><span><b>Vanilla</b> blocks only</span><span>Minecraft <b>26.4</b> · Fabric</span><span>Players need <b>nothing</b></span></div>
@@ -156,16 +157,16 @@ footer{border-top:1px solid var(--edge);color:var(--dim);font-size:14px;padding-
   <div class="in">
     <h2>Add it to your server</h2>
     <div class="steps">
-      <div class="step"><b>1</b><h3>Download</h3><p>Get the Backrooms file, and Fabric API if your server doesn't have it already.</p></div>
+      <div class="step"><b>1</b><h3>Download</h3><p>Get the Bookrooms file, and Fabric API if your server doesn't have it already.</p></div>
       <div class="step"><b>2</b><h3>Drop it in</h3><p>Put both files in your server's mods folder.</p></div>
       <div class="step"><b>3</b><h3>Restart</h3><p>That's it. Everyone joins as normal, with nothing to install themselves.</p></div>
     </div>
-    <div class="btns"><a class="btn main" href="https://github.com/ChickenSplash/backrooms/releases/latest">Download Backrooms</a><a class="btn" href="https://modrinth.com/mod/fabric-api">Fabric API</a></div>
+    <div class="btns"><a class="btn main" href="https://github.com/ChickenSplash/bookrooms/releases/latest">Download Bookrooms</a><a class="btn" href="https://modrinth.com/mod/fabric-api">Fabric API</a></div>
     <p class="note" style="margin-top:22px">Changed your mind? Take the file out and your world goes back to normal Minecraft.</p>
   </div>
 </section>
 
-<footer><div class="in">Backrooms by ChickenSplash · <a href="https://github.com/ChickenSplash/backrooms">Source</a> · GPL-3.0-or-later · Not affiliated with Mojang or Microsoft. Bookshelf, lantern, stained glass and block-breaking textures are Mojang's. Screenshots taken with shaders.</div></footer>
+<footer><div class="in">Bookrooms by ChickenSplash · <a href="https://github.com/ChickenSplash/bookrooms">Source</a> · GPL-3.0-or-later · Not affiliated with Mojang or Microsoft. Bookshelf, lantern, stained glass and block-breaking textures are Mojang's. Screenshots taken with shaders.</div></footer>
 
 <script>
 {

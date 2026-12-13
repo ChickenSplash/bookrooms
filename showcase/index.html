@@ -4,31 +4,28 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Backrooms mod</title>
-<meta name="claude:search" content="Showcase page for Backrooms, a server-side Minecraft mod that adds an endless dark library maze dimension of bookshelves. It shows in-game screenshots, an interactive drawing of the lantern-lit bookshelf portal, the five levels and the zones, and how to install it. Dark, lantern-lit design like a game landing page.">
-<meta name="claude:viewport-fit-sides" content="cover">
 <meta name="description" content="A server-side Fabric mod for Minecraft 26.4: an endless, dark library maze of bookshelves, five levels deep, reached through lantern-lit bookshelf portals.">
 <meta name="color-scheme" content="dark">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@500;700&family=Inter:wght@400;600&display=swap">
 <style>
 /* VOICE occasion, hushed: a game mod's landing page, dark and lantern-lit
-   IDEA a library after closing time: the page is the maze, lit by a few lanterns
-   PICTURE full-bleed in-game shot behind the title; then a drawn bookshelf portal that changes size
-   COLOUR near-black warm ground, parchment ink, lantern amber, portal brown, one soul-lantern cyan
-   TYPE Pixelify Sans (the game's blocky lettering) + Inter
-   LAYOUT laptop: hero shot full width, title bottom-left; portal drawing beside its steps; phone: stacked */
-:root{color-scheme:dark;--bg:#0c0a07;--panel:#16120c;--edge:#2c241a;--ink:#efe6d3;--dim:#b2a58d;--amber:#f4b448;--brown:#8b5a2b;--soul:#63d6e2;--px:'Pixelify Sans',ui-monospace,monospace}
+   IDEA a library after closing time, lit by a few lanterns
+   PICTURE full-bleed in-game shot behind the title; an animated bookshelf portal being lit
+   COLOUR near-black warm ground, parchment ink, lantern amber, portal brown
+   TYPE Pixelify Sans (blocky game lettering) + Inter
+   LAYOUT hero; portal animation beside one line; full-width carousel; three plain install steps */
+:root{color-scheme:dark;--bg:#0c0a07;--panel:#16120c;--edge:#2c241a;--ink:#efe6d3;--dim:#b2a58d;--amber:#f4b448;--brown:#8b5a2b;--px:'Pixelify Sans',ui-monospace,monospace}
 *{box-sizing:border-box;min-width:0}
 html{background:var(--bg);scroll-behavior:smooth}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Inter,ui-sans-serif,system-ui,sans-serif;overflow-x:clip}
 a{color:var(--amber)}
 h1,h2,h3{font-family:var(--px);font-weight:700;line-height:1.05;letter-spacing:-.01em;margin:0}
-h2{font-size:clamp(30px,4vw,44px);margin-bottom:14px}
-h3{font-size:22px;margin-bottom:6px}
-p{margin:0 0 12px;max-width:66ch}
+h2{font-size:clamp(32px,4.4vw,52px)}
+p{margin:0 0 12px;max-width:62ch}
 img{display:block;max-width:100%}
 .in{max-width:1240px;margin:0 auto;padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
-.band{padding-block:clamp(40px,6vw,88px)}
+.band{padding-block:clamp(48px,7vw,100px)}
 header{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:rgb(12 10 7/.86);backdrop-filter:blur(8px);border-bottom:1px solid var(--edge)}
 body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);background:var(--bg);z-index:6}
 header .in{display:flex;align-items:center;gap:20px;height:60px}
@@ -37,88 +34,85 @@ header .in{display:flex;align-items:center;gap:20px;height:60px}
 nav{margin-left:auto;display:flex;gap:20px;flex-wrap:wrap}
 nav a{color:var(--dim);text-decoration:none;font-size:15px}
 nav a:hover{color:var(--ink)}
+.btn{display:inline-flex;align-items:center;gap:10px;padding:12px 20px;font-family:var(--px);font-size:18px;color:var(--ink);background:#241d14;border:2px solid #4a3c2a;box-shadow:inset 0 -4px 0 rgb(0 0 0/.35);text-decoration:none}
+.btn:hover{border-color:var(--dim)}
+.btn.main{background:#6b4521;border-color:var(--amber)}
+.btns{display:flex;flex-wrap:wrap;gap:12px}
+
+/* Hero */
 .hero{position:relative;min-height:min(86svh,820px);display:grid;align-items:end;overflow:hidden}
 .hero img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .hero::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgb(12 10 7/0) 35%,rgb(12 10 7/.92) 88%,var(--bg))}
 .hero .in{position:relative;z-index:1;width:100%;padding-bottom:clamp(28px,5vw,64px)}
 .hero h1{font-size:clamp(56px,10vw,120px);text-shadow:0 4px 30px rgb(0 0 0/.6)}
 .hero p{font-size:clamp(17px,2vw,21px);color:#e8dcc4;margin:12px 0 22px}
-.btns{display:flex;flex-wrap:wrap;gap:12px}
-.btn{display:inline-flex;align-items:center;gap:10px;padding:12px 20px;font-family:var(--px);font-size:18px;color:var(--ink);background:#241d14;border:2px solid #4a3c2a;box-shadow:inset 0 -4px 0 rgb(0 0 0/.35);text-decoration:none}
-.btn:hover{border-color:var(--dim)}
-.btn.main{background:#6b4521;border-color:var(--amber)}
 .facts{display:flex;flex-wrap:wrap;gap:8px 18px;margin-top:20px;color:var(--dim);font-size:14px}
 .facts span{white-space:nowrap}
 .facts b{color:var(--amber);font-weight:600}
-.portal{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(24px,4vw,56px);align-items:center}
-.stage{background:radial-gradient(circle at 50% 55%,#2b1d10,#0f0c08 70%);border:1px solid var(--edge);padding:clamp(18px,3vw,36px);display:grid;place-items:center;min-height:440px;position:relative;overflow:hidden}
-.frame{display:grid;gap:0;width:min(100%,380px)}
+
+/* Portal animation */
+.portal{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:clamp(24px,5vw,72px);align-items:center}
+.stage{background:radial-gradient(circle at 50% 55%,#24190e,#0f0c08 70%);border:1px solid var(--edge);padding:clamp(20px,4vw,48px);display:grid;place-items:center;min-height:460px;transition:background 1s}
+.stage.lit{background:radial-gradient(circle at 50% 55%,#4a2f15,#0f0c08 72%)}
+.frame{display:grid;grid-template-columns:repeat(5,1fr);width:min(100%,400px);position:relative}
 .b{aspect-ratio:1;background:
   linear-gradient(#5c3f22 0 0) top/100% 9% no-repeat,
   linear-gradient(#5c3f22 0 0) 0 48%/100% 8% no-repeat,
   linear-gradient(#5c3f22 0 0) bottom/100% 9% no-repeat,
   linear-gradient(90deg,#5c3f22 0 7%,transparent 7% 93%,#5c3f22 93%),
   repeating-linear-gradient(90deg,#a8323a 0 11%,#2f5fb3 11% 20%,#5f9e3a 20% 30%,#c9a13b 30% 37%,#6a2f80 37% 46%);
-  box-shadow:inset 0 0 0 1px rgb(0 0 0/.35)}
-.o{aspect-ratio:1;position:relative}
-.o::before{content:"";position:absolute;inset:0 0 0 0;background:rgb(139 90 43/.62);box-shadow:inset 0 0 0 1px rgb(244 180 72/.18),0 0 26px rgb(139 90 43/.55)}
-.dust{position:absolute;width:5px;height:5px;background:#a8703a;opacity:0;animation:drift 3.2s linear infinite}
+  box-shadow:inset 0 0 0 1px rgb(0 0 0/.35);filter:brightness(.55);transition:filter 1s}
+.lit .b{filter:brightness(1)}
+.o{aspect-ratio:1;position:relative;background:rgb(0 0 0/.25)}
+.o::before{content:"";position:absolute;inset:0;background:rgb(139 90 43/.66);box-shadow:inset 0 0 0 1px rgb(244 180 72/.2),0 0 28px rgb(139 90 43/.6);opacity:0;transition:opacity .45s var(--d,0s)}
+.lit .o::before{opacity:1}
+.dust{position:absolute;width:5px;height:5px;background:#b07a42;opacity:0}
+.lit .dust{animation:drift 3.2s linear infinite}
 @keyframes drift{0%{opacity:0;transform:translate(0,0)}20%{opacity:.9}100%{opacity:0;transform:translate(var(--dx),-60px)}}
-@media(prefers-reduced-motion:reduce){.dust{display:none}}
-.sizes{display:flex;gap:8px;margin:16px 0 18px;flex-wrap:wrap}
-.sizes button{font:600 15px Inter,sans-serif;color:var(--ink);background:#1d1810;border:1px solid #4a3c2a;padding:9px 14px;min-height:44px;cursor:pointer}
-.sizes button[aria-pressed=true]{background:#6b4521;border-color:var(--amber)}
-ol.steps{margin:0 0 18px;padding-left:22px}
-ol.steps li{margin-bottom:10px}
-ol.steps li::marker{font-family:var(--px);color:var(--amber)}
-.link{display:grid;grid-template-columns:1fr auto 1fr;gap:10px;align-items:center;background:var(--panel);border:1px solid var(--edge);padding:14px 16px;font-size:15px}
-.link b{display:block;font-family:var(--px);font-size:19px;color:var(--ink);font-weight:500}
-.link .arrow{font-family:var(--px);color:var(--amber);font-size:22px}
-.link small{color:var(--dim)}
-.gallery{display:flex;gap:16px;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:12px;scrollbar-color:#4a3c2a transparent}
-.gallery figure{flex:0 0 min(82%,760px);margin:0;scroll-snap-align:start}
-.gallery img{width:100%;aspect-ratio:16/9;object-fit:cover;border:1px solid var(--edge)}
-.gallery figcaption{color:var(--dim);font-size:15px;padding-top:8px}
-.ghead{display:flex;align-items:end;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:18px}
-.arrows{display:flex;gap:8px}
-.arrows button{width:46px;height:46px;font-family:var(--px);font-size:20px;color:var(--ink);background:#1d1810;border:1px solid #4a3c2a;cursor:pointer}
-.inside{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:clamp(24px,4vw,56px)}
-.levels{display:grid;gap:6px}
-.lv{display:grid;grid-template-columns:5.5em 1fr;gap:12px;align-items:center}
-.lv span{font-family:var(--px);color:var(--dim);font-size:17px}
-.lv div{height:48px;background:repeating-linear-gradient(90deg,#3a2c1c 0 22px,#16120c 22px 30px);border:1px solid var(--edge);position:relative}
-.lv div::after{content:"";position:absolute;left:var(--s);width:44px;top:-7px;bottom:-7px;background:repeating-linear-gradient(160deg,#6d4b2b 0 6px,#4d331b 6px 9px)}
-.lv.here div{border-color:var(--amber);box-shadow:0 0 22px rgb(244 180 72/.25)}
-.lv.here span{color:var(--amber)}
-.lnote{color:var(--dim);font-size:14px;margin-top:10px}
-.zones{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:22px}
-.zone{background:var(--panel);border:1px solid var(--edge);padding:14px 16px}
-.zone h3{font-size:19px}
-.zone p{color:var(--dim);font-size:15px;margin:0}
-.finds{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}
-.find{border-top:2px solid #4a3c2a;padding-top:14px}
-.find b{font-family:var(--px);font-size:20px;display:block;margin-bottom:4px;font-weight:500}
-.find p{color:var(--dim);font-size:15px;margin:0}
-.find .k{color:var(--amber)}
-.vanilla{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(24px,4vw,56px);align-items:start}
-.vanilla img{border:1px solid var(--edge);aspect-ratio:16/10;object-fit:cover;width:100%}
-.check{list-style:none;padding:0;margin:0}
-.check li{padding:10px 0 10px 30px;border-bottom:1px solid var(--edge);position:relative}
-.check li::before{content:"";position:absolute;left:4px;top:17px;width:12px;height:12px;background:var(--amber);box-shadow:0 0 10px var(--amber)}
-pre{background:var(--panel);border:1px solid var(--edge);padding:14px 16px;overflow-x:auto;font-size:14px}
-.req{color:var(--dim);font-size:15px}
+/* The lantern: drops into the bottom middle of the opening, then is used up */
+.lantern{position:absolute;width:12%;left:44%;top:-22%;opacity:0;transition:top .9s cubic-bezier(.3,0,.4,1),opacity .4s,transform .4s}
+.lantern::before{content:"";display:block;margin:0 auto;width:40%;height:.5em;border:3px solid #3b3f46;border-bottom:0;border-radius:3px 3px 0 0}
+.lantern span{display:block;aspect-ratio:.8;background:linear-gradient(#3b3f46 0 14%,#ffd27a 14% 86%,#3b3f46 86%);border:3px solid #3b3f46;box-shadow:0 0 26px #f4b448,0 0 60px rgb(244 180 72/.5)}
+.frame.drop .lantern{opacity:1;top:58%}
+.frame.lit .lantern{opacity:0;transform:scale(.4)}
+.portal h2{font-size:clamp(36px,5vw,64px)}
+@media(prefers-reduced-motion:reduce){.lit .dust{animation:none}.lantern{display:none}}
+
+/* Carousel */
+.car{position:relative}
+.track{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none}
+.track::-webkit-scrollbar{display:none}
+.slide{flex:0 0 100%;scroll-snap-align:start;margin:0;position:relative}
+.slide img{width:100%;aspect-ratio:16/9;object-fit:cover}
+.slide figcaption{position:absolute;left:0;right:0;bottom:0;padding:40px clamp(16px,3vw,32px) clamp(14px,2.4vw,26px);background:linear-gradient(transparent,rgb(12 10 7/.85));font-family:var(--px);font-size:clamp(17px,2.2vw,26px)}
+.nav{position:absolute;top:50%;transform:translateY(-50%);width:52px;height:52px;font-family:var(--px);font-size:26px;color:var(--ink);background:rgb(12 10 7/.7);border:1px solid #4a3c2a;cursor:pointer}
+.nav:hover{border-color:var(--amber)}
+.prev{left:12px}.next{right:12px}
+.dots{display:flex;justify-content:center;gap:10px;margin-top:16px}
+.dots button{width:14px;height:14px;padding:0;border:2px solid #4a3c2a;background:transparent;cursor:pointer}
+.dots button[aria-current=true]{background:var(--amber);border-color:var(--amber)}
+.car-head{display:flex;justify-content:space-between;align-items:end;margin-bottom:20px}
+
+/* Install */
+.steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(16px,3vw,32px);margin:28px 0 30px}
+.step{background:var(--panel);border:1px solid var(--edge);padding:22px}
+.step b{display:grid;place-items:center;width:44px;height:44px;margin-bottom:14px;font-family:var(--px);font-size:24px;color:#1a120a;background:var(--amber);box-shadow:0 0 18px rgb(244 180 72/.45)}
+.step h3{font-size:22px;margin-bottom:8px}
+.step p{color:var(--dim);margin:0}
+.note{color:var(--dim)}
 footer{border-top:1px solid var(--edge);color:var(--dim);font-size:14px;padding-block:28px}
-@media(max-width:860px){.portal,.inside,.vanilla{grid-template-columns:minmax(0,1fr)}.finds{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media(max-width:560px){nav a:not(.keep){display:none}.zones,.finds{grid-template-columns:minmax(0,1fr)}.stage{min-height:340px}.link{grid-template-columns:minmax(0,1fr)}.link .arrow{transform:rotate(90deg);justify-self:center}}
+@media(max-width:860px){.portal{grid-template-columns:minmax(0,1fr)}.portal h2{order:-1}.steps{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:560px){nav a:not(.keep){display:none}.stage{min-height:340px}.nav{width:42px;height:42px;font-size:22px}}
 </style>
+</head>
+<body>
 
 <header>
   <div class="in">
     <a class="brand" href="#top"><i></i>Backrooms</a>
     <nav>
-      <a href="#portals">Portals</a>
-      <a href="#gallery">Screenshots</a>
-      <a href="#inside">Inside</a>
+      <a href="#portal">Portal</a>
+      <a href="#screenshots">Screenshots</a>
       <a class="keep" href="#install">Install</a>
       <a class="keep" href="https://github.com/ChickenSplash/backrooms">GitHub</a>
     </nav>
@@ -132,98 +126,43 @@ footer{border-top:1px solid var(--edge);color:var(--dim);font-size:14px;padding-
     <p>An endless, dark library maze for your Minecraft server. Five levels of bookshelves, a few lanterns, and something tall in the corridors.</p>
     <div class="btns">
       <a class="btn main" href="https://github.com/ChickenSplash/backrooms/releases/latest">Download .jar</a>
-      <a class="btn" href="#portals">How to get in</a>
+      <a class="btn" href="#portal">How to get in</a>
     </div>
     <div class="facts"><span><b>Server-side</b> only</span><span><b>Vanilla</b> blocks only</span><span>Minecraft <b>26.4</b> · Fabric</span><span>Players need <b>nothing</b></span></div>
   </div>
 </section>
 
-<section class="band" id="portals">
+<section class="band" id="portal">
   <div class="in portal">
-    <div class="stage" id="stage" aria-label="Drawing of a lit bookshelf portal"><div class="frame" id="frame"></div></div>
-    <div>
-      <h2>Light a bookshelf portal</h2>
-      <p>No new blocks, no items to craft. Build a frame of bookshelves the way you would a nether portal, then give it a lantern.</p>
-      <div class="sizes" role="group" aria-label="Portal size">
-        <button data-w="1" data-h="2">1 × 2</button>
-        <button data-w="2" data-h="3">2 × 3</button>
-        <button data-w="3" data-h="3" aria-pressed="true">3 × 3</button>
-      </div>
-      <ol class="steps">
-        <li>Frame an opening 1 to 3 wide and 2 to 3 high with <b>bookshelves</b>. Corners are optional.</li>
-        <li>Place a <b>lantern</b> in the opening: plain, soul or copper. It is used up and the opening glows brown.</li>
-        <li>Stand in it for <b>4 seconds</b>. Mobs, items and minecarts go straight through.</li>
-      </ol>
-      <div class="link">
-        <div><small>Overworld</small><b>x 1200 · z -340</b></div>
-        <div class="arrow">⇄</div>
-        <div><small>Backrooms, level 3</small><b>x 1200 · z -340</b></div>
-      </div>
-      <p class="req" style="margin-top:12px">Portals link 1:1 by coordinates. With no portal on the other side, a matching one is built for you, as the nether does. Break a bookshelf to close it.</p>
+    <div class="stage" id="stage" role="img" aria-label="A 3 by 3 frame of bookshelves; a lantern is placed in the opening and it fills with a glowing brown portal">
+      <div class="frame" id="frame"><div class="lantern"><span></span></div></div>
     </div>
+    <h2>Light a bookshelf portal</h2>
   </div>
 </section>
 
-<section class="band" id="gallery" style="background:#0f0c08">
+<section class="band" id="screenshots" style="background:#0f0c08">
   <div class="in">
-    <div class="ghead">
-      <h2 style="margin:0">From inside</h2>
-      <div class="arrows"><button id="prev" aria-label="Previous screenshot">‹</button><button id="next" aria-label="Next screenshot">›</button></div>
+    <div class="car-head"><h2>From inside</h2></div>
+    <div class="car">
+      <div class="track" id="track" tabindex="0" aria-label="Screenshots"></div>
+      <button class="nav prev" id="prev" aria-label="Previous screenshot">‹</button>
+      <button class="nav next" id="next" aria-label="Next screenshot">›</button>
     </div>
-    <div class="gallery" id="shots" tabindex="0" aria-label="Screenshots"></div>
+    <div class="dots" id="dots"></div>
   </div>
 </section>
 
-<section class="band" id="inside">
-  <div class="in inside">
-    <div>
-      <h2>Five levels deep</h2>
-      <p>32 blocks of maze between bedrock, joined by oak stairwells that cut up through the ceiling. Every portal into the Backrooms opens on level 3, so there is somewhere to go both ways.</p>
-      <div class="levels" id="levels"></div>
-      <p class="lnote">Stair blocks show where stairwells climb to the next level. Their places differ in every 60-block region.</p>
+<section class="band" id="install">
+  <div class="in">
+    <h2>Add it to your server</h2>
+    <div class="steps">
+      <div class="step"><b>1</b><h3>Download</h3><p>Get the Backrooms file, and Fabric API if your server doesn't have it already.</p></div>
+      <div class="step"><b>2</b><h3>Drop it in</h3><p>Put both files in your server's mods folder.</p></div>
+      <div class="step"><b>3</b><h3>Restart</h3><p>That's it. Everyone joins as normal, with nothing to install themselves.</p></div>
     </div>
-    <div>
-      <h2>Four zones</h2>
-      <p>Zones are real biomes a few hundred blocks across, so <code>/locate biome</code> finds them. Type <code>/backrooms</code> to see where you are.</p>
-      <div class="zones">
-        <div class="zone"><h3>The Stacks</h3><p>The everyday maze: corridors mostly 2 and 3 wide, a few rooms.</p></div>
-        <div class="zone"><h3>The Narrows</h3><p>Tight 1-wide passages, low ceilings, little light.</p></div>
-        <div class="zone"><h3>The Halls</h3><p>Wide corridors and pillared halls under brighter lanterns.</p></div>
-        <div class="zone"><h3>The Reading Rooms</h3><p>Room after room, the best lit part of the maze.</p></div>
-      </div>
-      <p class="req" style="margin-top:14px">Floors are sandstone with whole districts of stone bricks. Ceilings sometimes drop by a block or two.</p>
-    </div>
-  </div>
-  <div class="in" style="margin-top:clamp(36px,5vw,64px)">
-    <h2>Worth the walk</h2>
-    <div class="finds">
-      <div class="find"><b>Chests</b><p>In corners and along walls, filled from the <span class="k">stronghold library</span> loot table.</p></div>
-      <div class="find"><b>Lecterns</b><p>Each holds a book of words that almost make sense.</p></div>
-      <div class="find"><b>Chiseled shelves</b><p>1 to 6 books each, a third of them <span class="k">enchanted</span>.</p></div>
-      <div class="find"><b>Enchanting rooms</b><p>A table under a lantern, ringed by 28 bookshelves for <span class="k">level 30</span>.</p></div>
-    </div>
-    <p class="req" style="margin-top:18px">Light comes only from hanging lanterns, with the odd soul lantern and copper lantern. Endermen turn up now and then; nothing else spawns.</p>
-  </div>
-</section>
-
-<section class="band" id="install" style="background:#0f0c08">
-  <div class="in vanilla">
-    <div>
-      <h2>Install, and remove, cleanly</h2>
-      <ul class="check">
-        <li>Drop the jar in your server's <code>mods/</code> folder next to Fabric API. Restart.</li>
-        <li>Players join with an unmodded client. No resource pack.</li>
-        <li>Everything placed is a vanilla block or entity.</li>
-        <li>Delete the jar and the world loads as plain vanilla. Lit portals stay as harmless brown panels.</li>
-      </ul>
-      <pre>/kill @e[tag=backrooms_portal]</pre>
-      <p class="req">Clears leftover portal panels after removing the mod. Needs Minecraft 26.4, Fabric Loader 0.16 or later, Fabric API and Java 25.</p>
-      <div class="btns" style="margin-top:18px">
-        <a class="btn main" href="https://github.com/ChickenSplash/backrooms/releases/latest">Download .jar</a>
-        <a class="btn" href="https://github.com/ChickenSplash/backrooms#readme">README</a>
-      </div>
-    </div>
-    <img src="shots/enchanting.jpg" alt="An enchanting table glowing at the end of a bookshelf corridor">
+    <div class="btns"><a class="btn main" href="https://github.com/ChickenSplash/backrooms/releases/latest">Download Backrooms</a><a class="btn" href="https://modrinth.com/mod/fabric-api">Fabric API</a></div>
+    <p class="note" style="margin-top:22px">Changed your mind? Take the file out and your world goes back to normal Minecraft.</p>
   </div>
 </section>
 
@@ -231,55 +170,62 @@ footer{border-top:1px solid var(--edge);color:var(--dim);font-size:14px;padding-
 
 <script>
 {
+  // Portal: unlit, a lantern drops in, it lights, then starts again.
+  const frame = document.getElementById('frame'), stage = document.getElementById('stage');
+  let cells = '';
+  for (let r = 0; r < 5; r++) for (let c = 0; c < 5; c++) {
+    const open = r > 0 && r < 4 && c > 0 && c < 4;
+    cells += open ? `<div class="o" style="--d:${((r - 1) * 3 + (c - 1)) * 0.06}s"></div>` : '<div class="b"></div>';
+  }
+  frame.insertAdjacentHTML('afterbegin', cells);
+  frame.querySelectorAll('.o').forEach((o, i) => {
+    for (let k = 0; k < 2; k++) {
+      const d = document.createElement('span');
+      d.className = 'dust';
+      d.style.left = (15 + ((i * 37 + k * 53) % 70)) + '%';
+      d.style.top = (40 + ((i * 29 + k * 17) % 50)) + '%';
+      d.style.setProperty('--dx', (k ? 14 : -12) + 'px');
+      d.style.animationDelay = ((i * 0.7 + k * 1.6) % 3.2) + 's';
+      o.appendChild(d);
+    }
+  });
+  const set = (drop, lit) => { frame.classList.toggle('drop', drop); frame.classList.toggle('lit', lit); stage.classList.toggle('lit', lit); };
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    set(false, true);
+  } else {
+    const loop = () => {
+      set(false, false);
+      setTimeout(() => set(true, false), 1400);
+      setTimeout(() => set(true, true), 2600);
+      setTimeout(loop, 8000);
+    };
+    loop();
+  }
+
+  // Carousel
   const shots = [
     ['room', 'A Reading Room under a lantern'],
-    ['lectern', 'A lectern halfway down a corridor, with a book you cannot quite read'],
-    ['stairwell', 'Oak stairs climbing through the ceiling to the next level'],
+    ['lectern', 'A lectern halfway down a corridor'],
+    ['stairwell', 'Stairs up to the next level'],
     ['chest', 'A chest in a corner, by soul lantern light'],
     ['enderman', 'Something tall between the shelves'],
     ['stone-floor', 'A stone brick district'],
-    ['window', 'A wall low enough to climb, and a lit corridor beyond'],
+    ['window', 'A wall low enough to climb'],
     ['enchanting', 'An enchanting room, ringed with bookshelves'],
   ];
-  const g = document.getElementById('shots');
-  g.innerHTML = shots.map(([f, c]) => `<figure><img loading="lazy" src="shots/${f}.jpg" alt="${c}"><figcaption>${c}</figcaption></figure>`).join('');
-  const step = d => { const f = g.querySelector('figure'); g.scrollBy({left: d * (f.offsetWidth + 16), behavior: 'smooth'}); };
-  document.getElementById('prev').onclick = () => step(-1);
-  document.getElementById('next').onclick = () => step(1);
-  g.addEventListener('keydown', e => { if (e.key === 'ArrowLeft') step(-1); if (e.key === 'ArrowRight') step(1); });
-
-  const lv = document.getElementById('levels');
-  const stairs = ['18%', '62%', '34%', '76%', '9%'];
-  lv.innerHTML = [5, 4, 3, 2, 1].map(n => `<div class="lv${n === 3 ? ' here' : ''}"><span>Level ${n}</span><div style="--s:${stairs[n - 1]}"></div></div>`).join('')
-    .replace('<span>Level 3</span>', '<span>Level 3 ⇄</span>');
-
-  const frame = document.getElementById('frame'), stage = document.getElementById('stage');
-  function draw(w, h) {
-    const cols = w + 2, rows = h + 2;
-    frame.style.gridTemplateColumns = `repeat(${cols},1fr)`;
-    frame.style.width = `min(100%, ${cols * 76}px)`;
-    let html = '';
-    for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
-      const open = r > 0 && r < rows - 1 && c > 0 && c < cols - 1;
-      html += `<div class="${open ? 'o' : 'b'}"></div>`;
-    }
-    frame.innerHTML = html;
-    frame.querySelectorAll('.o').forEach((o, i) => {
-      for (let k = 0; k < 2; k++) {
-        const d = document.createElement('span');
-        d.className = 'dust';
-        d.style.left = (15 + ((i * 37 + k * 53) % 70)) + '%';
-        d.style.top = (40 + ((i * 29 + k * 17) % 50)) + '%';
-        d.style.setProperty('--dx', (k ? 14 : -12) + 'px');
-        d.style.animationDelay = ((i * 0.7 + k * 1.6) % 3.2) + 's';
-        o.appendChild(d);
-      }
-    });
-  }
-  document.querySelectorAll('.sizes button').forEach(b => b.onclick = () => {
-    document.querySelectorAll('.sizes button').forEach(x => x.setAttribute('aria-pressed', x === b));
-    draw(+b.dataset.w, +b.dataset.h);
-  });
-  draw(3, 3);
+  const track = document.getElementById('track'), dots = document.getElementById('dots');
+  track.innerHTML = shots.map(([f, c], i) => `<figure class="slide"><img ${i ? 'loading="lazy" ' : ''}src="shots/${f}.jpg" alt="${c}"><figcaption>${c}</figcaption></figure>`).join('');
+  dots.innerHTML = shots.map((s, i) => `<button aria-label="Screenshot ${i + 1}"></button>`).join('');
+  const at = () => Math.round(track.scrollLeft / track.clientWidth);
+  const go = i => track.scrollTo({left: ((i + shots.length) % shots.length) * track.clientWidth, behavior: 'smooth'});
+  const mark = () => dots.querySelectorAll('button').forEach((b, i) => b.setAttribute('aria-current', i === at()));
+  dots.querySelectorAll('button').forEach((b, i) => b.onclick = () => go(i));
+  document.getElementById('prev').onclick = () => go(at() - 1);
+  document.getElementById('next').onclick = () => go(at() + 1);
+  track.addEventListener('keydown', e => { if (e.key === 'ArrowLeft') go(at() - 1); if (e.key === 'ArrowRight') go(at() + 1); });
+  track.addEventListener('scroll', mark, {passive: true});
+  mark();
 }
 </script>
+</body>
+</html>

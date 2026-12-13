@@ -1,3 +1,5 @@
+<p align="center"><img src="showcase/logo-512.png" width="128" height="128" alt="Backrooms logo: a lantern ringed with portal brown"></p>
+
 # Backrooms
 
 A Fabric mod for Minecraft 26.4 that adds the Backrooms: an endless, dark library maze of bookshelves, five levels deep, lit by the odd hanging lantern.

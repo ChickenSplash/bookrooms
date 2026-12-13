@@ -22,7 +22,7 @@ docker run --rm \
       -not -path "*/sponge-mixin/*" -not -path "*/net/neoforged/*" -not -path "*/net/minecraft/server/*" | tr "\n" ":")
     javac --release 25 -Xlint:all,-classfile,-processing -Werror -proc:none -cp "$cp" -d /mod/build/classes $(find /mod/src -name "*.java")
     cp /mod/fabric.mod.json /mod/build/classes/
-    cp -r /mod/data /mod/build/classes/
+    cp -r /mod/data /mod/assets /mod/build/classes/
     jar --create --file "/mod/build/jar/backrooms-'"$version"'.jar" -C /mod/build/classes .
   '
 rm -rf "$here/build/api" "$here/build/classes"

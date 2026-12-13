@@ -12,3 +12,8 @@
 1. Bump `version` in `fabric.mod.json`, build, try it on the test server.
 2. `gh release create v<version> build/jar/backrooms-<version>.jar`.
 3. Point the showcase's Download button (`showcase/index.html`) at the new jar.
+
+## Logo
+
+- The lantern logo is original 16 × 16 pixel art in `tools/logo.mjs`. `node tools/logo.mjs` writes `showcase/logo.svg`; the PNGs (`assets/backrooms/icon.png` 128 px for the jar, `showcase/logo-512.png`, `showcase/favicon.png`) are that SVG scaled with nearest-neighbour: `magick -background none -density 2000 showcase/logo.svg -filter point -resize 16x16 logo16.png`, then `magick logo16.png -filter point -resize 128x128 assets/backrooms/icon.png` (and 512, 64).
+- `design/logo-ideas.html` has the other ideas it was picked from.

@@ -1,0 +1,219 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Backrooms logo ideas</title>
+<meta name="color-scheme" content="dark">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@500;700&family=Inter:wght@400;600&display=swap">
+<style>
+/* VOICE everyday: a design sheet of options to pick from
+   IDEA a contact sheet: each mark shown big, then at the sizes it will really live at
+   PICTURE the eight marks themselves, as crisp 16 x 16 pixel art (original, not game textures)
+   COLOUR the showcase's dark warm ground, parchment ink, lantern amber
+   TYPE Pixelify Sans + Inter
+   LAYOUT two-column grid of cards; each card: big mark left, sizes and notes right; one column on phones */
+:root{color-scheme:dark;--bg:#0c0a07;--panel:#16120c;--edge:#2c241a;--ink:#efe6d3;--dim:#b2a58d;--amber:#f4b448;--px:'Pixelify Sans',ui-monospace,monospace}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif}
+.in{max-width:1240px;margin:0 auto;padding:clamp(28px,5vw,64px) max(5vw,16px)}
+h1,h2{font-family:var(--px);font-weight:700;line-height:1.05;margin:0}
+h1{font-size:clamp(36px,5vw,56px)}
+.lead{color:var(--dim);max-width:62ch;margin:12px 0 32px}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}
+.card{background:var(--panel);border:1px solid var(--edge);padding:20px;display:grid;grid-template-columns:auto minmax(0,1fr);gap:20px;align-items:start}
+.big{width:192px;height:192px;background:#060504;border:1px solid var(--edge);display:grid;place-items:center}
+.big svg{width:160px;height:160px}
+h2{font-size:24px;margin-bottom:6px}
+.card p{color:var(--dim);font-size:15px;margin:0 0 14px}
+.sizes{display:flex;gap:10px;align-items:end;flex-wrap:wrap}
+.sw{display:grid;place-items:center;padding:8px;border:1px solid var(--edge)}
+.sw.light{background:#ece6da}
+.sw.dark{background:#060504}
+.sw svg{display:block}
+.lock{display:flex;align-items:center;gap:10px;margin-top:14px;font-family:var(--px);font-weight:700;font-size:22px}
+.n{font-family:var(--px);color:var(--amber);font-size:18px;margin-right:6px}
+svg{shape-rendering:crispEdges}
+@media(max-width:980px){.grid{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:520px){.card{grid-template-columns:minmax(0,1fr)}.big{width:100%;height:auto;aspect-ratio:1}.big svg{width:80%;height:auto}}
+</style>
+</head>
+<body>
+<div class="in">
+  <h1>Backrooms logo ideas</h1>
+  <p class="lead">Eight marks, all original 16 × 16 pixel art (no game textures), so any of them can go in the mod jar and on Modrinth without licence worries. Each is shown large, then at 64, 32 and 16 pixels on dark and light, and next to the name as it would sit in a header.</p>
+  <div class="grid" id="grid"></div>
+</div>
+<script>
+{
+  // Palette
+  const C = {
+    k: '#0c0a07', K: '#000000', w: '#9a7646', W: '#6b4e2b', h: '#b08a55',
+    r: '#a8323a', b: '#2f5fb3', g: '#4f8f35', y: '#c9a13b', p: '#6a2f80',
+    o: '#8b5a2b', O: '#b07a42', q: '#5c3818',
+    l: '#ffd36b', L: '#ffb43b', s: '#fff3c4', m: '#3b3d45', M: '#5a5d68',
+    e: '#e9a4ff', E: '#a64be6', f: '#d9c592', F: '#b9a46e', c: '#cdb886', n: '#efe6d3',
+  };
+  const books = 'rbgypr gbyr';
+  const hash = (x, y, s = 1) => { let v = (x * 374761393 + y * 668265263 + s * 2147483647) | 0; v = (v ^ (v >>> 13)) * 1274126177; return ((v ^ (v >>> 16)) >>> 0) / 4294967296; };
+  const grid = () => Array.from({length: 16}, () => Array(16).fill('.'));
+  const book = (x, y) => books[Math.floor(hash(x, y, 3) * books.length)].trim() || 'k';
+
+  // 1. Lit portal: a 5 x 5 ring of tiny bookshelves round a glowing pane
+  function portal() {
+    const g = grid();
+    for (let y = 0; y < 15; y++) for (let x = 0; x < 15; x++) {
+      const cx = Math.floor(x / 3), cy = Math.floor(y / 3), ring = cx === 0 || cy === 0 || cx === 4 || cy === 4;
+      if (ring) g[y + 0][x + 0] = y % 3 === 1 ? book(x, y) : (y % 3 === 0 ? 'h' : 'W');
+      else g[y][x] = (x + y) % 5 === 0 ? 'O' : 'o';
+    }
+    for (let y = 0; y < 15; y++) g[y][15] = '.';
+    return shift(g, 0, 0.5);
+  }
+  // 2. Corridor: one-point perspective down a shelf-lined hall to a lantern
+  function corridor() {
+    const g = grid();
+    for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) {
+      const dx = x - 7.5, dy = y - 7.5, ax = Math.abs(dx), ay = Math.abs(dy);
+      if (ax < 2.6 && ay < 2.6) { g[y][x] = 'K'; continue; }
+      if (ax >= ay) {
+        const band = Math.floor((dy / ax) * 3.2 + 10);
+        g[y][x] = band % 3 === 0 ? 'W' : book(x, band);
+      } else g[y][x] = dy < 0 ? 'c' : ((x + y) % 4 ? 'f' : 'F');
+    }
+    g[6][7] = 'm'; g[6][8] = 'm'; g[7][7] = 'l'; g[7][8] = 'L'; g[8][7] = 'L'; g[8][8] = 'l'; g[9][7] = 'm'; g[9][8] = 'm';
+    return g;
+  }
+  // 3. Bookshelf door: one bookshelf block with a glowing doorway cut through it
+  function door() {
+    const g = grid();
+    for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) {
+      if (y === 0 || y === 15 || y === 7) g[y][x] = 'h';
+      else if (x === 0 || x === 15 || y === 1 || y === 8 || y === 14) g[y][x] = 'W';
+      else g[y][x] = book(x, y < 7 ? 1 : 2);
+    }
+    for (let y = 4; y < 15; y++) for (let x = 6; x < 10; x++) g[y][x] = (x === 6 || x === 9 || y === 4) ? 'O' : 'o';
+    g[4][6] = 'W'; g[4][9] = 'W';
+    return g;
+  }
+  // 4. Eyes in the stacks: two shelves and, in the dark gap, a pair of eyes
+  function eyes() {
+    const g = grid();
+    for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) {
+      const shelf = x < 5 || x > 10;
+      g[y][x] = shelf ? (y % 4 === 0 ? 'W' : book(x, Math.floor(y / 4))) : 'K';
+    }
+    for (const x0 of [5, 9]) { g[7][x0] = 'E'; g[7][x0 + 1] = 'e'; }
+    g[7][6] = 'e'; g[7][9] = 'e'; g[7][5] = 'E'; g[7][10] = 'E';
+    return g;
+  }
+  // 5. Five levels: a cut-away of five floors joined by a climbing stair, one lantern
+  function levels() {
+    const g = grid();
+    for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) g[y][x] = y % 3 === 0 ? 'f' : 'k';
+    for (let y = 0; y < 16; y++) { g[y][0] = 'W'; g[y][15] = 'W'; }
+    for (let i = 0; i < 12; i++) { const x = 2 + i, y = 14 - i; if (y >= 0) { g[y][x] = 'w'; if (y + 1 < 16 && g[y + 1][x] === 'k') g[y + 1][x] = 'W'; } }
+    g[7][11] = 'm'; g[8][11] = 'L';
+    return g;
+  }
+  // 6. Maze B: the letter drawn as 1-block maze corridors
+  function mazeB() {
+    const rows = [
+      '................',
+      '.LLLLLLLLLL.....',
+      '.L........LL....',
+      '.L.LLLLLL..L....',
+      '.L.L....L..L....',
+      '.L.LLLLLL.LL....',
+      '.L.......LL.....',
+      '.L.LLLLLL..LL...',
+      '.L.L.....L..L...',
+      '.L.L.....L..L...',
+      '.L.LLLLLLL..L...',
+      '.L.........LL...',
+      '.LLLLLLLLLLL....',
+      '................',
+      '................',
+      '................',
+    ];
+    return shift(rows.map(r => [...r].map(ch => ch === 'L' ? 'L' : 'k')), 1.5, 1.5, 'k');
+  }
+  // 7. Lantern: a hanging lantern, large, with a brown portal halo
+  function lantern() {
+    const rows = [
+      '......mm........',
+      '.....m..m.......',
+      '.....m..m.......',
+      '....MMMMMM......',
+      '....mMMMMm......',
+      '...mmmmmmmm.....',
+      '...m.lLLl.m.....',
+      '...m.LssL.m.....',
+      '...m.LssL.m.....',
+      '...m.lLLl.m.....',
+      '...m.LLLL.m.....',
+      '...mmmmmmmm.....',
+      '....MMMMMM......',
+      '................',
+      '................',
+      '................',
+    ];
+    const g = shift(rows.map(r => [...r]), 2.5, 1.5);
+    for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) {
+      const d = Math.hypot(x - 7.5, y - 8);
+      if (g[y][x] === '.' && d < 7.6 && d > 6.2) g[y][x] = (x + y) % 3 ? 'o' : 'O';
+      if (g[y][x] === '.' && g[y][x] !== 'm' && x > 5 && x < 10 && y > 8 && y < 12) g[y][x] = 'L';
+    }
+    return g;
+  }
+  // 8. Book: a closed book whose cover is a doorway into the stacks
+  function bookCover() {
+    const g = grid();
+    for (let y = 1; y < 15; y++) for (let x = 2; x < 14; x++) g[y][x] = 'r';
+    for (let y = 1; y < 15; y++) { g[y][2] = 'q'; g[y][3] = '#'; }
+    for (let x = 2; x < 14; x++) { g[1][x] = 'W'; g[14][x] = 'W'; }
+    for (let y = 2; y < 14; y++) g[y][13] = 'n';
+    for (let y = 4; y < 12; y++) for (let x = 6; x < 11; x++) g[y][x] = (x === 6 || x === 10 || y === 4) ? 'y' : ((x + y) % 4 ? 'o' : 'O');
+    g[1][3] = 'W'; g[14][3] = 'W';
+    return g.map(r => r.map(ch => ch === '#' ? 'W' : ch));
+  }
+  function shift(g, dx, dy, fill = '.') {
+    const out = grid().map(r => r.fill(fill));
+    const ox = Math.round(dx), oy = Math.round(dy);
+    for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) {
+      const v = g[y] && g[y][x]; if (v && v !== '.' && y + oy < 16 && x + ox < 16 && y + oy >= 0 && x + ox >= 0) out[y + oy][x + ox] = v;
+    }
+    return out;
+  }
+  const svg = (g, size) => {
+    let rects = '';
+    g.forEach((row, y) => row.forEach((ch, x) => { if (C[ch]) rects += `<rect x="${x}" y="${y}" width="1.02" height="1.02" fill="${C[ch]}"/>`; }));
+    return `<svg viewBox="0 0 16 16" width="${size}" height="${size}" aria-hidden="true">${rects}</svg>`;
+  };
+  const ideas = [
+    ['Lit portal', 'The thing everyone builds first: a ring of bookshelves round the brown glow. Reads as a doorway at any size.', portal()],
+    ['The corridor', 'Looking down a shelf-lined hall to one lantern. The most "Backrooms" feeling; busier at 16 px.', corridor()],
+    ['Bookshelf door', 'A single bookshelf block with a glowing doorway cut through it. Instantly Minecraft, simple at small sizes.', door()],
+    ['Eyes in the stacks', 'Two shelves and something watching from the gap. A little menace, very readable as a tiny icon.', eyes()],
+    ['Five levels', 'A cut-away of the five floors and a climbing stair, with a lantern on level 3. Says "maze with depth".', levels()],
+    ['Maze B', 'The letter B drawn as lantern-lit corridors. Works as a monogram beside the name.', mazeB()],
+    ['Lantern', 'The key to every portal, ringed with the portal\'s brown. Warm, calm, and stands out in a mod list.', lantern()],
+    ['The book', 'A closed book whose cover is a doorway. Library first, portal second.', bookCover()],
+  ];
+  document.getElementById('grid').innerHTML = ideas.map(([name, note, g], i) => `
+    <div class="card">
+      <div class="big">${svg(g, 160)}</div>
+      <div>
+        <h2><span class="n">${i + 1}</span>${name}</h2>
+        <p>${note}</p>
+        <div class="sizes">
+          <div class="sw dark">${svg(g, 64)}</div><div class="sw dark">${svg(g, 32)}</div><div class="sw dark">${svg(g, 16)}</div>
+          <div class="sw light">${svg(g, 32)}</div><div class="sw light">${svg(g, 16)}</div>
+        </div>
+        <div class="lock">${svg(g, 32)}Backrooms</div>
+      </div>
+    </div>`).join('');
+}
+</script>
+</body>
+</html>

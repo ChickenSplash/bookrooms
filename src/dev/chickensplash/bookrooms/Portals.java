@@ -12,7 +12,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
-import net.fabricmc.fabric.api.event.player.UseBlockCallback;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.particles.DustParticleOptions;
@@ -23,7 +22,8 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
-import net.minecraft.world.InteractionResult;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.entity.Display;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityTypes;
@@ -130,15 +130,13 @@ final class Portals {
     private final Map<UUID, Integer> arrived = new HashMap<>();
     private static final int SETTLE = 40;
 
-    void register() {
-        UseBlockCallback.EVENT.register((player, level, hand, hit) -> {
-            if (level instanceof ServerLevel server && linked(server) && player.getItemInHand(hand).getItem() instanceof BlockItem item
-                    && item.getBlock() instanceof LanternBlock) {
-                // Look at the end of the tick, once the lantern has actually been placed.
-                pending.add(new Pending(server, hit.getBlockPos().relative(hit.getDirection()), hit.getBlockPos()));
-            }
-            return InteractionResult.PASS;
-        });
+    /** A block used with an item: a lantern placed in a linked dimension may light a portal. */
+    void used(Player player, Level level, InteractionHand hand, BlockHitResult hit) {
+        if (level instanceof ServerLevel server && linked(server) && player.getItemInHand(hand).getItem() instanceof BlockItem item
+                && item.getBlock() instanceof LanternBlock) {
+            // Look at the end of the tick, once the lantern has actually been placed.
+            pending.add(new Pending(server, hit.getBlockPos().relative(hit.getDirection()), hit.getBlockPos()));
+        }
     }
 
     private static boolean linked(ServerLevel level) {

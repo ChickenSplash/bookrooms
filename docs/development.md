@@ -1,16 +1,18 @@
 # Development
 
-- `./build.sh` → `build/jar/bookrooms-<version>.jar` (plain javac in Docker against `test/data`'s jars).
+- `./build.sh` → `build/jar/fabric/bookrooms-fabric-<version>.jar` and `build/jar/neoforge/bookrooms-neoforge-<version>.jar` (plain javac in Docker against the two test servers' jars; start both once first).
+- Layout: `src/` is the whole mod and uses no loader API; `fabric/` and `neoforge/` each hold one entry point (registering the generator and biome source codecs and passing on level load, server tick, command registration and block use) plus that loader's metadata. `data/` and `assets/` go in both jars.
 - Test server: `test/compose.yaml` (offline, `localhost:25595`, flat, Fabric API + Carpet). `docker compose up -d --wait`, copy the jar into `test/data/mods`, drive a Carpet fake player over RCON (`docker exec bookrooms-test rcon-cli "player bot spawn ..."`). Stop it afterwards.
-- After a Minecraft update: bump `VERSION` in `test/compose.yaml` and `minecraft` in `fabric.mod.json`, start the test server once, rebuild.
+- NeoForge test server: `test-neoforge/compose.yaml` (offline, `localhost:25594`, flat, no Carpet, so no fake player: test lighting by summoning an old-style panel tagged `backrooms_portal` in a frame, which the mod relights). Copy the NeoForge jar into `test-neoforge/data/mods`.
+- After a Minecraft update: bump `VERSION` in both test `compose.yaml` files (and `NEOFORGE_VERSION`) and `minecraft` in `fabric/fabric.mod.json`, start both test servers once, rebuild.
 - `tools/check.sh` runs the offline checker (`tools/Check.java`) against `Layout`: a map round 0, 0, reachability of all 5 levels, lantern spacing and headroom, feature counts and ceiling stats. `tools/Find.java` prints the nearest lectern, chest and enchanting table to 0, 0 for seed 12345.
-- Minecraft 26.4 ships unobfuscated, so the mod compiles with plain `javac` against the server jar and Fabric API's jars, with no Gradle.
-- Code: `Layout.java` (all generation, plain Java), `MazeChunkGenerator.java` (codes to block states and block entities), `ZoneBiomeSource.java`, `Portals.java` (lighting, linking, travel), `Bookrooms.java` (registration, endermen, `/bookrooms`), `Gibberish.java` (lectern books).
+- Minecraft 26.4 ships unobfuscated, so the mod compiles with plain `javac` against the server jars, Fabric API's and NeoForge's, with no Gradle.
+- Code: `Layout.java` (all generation, plain Java), `MazeChunkGenerator.java` (codes to block states and block entities), `ZoneBiomeSource.java`, `Portals.java` (lighting, linking, travel), `Bookrooms.java` (the loader-free hub: endermen, `/bookrooms`, events from the entry points), `Gibberish.java` (lectern books).
 
 ## Releasing
 
-1. Bump `version` in `fabric.mod.json`, build, try it on the test server.
-2. `gh release create v<version> build/jar/bookrooms-<version>.jar`.
+1. Bump `version` in `fabric/fabric.mod.json`, build, try both jars on their test servers.
+2. `gh release create v<version> build/jar/fabric/*.jar build/jar/neoforge/*.jar`.
 3. Point the showcase's Download button (`showcase/index.html`) at the new jar.
 
 ## Logo

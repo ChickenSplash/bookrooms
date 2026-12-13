@@ -1,0 +1,30 @@
+package dev.chickensplash.bookrooms.fabric;
+
+import dev.chickensplash.bookrooms.Bookrooms;
+import dev.chickensplash.bookrooms.MazeChunkGenerator;
+import dev.chickensplash.bookrooms.ZoneBiomeSource;
+import net.fabricmc.api.ModInitializer;
+import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLevelEvents;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
+import net.fabricmc.fabric.api.event.player.UseBlockCallback;
+import net.minecraft.core.Registry;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.world.InteractionResult;
+
+/** The mod on Fabric: registers the codecs and passes Fabric API's events on to {@link Bookrooms}. */
+public final class FabricMod implements ModInitializer {
+    @Override
+    public void onInitialize() {
+        Bookrooms mod = new Bookrooms();
+        Registry.register(BuiltInRegistries.CHUNK_GENERATOR, Bookrooms.GENERATOR, MazeChunkGenerator.CODEC);
+        Registry.register(BuiltInRegistries.BIOME_SOURCE, Bookrooms.BIOMES, ZoneBiomeSource.CODEC);
+        ServerLevelEvents.LOAD.register((server, level) -> mod.levelLoaded(level));
+        ServerTickEvents.END_SERVER_TICK.register(mod::tick);
+        CommandRegistrationCallback.EVENT.register((dispatcher, context, environment) -> mod.commands(dispatcher));
+        UseBlockCallback.EVENT.register((player, level, hand, hit) -> {
+            mod.used(player, level, hand, hit);
+            return InteractionResult.PASS;
+        });
+    }
+}

@@ -1,0 +1,35 @@
+package dev.chickensplash.bookrooms.neoforge;
+
+import dev.chickensplash.bookrooms.Bookrooms;
+import dev.chickensplash.bookrooms.MazeChunkGenerator;
+import dev.chickensplash.bookrooms.ZoneBiomeSource;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.server.level.ServerLevel;
+import net.neoforged.bus.api.IEventBus;
+import net.neoforged.fml.common.Mod;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.RegisterCommandsEvent;
+import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
+import net.neoforged.neoforge.event.level.LevelEvent;
+import net.neoforged.neoforge.event.tick.ServerTickEvent;
+import net.neoforged.neoforge.registries.RegisterEvent;
+
+/** The mod on NeoForge: registers the codecs and passes NeoForge's events on to {@link Bookrooms}. */
+@Mod(Bookrooms.ID)
+public final class NeoForgeMod {
+    public NeoForgeMod(IEventBus modBus) {
+        Bookrooms mod = new Bookrooms();
+        modBus.addListener(RegisterEvent.class, event -> {
+            event.register(Registries.CHUNK_GENERATOR, Bookrooms.GENERATOR, () -> MazeChunkGenerator.CODEC);
+            event.register(Registries.BIOME_SOURCE, Bookrooms.BIOMES, () -> ZoneBiomeSource.CODEC);
+        });
+        IEventBus bus = NeoForge.EVENT_BUS;
+        bus.addListener(LevelEvent.Load.class, event -> {
+            if (event.getLevel() instanceof ServerLevel level) mod.levelLoaded(level);
+        });
+        bus.addListener(ServerTickEvent.Post.class, event -> mod.tick(event.getServer()));
+        bus.addListener(RegisterCommandsEvent.class, event -> mod.commands(event.getDispatcher()));
+        bus.addListener(PlayerInteractEvent.RightClickBlock.class, event ->
+            mod.used(event.getEntity(), event.getLevel(), event.getHand(), event.getHitVec()));
+    }
+}

@@ -1,15 +1,10 @@
 package dev.chickensplash.bookrooms;
 
+import com.mojang.brigadier.CommandDispatcher;
 import java.util.List;
-import net.fabricmc.api.ModInitializer;
-import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
-import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLevelEvents;
-import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.Registry;
-import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
@@ -18,18 +13,23 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.RandomSource;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.monster.Enderman;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.BlockHitResult;
 
 /**
  * The Bookrooms: registers the maze generator and zone biomes, runs the lantern portals (see
- * {@link Portals}), spawns the odd enderman near players inside, and adds /bookrooms.
+ * {@link Portals}), spawns the odd enderman near players inside, and adds /bookrooms. Loader-free:
+ * the Fabric and NeoForge entry points (fabric/ and neoforge/) register the codecs under
+ * {@link #GENERATOR} and {@link #BIOMES} and pass their events on to the methods here.
  */
-public final class Bookrooms implements ModInitializer {
+public final class Bookrooms {
     public static final String ID = "bookrooms";
     static final org.slf4j.Logger LOG = org.slf4j.LoggerFactory.getLogger(ID);
     public static final ResourceKey<Level> DIMENSION =
@@ -45,22 +45,26 @@ public final class Bookrooms implements ModInitializer {
 
     private final Portals portals = new Portals();
 
+    /** The chunk generator and biome source codecs, and the ids each loader registers them under. */
+    public static final Identifier GENERATOR = Identifier.fromNamespaceAndPath(ID, "maze");
+    public static final Identifier BIOMES = Identifier.fromNamespaceAndPath(ID, "zones");
+
     static long seed() {
         return seed;
     }
 
-    @Override
-    public void onInitialize() {
-        Registry.register(BuiltInRegistries.CHUNK_GENERATOR, Identifier.fromNamespaceAndPath(ID, "maze"),
-            MazeChunkGenerator.CODEC);
-        Registry.register(BuiltInRegistries.BIOME_SOURCE, Identifier.fromNamespaceAndPath(ID, "zones"),
-            ZoneBiomeSource.CODEC);
-        // Levels load before any chunk is generated, and every level shares the world seed.
-        ServerLevelEvents.LOAD.register((server, level) -> seed = level.getSeed());
-        ServerTickEvents.END_SERVER_TICK.register(this::tick);
-        portals.register();
-        CommandRegistrationCallback.EVENT.register((dispatcher, context, environment) ->
-            dispatcher.register(Commands.literal("bookrooms").executes(c -> where(c.getSource()))));
+    /** Levels load before any chunk is generated, and every level shares the world seed. */
+    public void levelLoaded(ServerLevel level) {
+        seed = level.getSeed();
+    }
+
+    public void commands(CommandDispatcher<CommandSourceStack> dispatcher) {
+        dispatcher.register(Commands.literal("bookrooms").executes(c -> where(c.getSource())));
+    }
+
+    /** A player used a block with an item in hand (before the item does anything). */
+    public void used(Player player, Level level, InteractionHand hand, BlockHitResult hit) {
+        portals.used(player, level, hand, hit);
     }
 
     private static int where(CommandSourceStack source) {
@@ -79,7 +83,8 @@ public final class Bookrooms implements ModInitializer {
         return 1;
     }
 
-    private void tick(MinecraftServer server) {
+    /** The end of every server tick. */
+    public void tick(MinecraftServer server) {
         portals.tick(server);
         if (server.getTickCount() % ENDERMAN_EVERY != 0) return;
         for (ServerPlayer player : List.copyOf(server.getPlayerList().getPlayers())) {

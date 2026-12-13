@@ -2,7 +2,7 @@
 
 # Bookrooms
 
-A Fabric mod for Minecraft 26.4 that adds the Bookrooms: an endless, dark library maze of bookshelves, five levels deep, lit by the odd hanging lantern.
+A server-side mod for Minecraft 26.4, for Fabric and NeoForge, that adds the Bookrooms: an endless, dark library maze of bookshelves, five levels deep, lit by the odd hanging lantern.
 
 **Server-side only, vanilla blocks only.** Players join with an unmodded client, and a world stays vanilla if the mod is removed.
 
@@ -30,7 +30,12 @@ Break a frame bookshelf to close a portal.
 
 ## Install
 
-Put `bookrooms-<version>.jar` in the server's `mods/` folder, next to [Fabric API](https://modrinth.com/mod/fabric-api). Needs Minecraft 26.4, Fabric Loader 0.16 or later and Java 25. Nothing is needed on the client.
+Each release has two jars: pick the one for your server's loader and put it in the `mods/` folder.
+
+- **Fabric:** `bookrooms-fabric-<version>.jar`, next to [Fabric API](https://modrinth.com/mod/fabric-api). Fabric Loader 0.16 or later.
+- **NeoForge:** `bookrooms-neoforge-<version>.jar`. Nothing else needed.
+
+Needs Minecraft 26.4 and Java 25. Nothing is needed on the client.
 
 ## Removing it
 
@@ -40,10 +45,6 @@ Stop the server and delete the jar. The world loads as plain vanilla: the Bookro
 
 - [How it works](docs/how-it-works.md): generation, zones, loot rates and portal rules in detail.
 - [Development](docs/development.md): building, the test server and the offline checker.
-
-## Coming from Backrooms 0.8.0
-
-The mod was called Backrooms until 0.9.0. Its dimension is now `bookrooms:bookrooms`, so the old maze is not carried over: it is regenerated. Lit overworld portals and their panels carry over by themselves. To keep the old maze instead, stop the server and move `world/dimensions/backrooms/backrooms` to `world/dimensions/bookrooms/bookrooms` before the first start.
 
 ## Licence
 

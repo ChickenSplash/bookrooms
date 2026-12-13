@@ -2,3 +2,4 @@ build/
 .tools/
 test/data/
 test-neoforge/data/
+.env

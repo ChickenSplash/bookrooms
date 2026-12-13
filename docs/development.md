@@ -13,7 +13,8 @@
 
 1. Bump `version` in `fabric/fabric.mod.json`, build, try both jars on their test servers.
 2. `gh release create v<version> build/jar/fabric/*.jar build/jar/neoforge/*.jar`.
-3. The showcase (`showcase/`) is served at https://minecraft-mods.chickensplash.dpdns.org/bookrooms/ by the homelab's `minecraft-mods` container from a clone of this repo: `git pull` in `~/homelab/minecraft-mods/bookrooms` there to update it.
+3. `scripts/modrinth.py version <version>`: one Modrinth version per loader (`<version>+fabric`, `<version>+neoforge`), changelog from the GitHub release. `scripts/modrinth.py page` refreshes the page from `docs/modrinth.md`. Needs `MODRINTH_TOKEN` in the environment or an uncommitted `.env`.
+4. The showcase (`showcase/`) is served at https://minecraft-mods.chickensplash.dpdns.org/bookrooms/ by the homelab's `minecraft-mods` container from a clone of this repo: `git pull` in `~/homelab/minecraft-mods/bookrooms` there to update it.
 
 ## Logo
 

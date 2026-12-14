@@ -1,14 +1,13 @@
-**An endless, dark library under your Minecraft world.** Build a bookshelf frame, hang a lantern in it, and step through into five levels of bookshelf corridors, lit only by the odd lantern.
+**An endless, dark library in a new dimension.** Build a bookshelf frame, hang a lantern in it, and step through into five levels of bookshelf corridors, lit only by the odd lantern.
+
+![A lantern-lit room of bookshelves with a dark corridor beyond](https://raw.githubusercontent.com/ChickenSplash/bookrooms/main/showcase/shots/room.webp)
 
 ### 🌐 [See the website and screenshots](https://minecraft-mods.chickensplash.dpdns.org/bookrooms/)
 
 ## Getting in
 
-1. Build a frame of **bookshelves** round an opening 1 to 3 blocks wide and 2 to 3 high, like a nether portal.
-2. Place a **lantern** in the opening. It fills with a swirling portal.
-3. Stand in it for **4 seconds**. Mobs, items, minecarts and boats go straight through.
-
-Portals link by position, one to one: walk 100 blocks east in the overworld and your portal comes out 100 blocks east in the Bookrooms too. If there's no portal on the other side, one is built for you, as the nether does. Break a frame bookshelf to close it.
+1. Build a nether portal frame, except, use bookshelves instead of obsidian
+2. Light the portal with a lantern
 
 ## Inside
 
@@ -24,12 +23,54 @@ Portals link by position, one to one: walk 100 blocks east in the overworld and 
 
 Bookrooms is vanilla plus: install it on the server and on every player's game. Apart from the portal and the flying books, everything is vanilla blocks, and the books are never saved, so taking the mod out leaves your world plain vanilla.
 
+## In beta
+
+Bookrooms is still in beta, with more to come: new rooms, new mobs and more to find. Generation can change between versions.
+
 ## Install
 
 - **Fabric:** the Fabric file, with [Fabric API](https://modrinth.com/mod/fabric-api)
 - **NeoForge:** the NeoForge file, nothing else
 
 Put it in the `mods` folder of your server and of every player's game, and restart. Minecraft 26.4, Java 25.
+
+## Screenshots
+
+**A lectern halfway down a corridor**
+
+![A lectern halfway down a corridor](https://raw.githubusercontent.com/ChickenSplash/bookrooms/main/showcase/shots/lectern.webp)
+
+**A flock of books, woken by a jump**
+
+![A flock of books, woken by a jump](https://raw.githubusercontent.com/ChickenSplash/bookrooms/main/showcase/shots/books.webp)
+
+**An opening, four floors deep**
+
+![An opening, four floors deep](https://raw.githubusercontent.com/ChickenSplash/bookrooms/main/showcase/shots/opening.webp)
+
+**Stairs up to the next level**
+
+![Stairs up to the next level](https://raw.githubusercontent.com/ChickenSplash/bookrooms/main/showcase/shots/stairwell.webp)
+
+**A chest in a corner, by soul lantern light**
+
+![A chest in a corner, by soul lantern light](https://raw.githubusercontent.com/ChickenSplash/bookrooms/main/showcase/shots/chest.webp)
+
+**Something tall between the shelves**
+
+![Something tall between the shelves](https://raw.githubusercontent.com/ChickenSplash/bookrooms/main/showcase/shots/enderman.webp)
+
+**A stone brick district, and a portal home**
+
+![A stone brick district, and a portal home](https://raw.githubusercontent.com/ChickenSplash/bookrooms/main/showcase/shots/stone-floor.webp)
+
+**A wall low enough to climb**
+
+![A wall low enough to climb](https://raw.githubusercontent.com/ChickenSplash/bookrooms/main/showcase/shots/window.webp)
+
+**An enchanting room, ringed with bookshelves**
+
+![An enchanting room, ringed with bookshelves](https://raw.githubusercontent.com/ChickenSplash/bookrooms/main/showcase/shots/enchanting.webp)
 
 ## Links
 

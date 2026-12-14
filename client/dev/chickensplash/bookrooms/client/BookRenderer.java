@@ -28,7 +28,8 @@ public final class BookRenderer extends MobRenderer<BookEntity, LivingEntityRend
     }
 
     /**
-     * The vanilla book model, laid flat with its spine along the way it flies, so the covers are wings.
+     * The vanilla book model, its spine level and across the way it flies and its open side forward, so
+     * the covers snap open and shut like a mouth as it comes at you.
      * Entity models hang from 24 pixels above the feet, so the book sits a little above them.
      */
     static final class Model extends EntityModel<LivingEntityRenderState> {
@@ -52,6 +53,8 @@ public final class BookRenderer extends MobRenderer<BookEntity, LivingEntityRend
             book.setupAnim(new BookModel.State(open, flip, Mth.frac(flip + 0.5f)));
             root.y = 20;
             root.xRot = Mth.HALF_PI;
+            // A quarter turn about the vertical: the open side from the book's left to its front (model -Z).
+            root.yRot = Mth.HALF_PI;
         }
     }
 }

@@ -13,6 +13,9 @@ description='''${description}'''
 displayURL="https://minecraft-mods.chickensplash.dpdns.org/bookrooms/"
 logoFile="assets/bookrooms/icon.png"
 
+[[mixins]]
+config="bookrooms.mixins.json"
+
 [[dependencies.bookrooms]]
 modId="minecraft"
 type="required"

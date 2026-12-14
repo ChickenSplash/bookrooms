@@ -32,7 +32,8 @@ import net.minecraft.world.phys.BlockHitResult;
  * The Bookrooms: registers the maze generator and zone biomes, runs the lantern portals (see
  * {@link Portals}), spawns the odd enderman near players inside, and adds /bookrooms. Loader-free:
  * the Fabric and NeoForge entry points (fabric/ and neoforge/) register the codecs under
- * {@link #GENERATOR} and {@link #BIOMES} and pass their events on to the methods here.
+ * {@link #GENERATOR} and {@link #BIOMES} and the block from {@link #createPortalBlock()} under
+ * {@link #PORTAL}, and pass their events on to the methods here.
  */
 public final class Bookrooms {
     public static final String ID = "bookrooms";
@@ -54,6 +55,19 @@ public final class Bookrooms {
     /** The chunk generator and biome source codecs, and the ids each loader registers them under. */
     public static final Identifier GENERATOR = Identifier.fromNamespaceAndPath(ID, "maze");
     public static final Identifier BIOMES = Identifier.fromNamespaceAndPath(ID, "zones");
+    /** The portal block's id. */
+    public static final Identifier PORTAL = Identifier.fromNamespaceAndPath(ID, "portal");
+
+    private static PortalBlock portalBlock;
+
+    /** Each loader calls this once, while blocks are being registered (blocks can't be made at any other time). */
+    public PortalBlock createPortalBlock() {
+        return portalBlock = new PortalBlock(portals);
+    }
+
+    public static PortalBlock portalBlock() {
+        return portalBlock;
+    }
 
     static long seed() {
         return seed;

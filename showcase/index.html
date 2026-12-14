@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Bookrooms mod</title>
-<meta name="description" content="A server-side mod for Minecraft 26.4 (Fabric and NeoForge): an endless, dark library maze of bookshelves, five levels deep, reached through lantern-lit bookshelf portals.">
+<meta name="description" content="A vanilla-plus mod for Minecraft 26.4 (Fabric and NeoForge): an endless, dark library maze of bookshelves, five levels deep, reached through lantern-lit bookshelf portals.">
 <meta name="color-scheme" content="dark">
 <link rel="icon" type="image/svg+xml" href="logo.svg">
 <link rel="icon" type="image/png" href="favicon.png">
@@ -65,9 +65,11 @@ nav a:hover{color:var(--ink)}
 .b.gone{background:none!important}
 .b .crack{position:absolute;inset:0;background-size:100% 100%;image-rendering:pixelated;mix-blend-mode:multiply}
 .o{background:rgb(0 0 0/.3)}
-.o::before{content:"";position:absolute;inset:0;background:var(--glass) 0 0/100% 100%,rgb(139 90 43/.25);image-rendering:pixelated;box-shadow:0 0 24px rgb(139 90 43/.55);opacity:0;transition:opacity .4s var(--d,0s)}
+.o::before{content:"";position:absolute;inset:0;background:var(--swirl) 0 0/100% 3200%;image-rendering:pixelated;box-shadow:0 0 24px rgb(210 185 140/.35);opacity:0;transition:opacity .4s var(--d,0s);animation:swirl 1.6s steps(32) infinite}
+/* The portal texture is a strip of 32 frames, a frame per game tick, as in the game. */
+@keyframes swirl{to{background-position:0 103.2258%}}
 .lit .o::before{opacity:1}
-.dust{position:absolute;width:7%;height:7%;background:#b07a42;opacity:0}
+.dust{position:absolute;width:7%;height:7%;background:#d2b98c;opacity:0}
 .lit .dust{animation:drift 3.2s steps(12) infinite}
 @keyframes drift{0%{opacity:0;transform:translate(0,0)}20%{opacity:.9}100%{opacity:0;transform:translate(var(--dx),-300%)}}
 .lantern{position:absolute;width:20%;aspect-ratio:1;left:40%;top:-24%;opacity:0;background-size:100% 100%;image-rendering:pixelated;filter:drop-shadow(0 0 14px rgb(244 180 72/.7));transition:top .8s steps(8),opacity .3s}
@@ -76,7 +78,7 @@ nav a:hover{color:var(--ink)}
 .bit{position:absolute;width:3.5%;aspect-ratio:1;animation:fly .7s ease-out forwards}
 @keyframes fly{to{transform:translate(var(--x),var(--y));opacity:0}}
 .portal h2{font-size:clamp(36px,5vw,64px)}
-@media(prefers-reduced-motion:reduce){.lit .dust{animation:none}.lantern{display:none}}
+@media(prefers-reduced-motion:reduce){.lit .dust,.o::before{animation:none}.lantern{display:none}}
 
 /* Carousel */
 .car{position:relative}
@@ -128,13 +130,13 @@ footer{border-top:1px solid var(--edge);color:var(--dim);font-size:14px;padding-
       <a class="btn main" href="https://github.com/ChickenSplash/bookrooms/releases/latest">Download .jar</a>
       <a class="btn" href="#portal">How to get in</a>
     </div>
-    <div class="facts"><span><b>Server-side</b> only</span><span><b>Vanilla</b> blocks only</span><span>Minecraft <b>26.4</b> · Fabric or NeoForge</span><span>Players need <b>nothing</b></span></div>
+    <div class="facts"><span><b>Vanilla</b> plus</span><span>Minecraft <b>26.4</b> · Fabric or NeoForge</span><span>On the server <b>and</b> every player</span></div>
   </div>
 </section>
 
 <section class="band" id="portal">
   <div class="in portal">
-    <div class="stage" id="stage" role="img" aria-label="A 3 by 3 frame of bookshelves: a lantern placed in the opening lights a brown portal, and breaking a bookshelf puts it out">
+    <div class="stage" id="stage" role="img" aria-label="A 3 by 3 frame of bookshelves: a lantern placed in the opening lights a swirling portal, and breaking a bookshelf puts it out">
       <div class="frame" id="frame"><div class="lantern"><span></span></div></div>
     </div>
     <h2>Light a bookshelf portal</h2>
@@ -155,28 +157,28 @@ footer{border-top:1px solid var(--edge);color:var(--dim);font-size:14px;padding-
 
 <section class="band" id="install">
   <div class="in">
-    <h2>Add it to your server</h2>
+    <h2>Add it to your game</h2>
     <div class="steps">
-      <div class="step"><b>1</b><h3>Download</h3><p>Get the Bookrooms file for your server: Fabric or NeoForge. On Fabric, grab Fabric API too if you don't have it.</p></div>
-      <div class="step"><b>2</b><h3>Drop it in</h3><p>Put the file (or files) in your server's mods folder.</p></div>
-      <div class="step"><b>3</b><h3>Restart</h3><p>That's it. Everyone joins as normal, with nothing to install themselves.</p></div>
+      <div class="step"><b>1</b><h3>Download</h3><p>Get the Bookrooms file for your loader: Fabric or NeoForge. On Fabric, grab Fabric API too if you don't have it.</p></div>
+      <div class="step"><b>2</b><h3>Drop it in</h3><p>Put the file (or files) in the mods folder of your server and of every player's game.</p></div>
+      <div class="step"><b>3</b><h3>Restart</h3><p>That's it. Light a portal and step through.</p></div>
     </div>
     <div class="btns"><a class="btn main" href="https://github.com/ChickenSplash/bookrooms/releases/latest">Download Bookrooms</a><a class="btn" href="https://modrinth.com/mod/fabric-api">Fabric API</a></div>
     <p class="note" style="margin-top:22px">Changed your mind? Take the file out and your world goes back to normal Minecraft.</p>
   </div>
 </section>
 
-<footer><div class="in">Bookrooms by ChickenSplash · <a href="https://github.com/ChickenSplash/bookrooms">Source</a> · GPL-3.0-or-later · Not affiliated with Mojang or Microsoft. Bookshelf, lantern, stained glass and block-breaking textures are Mojang's. Screenshots taken with shaders.</div></footer>
+<footer><div class="in">Bookrooms by ChickenSplash · <a href="https://github.com/ChickenSplash/bookrooms">Source</a> · GPL-3.0-or-later · Not affiliated with Mojang or Microsoft. Bookshelf, lantern and block-breaking textures are Mojang's; the portal swirl is the mod's own. Screenshots taken with shaders.</div></footer>
 
 <script>
 {
   // Portal: unlit, a lantern goes in, it lights, a bookshelf is broken, it goes out, and again.
-  // Block and item textures from Minecraft 26.4 (Mojang's, in textures/).
-  const shelf = 'textures/bookshelf.png', glass = 'textures/brown_stained_glass.png', lantern = 'textures/lantern.png';
+  // Block and item textures from Minecraft 26.4 (Mojang's, in textures/), and the mod's own portal swirl.
+  const shelf = 'textures/bookshelf.png', swirl = 'textures/portal.png', lantern = 'textures/lantern.png';
   const cracks = [2, 4, 6, 8].map(n => `textures/destroy_stage_${n}.png`);
 
   const frame = document.getElementById('frame'), stage = document.getElementById('stage');
-  frame.style.setProperty('--glass', `url(${glass})`);
+  frame.style.setProperty('--swirl', `url(${swirl})`);
   frame.querySelector('.lantern').style.backgroundImage = `url(${lantern})`;
   let cells = '';
   for (let r = 0; r < 5; r++) for (let c = 0; c < 5; c++) {

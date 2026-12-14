@@ -15,7 +15,7 @@ import net.neoforged.neoforge.event.level.LevelEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 import net.neoforged.neoforge.registries.RegisterEvent;
 
-/** The mod on NeoForge: registers the codecs and passes NeoForge's events on to {@link Bookrooms}. */
+/** The mod on NeoForge: registers the codecs and the portal block, and passes NeoForge's events on to {@link Bookrooms}. */
 @Mod(Bookrooms.ID)
 public final class NeoForgeMod {
     public NeoForgeMod(IEventBus modBus) {
@@ -23,6 +23,7 @@ public final class NeoForgeMod {
         modBus.addListener(RegisterEvent.class, event -> {
             event.register(Registries.CHUNK_GENERATOR, Bookrooms.GENERATOR, () -> MazeChunkGenerator.CODEC);
             event.register(Registries.BIOME_SOURCE, Bookrooms.BIOMES, () -> ZoneBiomeSource.CODEC);
+            event.register(Registries.BLOCK, Bookrooms.PORTAL, mod::createPortalBlock);
         });
         IEventBus bus = NeoForge.EVENT_BUS;
         bus.addListener(LevelEvent.Load.class, event -> {

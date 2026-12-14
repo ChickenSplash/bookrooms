@@ -2,6 +2,11 @@
   "ambient_light": 0.0,
   "attributes": {
     "minecraft:audio/ambient_sounds": {
+      "loop": "minecraft:ambient.basalt_deltas.loop",
+      "additions": {
+        "sound": "minecraft:item.book.page_turn",
+        "tick_chance": 0.0015
+      },
       "mood": {
         "block_search_extent": 8,
         "offset": 2.0,

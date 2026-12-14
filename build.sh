@@ -7,13 +7,18 @@
 #        build/jar/neoforge/bookrooms-neoforge-<version>.jar
 #
 # - src/ is the whole mod, compiled against the plain game; fabric/ and neoforge/ are each loader's
-#   entry point. Each jar is src/ + data/ + assets/ + its loader's entry point and metadata.
+#   entry point; client/ is the client-only part (mixins for the portal's screen overlay), compiled
+#   against Prism Launcher's client jar and libraries. Each jar is src/ + client/ + data/ + assets/
+#   + its loader's entry point and metadata.
 set -euo pipefail
 
 here=$(cd "$(dirname "$0")" && pwd)
 data=$(cd "${1:-$here/test/data}" && pwd)
 neo=$here/test-neoforge/data
 mc=$(ls "$data/versions" | sort -V | tail -1)
+prism=$HOME/.local/share/PrismLauncher
+client=$prism/libraries/com/mojang/minecraft/$mc/minecraft-$mc-client.jar
+[[ -f $client ]] || { echo "No $mc client jar: launch a $mc instance in Prism once" >&2; exit 1; }
 meta=$here/fabric/fabric.mod.json
 version=$(grep -oP '"version":\s*"\K[^"]+' "$meta")
 description=$(grep -oP '"description":\s*"\K[^"]+' "$meta")
@@ -28,10 +33,16 @@ api=$(ls "$data"/mods/fabric-api-*.jar | head -1)
 }
 
 b=$here/build
-rm -rf "$b"
-mkdir -p "$b/api" "$b/out/common" "$b/out/fabric" "$b/out/neoforge" "$b/jar/fabric" "$b/jar/neoforge"
+# Only the build's own folders: build/ also holds the portal preview (tools/portal.mjs).
+rm -rf "$b/jar" "$b/api" "$b/lib" "$b/out" "$b/pack"
+mkdir -p "$b/api" "$b/lib" "$b/out/client" "$b/out/common" "$b/out/fabric" "$b/out/neoforge" "$b/jar/fabric" "$b/jar/neoforge"
 unzip -qq -j "$api" 'META-INF/jars/fabric-api-base-*.jar' 'META-INF/jars/fabric-lifecycle-events-v1-*.jar' \
   'META-INF/jars/fabric-command-api-v2-*.jar' 'META-INF/jars/fabric-events-interaction-v0-*.jar' -d "$b/api"
+
+# Docker Desktop only shares some folders, so the client's jars go through the build folder.
+cp "$client" "$b/lib/client.jar"
+find "$prism/libraries" -name '*.jar' -not -path '*/com/mojang/minecraft/*' -not -path '*/sponge-mixin/*' \
+  -not -path '*/net/neoforged/*' -not -path '*/net/fabricmc/*' -exec cp -t "$b/lib" {} +
 
 docker run --rm \
   -v "$here:/mod" -v "$data/versions/$mc:/mc/versions/$mc:ro" -v "$data/libraries:/mc/libraries:ro" \
@@ -41,6 +52,11 @@ docker run --rm \
     game=$(find /mc/versions /mc/libraries -name "*.jar" -not -path "*/net/fabricmc/*" -not -path "*/net/neoforged/*" \
       -not -path "*/sponge-mixin/*" -not -path "*/net/minecraft/server/*" | tr "\n" ":")
     javac -cp "$game" -d /mod/build/out/common $(find /mod/src -name "*.java")
+
+    # The client part sees only the client, its libraries and Mixin (its annotations last, after the game).
+    mixin=$(find /mc/libraries -path "*/sponge-mixin/*" -name "*.jar" | sort | tail -1)
+    lib=$(find /mod/build/lib -name "*.jar" | tr "\n" ":")
+    javac -cp "$lib/mod/build/out/common:$mixin" -d /mod/build/out/client $(find /mod/client -name "*.java")
 
     fabric=$(find /mc/libraries -path "*/net/fabricmc/*" -name "*.jar" | tr "\n" ":")
     api=$(find /mod/build/api -name "*.jar" | tr "\n" ":")
@@ -55,7 +71,7 @@ docker run --rm \
 for loader in fabric neoforge; do
   dir=$b/pack/$loader
   mkdir -p "$dir"
-  cp -r "$b/out/common/." "$b/out/$loader/." "$here/data" "$here/assets" "$dir/"
+  cp -r "$b/out/common/." "$b/out/client/." "$b/out/$loader/." "$here/data" "$here/assets" "$here/client/bookrooms.mixins.json" "$dir/"
 done
 cp "$meta" "$b/pack/fabric/"
 mkdir -p "$b/pack/neoforge/META-INF"
@@ -67,4 +83,4 @@ for loader in fabric neoforge; do
   (cd "$b/pack/$loader" && zip -qr -X "$out" .)
   echo "Built $out"
 done
-rm -rf "$b/api" "$b/out" "$b/pack"
+rm -rf "$b/api" "$b/lib" "$b/out" "$b/pack"

@@ -1,13 +1,13 @@
 # Development
 
 - `./build.sh` → `build/jar/fabric/bookrooms-fabric-<version>.jar` and `build/jar/neoforge/bookrooms-neoforge-<version>.jar` (plain javac in Docker against the two test servers' jars; start both once first).
-- Layout: `src/` is the whole mod and uses no loader API; `fabric/` and `neoforge/` each hold one entry point (registering the generator and biome source codecs and passing on level load, server tick, command registration and block use) plus that loader's metadata. `data/` and `assets/` go in both jars.
+- Layout: `src/` is the whole mod and uses no loader API; `fabric/` and `neoforge/` each hold one entry point (registering the generator and biome source codecs and the portal block, and passing on level load, server tick, command registration and block use) plus that loader's metadata. `data/` and `assets/` go in both jars. `client/` is the client-only part (the portal overlay mixins and `bookrooms.mixins.json`), compiled against Prism's client jar and libraries, so a 26.4 instance must have been launched once; it goes in both jars. Block render layers come from the textures in 26.x, so the portal block itself needs no client code.
 - Test server: `test/compose.yaml` (offline, `localhost:25595`, flat, Fabric API + Carpet). `docker compose up -d --wait`, copy the jar into `test/data/mods`, drive a Carpet fake player over RCON (`docker exec bookrooms-test rcon-cli "player bot spawn ..."`). Stop it afterwards.
-- NeoForge test server: `test-neoforge/compose.yaml` (offline, `localhost:25594`, flat, no Carpet, so no fake player: test lighting by summoning an old-style panel tagged `backrooms_portal` in a frame, which the mod relights). Copy the NeoForge jar into `test-neoforge/data/mods`.
+- NeoForge test server: `test-neoforge/compose.yaml` (offline, `localhost:25594`, flat, no Carpet, so no fake player: check it starts and that `setblock ~ ~ ~ bookrooms:portal` works). Copy the NeoForge jar into `test-neoforge/data/mods`.
 - After a Minecraft update: bump `VERSION` in both test `compose.yaml` files (and `NEOFORGE_VERSION`) and `minecraft` in `fabric/fabric.mod.json`, start both test servers once, rebuild.
 - `tools/check.sh` runs the offline checker (`tools/Check.java`) against `Layout`: a map round 0, 0, reachability of all 5 levels, lantern spacing and headroom, feature counts and ceiling stats. `tools/Find.java` prints the nearest lectern, chest and enchanting table to 0, 0 for seed 12345.
 - Minecraft 26.4 ships unobfuscated, so the mod compiles with plain `javac` against the server jars, Fabric API's and NeoForge's, with no Gradle.
-- Code: `Layout.java` (all generation, plain Java), `MazeChunkGenerator.java` (codes to block states and block entities), `ZoneBiomeSource.java`, `Portals.java` (lighting, linking, travel), `Bookrooms.java` (the loader-free hub: endermen, `/bookrooms`, events from the entry points), `Gibberish.java` (lectern books).
+- Code: `Layout.java` (all generation, plain Java), `MazeChunkGenerator.java` (codes to block states and block entities), `ZoneBiomeSource.java`, `Portals.java` (lighting, linking, building the other side), `PortalBlock.java` (the nether-portal subclass that fills a lit frame), `Bookrooms.java` (the loader-free hub: endermen, `/bookrooms`, events from the entry points), `Gibberish.java` (lectern books).
 
 ## Releasing
 
@@ -15,6 +15,11 @@
 2. `gh release create v<version> build/jar/fabric/*.jar build/jar/neoforge/*.jar`.
 3. `scripts/modrinth.py version <version>`: one Modrinth version per loader (`<version>+fabric`, `<version>+neoforge`), changelog from the GitHub release. `scripts/modrinth.py page` refreshes the page from `docs/modrinth.md`. Needs `MODRINTH_TOKEN` in the environment or an uncommitted `.env`.
 4. The showcase (`showcase/`) is served at https://minecraft-mods.chickensplash.dpdns.org/bookrooms/ by the homelab's `minecraft-mods` container from a clone of this repo: `git pull` in `~/homelab/minecraft-mods/bookrooms` there to update it.
+
+## Portal texture
+
+- `node tools/portal.mjs` draws the animated portal swirl (original, generated with maths like the pre-1.5 game did) into `assets/bookrooms/textures/block/portal.png` and its `.mcmeta`: a 16 × 512 strip of 32 frames, translucent through its alpha channel. `PICK` at the top chooses the palette and style (paper · calm since 0.10.0).
+- `node tools/portal.mjs preview` writes `build/portal-preview/index.html`: every palette and style animated side by side, with vanilla's swirl copied from the Prism client jar to compare (in `build/`, never committed).
 
 ## Logo
 

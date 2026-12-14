@@ -1,0 +1,6 @@
+{
+  "variants": {
+    "axis=x": { "model": "bookrooms:block/portal_ns" },
+    "axis=z": { "model": "bookrooms:block/portal_ew" }
+  }
+}

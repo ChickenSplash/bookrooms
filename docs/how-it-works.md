@@ -22,13 +22,17 @@ The dimension is `bookrooms:bookrooms`, made by a custom chunk generator (`bookr
 ## Portals
 
 - **Frame:** bookshelves round an opening 1 to 3 wide and 2 to 3 high, facing either way; corners optional.
-- **Lighting:** place any lantern (plain, soul or copper) in the opening, in the overworld or the Bookrooms only. The lantern is used up; each opening block gets its own brown stained glass panel (a vanilla `block_display` tagged `bookrooms_portal`), with brown dust off both faces and a low hum.
-- **Closing:** break a frame bookshelf or fill the opening.
-- **Going through:** players stand in it for 4 seconds (like a nether portal); mobs, items, minecarts and boats go straight through (riders go with their vehicle). You arrive standing in the other portal and must step out before it works again.
+- **Lighting:** place any lantern (plain, soul or copper) in the opening, in the overworld or the Bookrooms only. The lantern is used up and the opening fills with `bookrooms:portal`, a subclass of the nether portal block: same model shape, sound, 4-second wait and screen wobble, but its own texture (an old-paper swirl drawn by `tools/portal.mjs`), paper-coloured dust instead of purple sparks, and no zombified piglins. The swirl drawn over the screen while waiting, and behind the loading screen after going through, is ours too: three small client mixins (`client/`) swap the nether portal's sprite for ours after a Bookrooms portal, and give trips to and from the Bookrooms the portal loading screen, which the game otherwise keeps for the nether.
+- **Closing:** a portal block turns to air as soon as a neighbour in its plane is neither a bookshelf nor portal, so breaking a frame bookshelf or one portal block closes the whole portal through block updates.
+- **Going through:** vanilla's portal handling (the `Portal` interface): exactly as a nether portal, including creative and cooldown rules. The block only supplies the destination: the middle of the other portal, keeping motion and heading.
 - **Linking (1:1, like the nether at 1:8):** the other side's portal nearest the same x and z within 16 blocks, the highest one if several are equally near. If there is none, a matching portal of the same size is built:
   - **In the Bookrooms:** at the same x and z on level 3, carving out whatever maze is there.
   - **In the overworld:** the nearest spot within 16 blocks with sturdy dry ground and room, flush with the ground; otherwise at the same x and z on a small bookshelf platform.
-- **Known portals** are listed in `bookrooms-portals.txt` in the world folder (one line each); entries are dropped when a portal is found broken.
-- No hub since 0.8.0: the area round 0, 0 is plain maze. Portals lit by 0.6 or 0.7 are relit as 1 x 2 portals.
-- Without the mod a lit portal is a harmless brown panel; remove them with `kill @e[tag=bookrooms_portal]`.
-- **Checks:** a placed lantern triggers one frame search (largest first) at the end of the tick. Once a second, the panels in loaded chunks are grouped by portal and each frame is checked; a broken one closes. Every tick, only open portals are checked for anything standing in them.
+- **Known portals** are listed in `bookrooms-portals.txt` in the world folder (one line each: dimension x y z width height axis), added when lit, built or used; entries are dropped when a portal is found broken.
+- No hub since 0.8.0: the area round 0, 0 is plain maze.
+- Without the mod the portal blocks load as air. Portals from before 0.10.0 (brown `block_display` panels) are not carried over: remove them with `kill @e[type=block_display,tag=bookrooms_portal]`.
+- **Checks:** a placed lantern triggers one frame search (largest first) at the end of the tick. Nothing else runs on a timer: closing is block updates and travel is vanilla's.
+
+## Sounds
+
+- Set in the dimension type (`minecraft:audio/ambient_sounds`), so the client plays them: the basalt deltas loop as a constant rumble, a book page turn as the random addition (`tick_chance` 0.0015, about every 33 seconds) and the cave mood sound. All vanilla sound events for now.

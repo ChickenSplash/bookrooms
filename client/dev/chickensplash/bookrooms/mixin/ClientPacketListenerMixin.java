@@ -1,0 +1,21 @@
+package dev.chickensplash.bookrooms.mixin;
+
+import dev.chickensplash.bookrooms.client.PortalOverlay;
+import net.minecraft.client.gui.screens.LevelLoadingScreen;
+import net.minecraft.client.multiplayer.ClientPacketListener;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.world.level.Level;
+import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
+
+/** The game gives the portal loading screen only to trips to and from the nether: give it to the Bookrooms too. */
+@Mixin(ClientPacketListener.class)
+abstract class ClientPacketListenerMixin {
+    @Inject(method = "determineLevelLoadingReason", at = @At("HEAD"), cancellable = true)
+    private void bookrooms$reason(boolean dead, ResourceKey<Level> from, ResourceKey<Level> to,
+            CallbackInfoReturnable<LevelLoadingScreen.Reason> cir) {
+        if (!dead && PortalOverlay.travelling(from, to)) cir.setReturnValue(LevelLoadingScreen.Reason.NETHER_PORTAL);
+    }
+}

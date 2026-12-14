@@ -13,13 +13,14 @@ import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.InteractionResult;
 
-/** The mod on Fabric: registers the codecs and passes Fabric API's events on to {@link Bookrooms}. */
+/** The mod on Fabric: registers the codecs and the portal block, and passes Fabric API's events on to {@link Bookrooms}. */
 public final class FabricMod implements ModInitializer {
     @Override
     public void onInitialize() {
         Bookrooms mod = new Bookrooms();
         Registry.register(BuiltInRegistries.CHUNK_GENERATOR, Bookrooms.GENERATOR, MazeChunkGenerator.CODEC);
         Registry.register(BuiltInRegistries.BIOME_SOURCE, Bookrooms.BIOMES, ZoneBiomeSource.CODEC);
+        Registry.register(BuiltInRegistries.BLOCK, Bookrooms.PORTAL, mod.createPortalBlock());
         ServerLevelEvents.LOAD.register((server, level) -> mod.levelLoaded(level));
         ServerChunkEvents.CHUNK_LOAD.register((level, chunk, generated) -> mod.chunkLoaded(level, chunk));
         ServerTickEvents.END_SERVER_TICK.register(mod::tick);

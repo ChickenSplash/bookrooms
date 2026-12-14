@@ -2,9 +2,9 @@
 
 # Bookrooms
 
-A server-side mod for Minecraft 26.4, for Fabric and NeoForge, that adds the Bookrooms: an endless, dark library maze of bookshelves, five levels deep, lit by the odd hanging lantern.
+A mod for Minecraft 26.4, for Fabric and NeoForge, that adds the Bookrooms: an endless, dark library maze of bookshelves, five levels deep, lit by the odd hanging lantern.
 
-**Server-side only, vanilla blocks only.** Players join with an unmodded client, and a world stays vanilla if the mod is removed.
+**Vanilla plus.** Install it on the server and on every player's client. Apart from the portal block, everything is built from vanilla blocks, so a world stays vanilla if the mod is removed.
 
 ![A lectern in a long corridor](showcase/shots/lectern.jpg)
 
@@ -13,12 +13,12 @@ A server-side mod for Minecraft 26.4, for Fabric and NeoForge, that adds the Boo
 ## Getting in
 
 1. Build a frame of **bookshelves** round an opening 1 to 3 blocks wide and 2 to 3 high (corners optional), like a nether portal.
-2. Place a **lantern** in the opening (plain, soul or copper). It is used up and the opening fills with a glowing brown panel.
-3. Stand in it for **4 seconds**. Mobs, items, minecarts and boats go straight through.
+2. Place a **lantern** in the opening (plain, soul or copper). It is used up and the opening fills with a portal.
+3. Go through it as you would a nether portal.
 
 Portals link by coordinates at **1:1**: a portal at x 1200, z -340 in the overworld leads to x 1200, z -340 in the Bookrooms (always level 3), and back. If there is no portal on the other side within 16 blocks, a matching one is built, as the nether does. Portals only work between the overworld and the Bookrooms.
 
-Break a frame bookshelf to close a portal.
+Break a frame bookshelf or the portal itself to close it.
 
 ## Inside
 
@@ -28,20 +28,21 @@ Break a frame bookshelf to close a portal.
 - **Light** only from hanging lanterns, soul lanterns and copper lanterns. Bring torches.
 - **Things to find:** chests with stronghold library loot, lecterns holding books of nonsense, chiseled bookshelves with (sometimes enchanted) books, and rare enchanting rooms ringed with bookshelves.
 - **Endermen** turn up now and then. Nothing else spawns.
+- **Sounds:** a deep rumble all the time, the odd page turning and cave noises.
 - **`/bookrooms`** tells you the level, zone, corridor width and floor where you stand.
 
 ## Install
 
-Each release has two jars: pick the one for your server's loader and put it in the `mods/` folder.
+Each release has two jars: pick the one for your loader and put it in the `mods/` folder of the server and of every client.
 
 - **Fabric:** `bookrooms-fabric-<version>.jar`, next to [Fabric API](https://modrinth.com/mod/fabric-api). Fabric Loader 0.16 or later.
 - **NeoForge:** `bookrooms-neoforge-<version>.jar`. Nothing else needed.
 
-Needs Minecraft 26.4 and Java 25. Nothing is needed on the client.
+Needs Minecraft 26.4 and Java 25.
 
 ## Removing it
 
-Stop the server and delete the jar. The world loads as plain vanilla: the Bookrooms dimension is skipped, and lit portals stay as harmless brown panels (`/kill @e[tag=bookrooms_portal]` clears them). Players who were inside are moved to the overworld.
+Stop the server and delete the jar. The world loads as plain vanilla: the Bookrooms dimension is skipped, and lit portals turn to air, leaving empty bookshelf frames. Players who were inside are moved to the overworld.
 
 ## More
 
@@ -52,4 +53,4 @@ Stop the server and delete the jar. The world loads as plain vanilla: the Bookro
 
 GPL-3.0-or-later. See [LICENSE](LICENSE).
 
-The Minecraft textures in `showcase/textures/` (bookshelf, lantern, brown stained glass, block-breaking stages) belong to Mojang and are not covered by this licence.
+The Minecraft textures in `showcase/textures/` (bookshelf, lantern, block-breaking stages) belong to Mojang and are not covered by this licence.

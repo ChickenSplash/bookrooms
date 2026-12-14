@@ -25,6 +25,7 @@ public class Check {
     static boolean open(int level, int x, int z) {
         byte[] c = col(x, z);
         int f = Layout.floorY(level);
+        if (c[f] == 0) return false; // over a big opening: nothing to stand on
         if (Layout.isStair(c[f + 1])) return true;
         return (c[f + 1] == 0 && c[f + 2] == 0) || (c[f + 1] == Layout.WALL && c[f + 2] == 0 && c[f + 3] == 0);
     }
@@ -164,5 +165,39 @@ public class Check {
         System.out.printf("stone brick floor %.1f%%, stone brick stair blocks %d%n", 100.0 * stoneFloor / columns, stoneStairs);
         System.out.printf("floor blocks: ceiling lowered 1 %.1f%%, lowered 2 %.1f%%, oak at normal height %.1f%%%n",
             100.0 * low1 / floor, 100.0 * low2 / floor, 100.0 * oakNormal / floor);
+
+        // Big openings: each hole open from the lower floor to the upper ceiling, a complete railing,
+        // and walkable floor all round the railing on the upper level.
+        int openings = 0, badOpenings = 0;
+        for (int rx = -3; rx < 3; rx++) {
+            for (int rz = -3; rz < 3; rz++) {
+                for (Layout.Opening o : Layout.openings(seed, rx, rz)) {
+                    openings++;
+                    int lo = Layout.floorY(o.gap()), top = Layout.floorY(o.top());
+                    boolean ok = true;
+                    for (int x = o.x0() - 1; x <= o.x0() + o.size(); x++) {
+                        for (int z = o.z0() - 1; z <= o.z0() + o.size(); z++) {
+                            byte[] c = col(x, z);
+                            if (o.hole(x, z)) {
+                                for (int y = lo + 1; y < top + 5; y++) if (c[y] != 0 && !Layout.isLantern(c[y])) ok = false;
+                                if (c[lo] == 0 || c[top + 5] == 0) ok = false;
+                            }
+                            for (int level = o.gap() + 1; level <= o.top(); level++) {
+                                int f = Layout.floorY(level);
+                                if (o.rail(x, z)) {
+                                    if (!Layout.isRail(c[f + 1]) || c[f + 2] != 0 || !Layout.isTopStair(c[f]) || c[f - 1] != 0) ok = false;
+                                } else if (o.edge(x, z)) {
+                                    if (!open(level, x, z) || !Layout.isTopStair(c[f - 1])) ok = false;
+                                }
+                            }
+                        }
+                    }
+                    if (!ok) badOpenings++;
+                    System.out.println("opening: levels " + (o.top() + 1) + " to " + (o.gap() + 1) + ", " + o.size() + " across at "
+                        + o.x0() + ", " + o.z0() + (ok ? "" : "  BAD"));
+                }
+            }
+        }
+        System.out.println("big openings in 36 regions: " + openings + ", bad " + badOpenings);
     }
 }

@@ -31,14 +31,27 @@ final class Layout {
         WEATHERED_COPPER_LANTERN = 15, OXIDIZED_COPPER_LANTERN = 16,
         OAK_STAIR = 20, BIRCH_STAIR = 24, SANDSTONE_STAIR = 28, BIRCH_STAIR_TOP = 32, SANDSTONE_STAIR_TOP = 36, CHISELED = 40,
         ENCHANTING_TABLE = 44, CHEST = 45, LECTERN = 49, STONE_FLOOR = 53, STONE_BRICK_STAIR = 54,
-        STONE_BRICK_STAIR_TOP = 58;
-    static final int CODES = 62;
+        STONE_BRICK_STAIR_TOP = 58, SANDSTONE_RAIL = 62, STONE_BRICK_RAIL = 63, OAK_STAIR_TOP = 64;
+    static final int CODES = 68;
+
+    static boolean isTopStair(byte b) {
+        return b >= BIRCH_STAIR_TOP && b < BIRCH_STAIR_TOP + 8 || b >= STONE_BRICK_STAIR_TOP && b < STONE_BRICK_STAIR_TOP + 4
+            || b >= OAK_STAIR_TOP && b < OAK_STAIR_TOP + 4;
+    }
+
+    static boolean isRail(byte b) {
+        return b == SANDSTONE_RAIL || b == STONE_BRICK_RAIL;
+    }
 
     /** Stone brick floor areas: each floor area (Voronoi over 4 x 4 regions) has a 1 in this chance per level. */
     static final int STONE_FLOOR_ONE_IN = 5;
 
     /** Enchanting rooms: each region has this chance per level of one. */
     static final int LIBRARY_ONE_IN = 3;
+    /** Big openings: each region has this chance of one, through 1 to 4 floors, OPENING_MIN to OPENING_MAX across (railing included). */
+    static final int OPENING_ONE_IN = 3, OPENING_MIN = 10, OPENING_MAX = 20;
+    /** Clear floor round an opening's railing on both its levels, so the maze always leads to it. */
+    static final int OPENING_WALK = 2;
     /** Chests and lecterns: a 2 in this chance per floor block in a corner (or dead end), or along one wall. */
     static final int CORNER_ONE_IN = 300, EDGE_ONE_IN = 1500;
 
@@ -140,6 +153,46 @@ final class Layout {
         }
     }
 
+    /**
+     * A big opening from level {@code gap + span} down through {@code span} floors (1 to 4) into level
+     * {@code gap}: a square {@code size} across from (x0, z0), whose outer ring is a wall railing on
+     * every level above the bottom one and whose inside is open. Every level it spans is cleared
+     * OPENING_WALK blocks round it.
+     */
+    record Opening(int gap, int span, int x0, int z0, int size) {
+        int top() {
+            return gap + span;
+        }
+
+        boolean spans(int level) {
+            return level >= gap && level <= gap + span;
+        }
+
+        boolean contains(int x, int z) {
+            return x >= x0 - OPENING_WALK && x < x0 + size + OPENING_WALK && z >= z0 - OPENING_WALK && z < z0 + size + OPENING_WALK;
+        }
+
+        boolean hole(int x, int z) {
+            return x > x0 && x < x0 + size - 1 && z > z0 && z < z0 + size - 1;
+        }
+
+        boolean rail(int x, int z) {
+            return x >= x0 && x < x0 + size && z >= z0 && z < z0 + size && !hole(x, z);
+        }
+
+        /** The ring one block outside the railing, where the ceiling below starts to slant up to the hole. */
+        boolean edge(int x, int z) {
+            return x >= x0 - 1 && x <= x0 + size && z >= z0 - 1 && z <= z0 + size && !rail(x, z) && !hole(x, z);
+        }
+
+        /** Away from the hole (0 N, 1 E, 2 S, 3 W), for the railing or the ring outside it. */
+        int out(int x, int z) {
+            if (x <= x0) return 3;
+            if (x >= x0 + size - 1) return 1;
+            return z <= z0 ? 0 : 2;
+        }
+    }
+
     private Layout() {}
 
     static int floorY(int level) {
@@ -215,9 +268,10 @@ final class Layout {
         int rx = Math.floorDiv(x, REGION), rz = Math.floorDiv(z, REGION);
         List<Stair> stairs = stairs(seed, rx, rz);
         List<Library> libraries = libraries(seed, rx, rz);
+        List<Opening> openings = openings(seed, rx, rz);
         for (int level = 0; level < LEVELS; level++) {
             int f = floorY(level);
-            Spot spot = carved(stairs, libraries, level, x, z) ? Spot.OPEN : spot(seed, x, z, level);
+            Spot spot = carved(stairs, libraries, openings, level, x, z) ? Spot.OPEN : spot(seed, x, z, level);
             c[f] = stoneFloor(seed, rx, rz, level) ? STONE_FLOOR : FLOOR;
             c[f + 5] = spot.oak ? OAK_CEILING : CEILING;
             for (int r = 0; r < 4; r++) {
@@ -231,6 +285,25 @@ final class Layout {
         }
         for (Library l : libraries) {
             if (l.contains(x, z)) libraryBlocks(c, l, x, z);
+        }
+        for (Opening o : openings) {
+            for (int level = o.gap + 1; level <= o.top(); level++) {
+                int f = floorY(level);
+                if (o.hole(x, z)) {
+                    c[f - 1] = AIR;
+                    c[f] = AIR;
+                } else if (o.rail(x, z)) {
+                    // The railing stands on an upside-down stair of the floor's own stone, with no ceiling under it.
+                    boolean stone = c[f] == STONE_FLOOR;
+                    c[f + 1] = stone ? STONE_BRICK_RAIL : SANDSTONE_RAIL;
+                    c[f] = (byte) ((stone ? STONE_BRICK_STAIR_TOP : SANDSTONE_STAIR_TOP) + o.out(x, z));
+                    c[f - 1] = AIR;
+                } else if (o.edge(x, z)) {
+                    // One block further out, the ceiling below ends in an upside-down stair of its own wood:
+                    // together they slant the ceiling up to the hole in half steps.
+                    c[f - 1] = (byte) ((c[f - 1] == OAK_CEILING ? OAK_STAIR_TOP : BIRCH_STAIR_TOP) + o.out(x, z));
+                }
+            }
         }
         return c;
     }
@@ -262,7 +335,7 @@ final class Layout {
             for (int i = 0; i < side * side; i++) {
                 int j = (start + i) % (side * side);
                 int x = x0 + LANTERN_MARGIN + j % side, z = z0 + LANTERN_MARGIN + j / side;
-                if (inFeature(seed, x, z) || nearLibrary(seed, x, z)) continue;
+                if (noLantern(seed, x, z) || nearLibrary(seed, x, z)) continue;
                 if (lanternY(baseColumn(seed, x, z), level) >= 0) return pack(x, z, kind);
             }
             return NONE;
@@ -286,9 +359,12 @@ final class Layout {
         return packed & 0xFF;
     }
 
-    private static boolean carved(List<Stair> stairs, List<Library> libraries, int level, int x, int z) {
+    private static boolean carved(List<Stair> stairs, List<Library> libraries, List<Opening> openings, int level, int x, int z) {
         for (Library l : libraries) {
             if (l.level == level && l.contains(x, z)) return true;
+        }
+        for (Opening o : openings) {
+            if (o.spans(level) && o.contains(x, z)) return true;
         }
         for (Stair s : stairs) {
             if ((level == s.gap || level == s.gap + 1) && s.contains(x, z)) return true;
@@ -296,8 +372,29 @@ final class Layout {
         return false;
     }
 
-    /** In a stairwell or an enchanting room (on any level): no random lanterns, shelves or chests. */
+    /**
+     * At a corner of a big opening's railing or of the ring outside it: 1 for an outer-left stair,
+     * 2 for outer-right, so only the quarter away from the hole hangs down; 0 anywhere else.
+     */
+    static int openingCorner(long seed, int x, int z) {
+        for (Opening o : openings(seed, Math.floorDiv(x, REGION), Math.floorDiv(z, REGION))) {
+            for (int ring = 0; ring <= 1; ring++) {
+                int lo0 = o.x0 - ring, hi0 = o.x0 + o.size - 1 + ring, lo1 = o.z0 - ring, hi1 = o.z0 + o.size - 1 + ring;
+                if ((x == lo0 || x == hi0) && (z == lo1 || z == hi1)) return (x == lo0) == (z == lo1) ? 2 : 1;
+            }
+        }
+        return 0;
+    }
+
+    /** In a stairwell, an enchanting room or round a big opening (on any level): no random shelves or chests. */
     static boolean inFeature(long seed, int x, int z) {
+        if (noLantern(seed, x, z)) return true;
+        for (Opening o : openings(seed, Math.floorDiv(x, REGION), Math.floorDiv(z, REGION))) if (o.contains(x, z)) return true;
+        return false;
+    }
+
+    /** In a stairwell or an enchanting room: no random lanterns either (big openings keep theirs: they are rooms). */
+    private static boolean noLantern(long seed, int x, int z) {
         int rx = Math.floorDiv(x, REGION), rz = Math.floorDiv(z, REGION);
         if (inAnyStair(stairs(seed, rx, rz), x, z)) return true;
         for (Library l : libraries(seed, rx, rz)) if (l.contains(x, z)) return true;
@@ -342,10 +439,11 @@ final class Layout {
         return LIBRARIES.computeIfAbsent(new Key(seed, rx, rz, -2), k -> buildLibraries(seed, rx, rz));
     }
 
-    /** Rare: a region has a 1 in LIBRARY_ONE_IN chance per level, placed clear of that level's stairwells and the hub. */
+    /** Rare: a region has a 1 in LIBRARY_ONE_IN chance per level, placed clear of that level's stairwells and big openings. */
     private static List<Library> buildLibraries(long seed, int rx, int rz) {
         List<Library> out = new ArrayList<>();
         List<Stair> stairs = stairs(seed, rx, rz);
+        List<Opening> openings = openings(seed, rx, rz);
         for (int level = 0; level < LEVELS; level++) {
             SplittableRandom r = random(seed, rx, rz, level, 11);
             if (r.nextInt(LIBRARY_ONE_IN) != 0) continue;
@@ -358,6 +456,9 @@ final class Layout {
                     for (int z = z0 - 4; z <= z0 + 4 && clear; z++) {
                         for (Stair s : stairs) {
                             if ((s.gap == level || s.gap + 1 == level) && s.contains(x, z)) clear = false;
+                        }
+                        for (Opening o : openings) {
+                            if (o.spans(level) && o.contains(x, z)) clear = false;
                         }
                     }
                 }
@@ -666,6 +767,42 @@ final class Layout {
             out.add(new Stair(gap, x0, z0, dir));
         }
         return out;
+    }
+
+    // ---- Big openings ----
+
+    private static final ConcurrentHashMap<Key, List<Opening>> OPENINGS = new ConcurrentHashMap<>();
+
+    static List<Opening> openings(long seed, int rx, int rz) {
+        if (OPENINGS.size() > 4096) OPENINGS.clear();
+        return OPENINGS.computeIfAbsent(new Key(seed, rx, rz, -3), k -> buildOpenings(seed, rx, rz));
+    }
+
+    /**
+     * A region has a 1 in OPENING_ONE_IN chance of one big opening, through 1 to 4 floors (as likely
+     * as each other), kept inside the region (clear of its border wall) and clear of the stairwells
+     * on the levels it spans.
+     */
+    private static List<Opening> buildOpenings(long seed, int rx, int rz) {
+        SplittableRandom r = random(seed, rx, rz, 0, 17);
+        if (r.nextInt(OPENING_ONE_IN) != 0) return List.of();
+        int span = 1 + r.nextInt(LEVELS - 1), gap = r.nextInt(LEVELS - span);
+        int size = OPENING_MIN + r.nextInt(OPENING_MAX - OPENING_MIN + 1);
+        int edge = 1 + OPENING_WALK, room = REGION - 2 * edge - size + 1;
+        List<Stair> stairs = stairs(seed, rx, rz);
+        for (int attempt = 0; attempt < 8; attempt++) {
+            Opening o = new Opening(gap, span, rx * REGION + edge + r.nextInt(room), rz * REGION + edge + r.nextInt(room), size);
+            boolean clear = true;
+            for (int x = o.x0 - OPENING_WALK - 1; x <= o.x0 + size + OPENING_WALK && clear; x++) {
+                for (int z = o.z0 - OPENING_WALK - 1; z <= o.z0 + size + OPENING_WALK && clear; z++) {
+                    for (Stair s : stairs) {
+                        if (s.gap >= gap - 1 && s.gap <= gap + span && s.contains(x, z)) clear = false;
+                    }
+                }
+            }
+            if (clear) return List.of(o);
+        }
+        return List.of();
     }
 
     // ---- Randomness ----

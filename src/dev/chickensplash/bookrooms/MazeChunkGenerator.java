@@ -44,6 +44,7 @@ import net.minecraft.world.level.block.StairBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
 import net.minecraft.world.level.block.state.properties.Half;
+import net.minecraft.world.level.block.state.properties.StairsShape;
 import net.minecraft.world.level.chunk.ChunkAccess;
 import net.minecraft.world.level.chunk.ChunkGenerator;
 import net.minecraft.world.level.levelgen.Heightmap;
@@ -84,6 +85,8 @@ public final class MazeChunkGenerator extends ChunkGenerator {
         s[Layout.CEILING] = Blocks.BIRCH_PLANKS.defaultBlockState();
         s[Layout.OAK_CEILING] = Blocks.OAK_PLANKS.defaultBlockState();
         s[Layout.ENCHANTING_TABLE] = Blocks.ENCHANTING_TABLE.defaultBlockState();
+        s[Layout.SANDSTONE_RAIL] = Blocks.SANDSTONE_WALL.defaultBlockState();
+        s[Layout.STONE_BRICK_RAIL] = Blocks.STONE_BRICK_WALL.defaultBlockState();
         s[Layout.LANTERN] = lantern(Blocks.LANTERN);
         s[Layout.SOUL_LANTERN] = lantern(Blocks.SOUL_LANTERN);
         s[Layout.COPPER_LANTERN] = lantern(copper("copper_lantern"));
@@ -104,6 +107,8 @@ public final class MazeChunkGenerator extends ChunkGenerator {
                 .setValue(StairBlock.HALF, Half.TOP);
             s[Layout.CHEST + d] = Blocks.CHEST.defaultBlockState().setValue(ChestBlock.FACING, dirs[d]);
             s[Layout.CHISELED + d] = Blocks.CHISELED_BOOKSHELF.defaultBlockState().setValue(ChiseledBookShelfBlock.FACING, dirs[d]);
+            s[Layout.OAK_STAIR_TOP + d] = Blocks.OAK_STAIRS.defaultBlockState().setValue(StairBlock.FACING, dirs[d])
+                .setValue(StairBlock.HALF, Half.TOP);
             s[Layout.SANDSTONE_STAIR_TOP + d] = Blocks.SANDSTONE_STAIRS.defaultBlockState().setValue(StairBlock.FACING, dirs[d])
                 .setValue(StairBlock.HALF, Half.TOP);
         }
@@ -129,6 +134,7 @@ public final class MazeChunkGenerator extends ChunkGenerator {
             for (int dz = 0; dz < 16; dz++) {
                 int x = baseX + dx, z = baseZ + dz;
                 byte[] column = Layout.column(seed, x, z);
+                int corner = Layout.openingCorner(seed, x, z);
                 for (int y = 0; y < Layout.HEIGHT; y++) {
                     if (column[y] == Layout.AIR) continue;
                     BlockState state = s[column[y]];
@@ -137,7 +143,13 @@ public final class MazeChunkGenerator extends ChunkGenerator {
                         state = chunk.getBlockState(pos);
                     } else {
                         chunk.setBlockState(pos.set(x, y, z), state);
-                        if (column[y] == Layout.ENCHANTING_TABLE) {
+                        if (corner != 0 && Layout.isTopStair(column[y])) {
+                            // The stairs under a hole's railing turn its corners with only the outside quarter hanging down.
+                            chunk.setBlockState(pos, state.setValue(StairBlock.SHAPE, corner == 1 ? StairsShape.OUTER_LEFT : StairsShape.OUTER_RIGHT));
+                        } else if (Layout.isRail(column[y])) {
+                            // Walls join up with their neighbours once the chunk is finished, as placed ones would.
+                            chunk.markPosForPostProcessing(pos.immutable());
+                        } else if (column[y] == Layout.ENCHANTING_TABLE) {
                             chunk.setBlockEntity(new EnchantingTableBlockEntity(pos.immutable(), state));
                         } else if (Layout.isLectern(column[y])) {
                             LecternBlockEntity lectern = new LecternBlockEntity(pos.immutable(), state);

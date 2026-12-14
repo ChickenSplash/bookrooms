@@ -27,9 +27,10 @@ Break a frame bookshelf or the portal itself to close it.
 - **Floors** of sandstone, with whole areas of stone bricks. Ceilings sometimes drop by a block or two.
 - **Light** only from hanging lanterns, soul lanterns and copper lanterns. Bring torches.
 - **Things to find:** chests with stronghold library loot, lecterns holding books of nonsense, chiseled bookshelves with (sometimes enchanted) books, and rare enchanting rooms ringed with bookshelves.
+- **Big openings** in the floor, 10 to 20 blocks across with a wall railing and a slanted ceiling edge, dropping through 1 to 4 floors.
 - **Endermen** turn up now and then. Nothing else spawns.
 - **Sounds:** a deep rumble all the time, the odd page turning and cave noises.
-- **`/bookrooms`** tells you the level, zone, corridor width and floor where you stand.
+- **`/bookrooms`** tells you the level, zone, corridor width and floor where you stand. Operators can use **`/bookrooms find opening`** (or `stairs`, `enchanting`) for a clickable teleport to the nearest one.
 
 ## Install
 

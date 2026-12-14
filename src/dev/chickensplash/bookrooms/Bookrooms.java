@@ -1,19 +1,26 @@
 package dev.chickensplash.bookrooms;
 
 import com.mojang.brigadier.CommandDispatcher;
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.Set;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.ChatFormatting;
+import net.minecraft.network.chat.ClickEvent;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.HoverEvent;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.permissions.PermissionCheck;
+import net.minecraft.server.permissions.Permissions;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.EntitySpawnReason;
@@ -99,7 +106,97 @@ public final class Bookrooms {
     }
 
     public void commands(CommandDispatcher<CommandSourceStack> dispatcher) {
-        dispatcher.register(Commands.literal("bookrooms").executes(c -> where(c.getSource())));
+        var find = Commands.literal("find").requires(Commands.hasPermission(new PermissionCheck.Require(Permissions.COMMANDS_GAMEMASTER)));
+        for (Feature f : Feature.values()) {
+            find.then(Commands.literal(f.name().toLowerCase(Locale.ROOT)).executes(c -> find(c.getSource(), f)));
+        }
+        dispatcher.register(Commands.literal("bookrooms").executes(c -> where(c.getSource())).then(find));
+    }
+
+    /** What /bookrooms find looks for. */
+    private enum Feature {
+        OPENING("big opening"), STAIRS("stairwell"), ENCHANTING("enchanting room");
+
+        final String title;
+
+        Feature(String title) {
+            this.title = title;
+        }
+    }
+
+    /** Where to stand to see a feature, which way to face, and a few words about it. */
+    private record Found(double x, double y, double z, float yaw, String about) {}
+
+    /** Searches regions outward from the player, from the seed alone (no chunks loaded), out to this many regions. */
+    private static final int FIND_RADIUS = 25;
+
+    private static int find(CommandSourceStack source, Feature feature) {
+        double px = source.getPosition().x, pz = source.getPosition().z;
+        int prx = Math.floorDiv((int) Math.floor(px), Layout.REGION), prz = Math.floorDiv((int) Math.floor(pz), Layout.REGION);
+        Found best = null;
+        double bestDistance = Double.MAX_VALUE;
+        for (int ring = 0; ring <= FIND_RADIUS; ring++) {
+            // Nothing in a further ring can be closer than this.
+            if (best != null && (ring - 1) * Layout.REGION > bestDistance) break;
+            for (int rx = prx - ring; rx <= prx + ring; rx++) {
+                for (int rz = prz - ring; rz <= prz + ring; rz++) {
+                    if (Math.max(Math.abs(rx - prx), Math.abs(rz - prz)) != ring) continue;
+                    for (Found f : found(feature, rx, rz)) {
+                        double d = Math.hypot(f.x - px, f.z - pz);
+                        if (d < bestDistance) {
+                            bestDistance = d;
+                            best = f;
+                        }
+                    }
+                }
+            }
+        }
+        if (best == null) {
+            source.sendFailure(Component.literal("No " + feature.title + " within " + FIND_RADIUS * Layout.REGION + " blocks."));
+            return 0;
+        }
+        Found f = best;
+        String at = String.format(Locale.ROOT, "%.1f %.0f %.1f", f.x, f.y, f.z);
+        String tp = "/execute in " + DIMENSION.identifier() + " run tp @s " + at + " " + f.yaw + " 0";
+        Component link = Component.literal("[" + at + "]").withStyle(style -> style.withColor(ChatFormatting.GREEN)
+            .withClickEvent(new ClickEvent.RunCommand(tp)).withHoverEvent(new HoverEvent.ShowText(Component.literal("Teleport there"))));
+        long away = Math.round(bestDistance);
+        source.sendSuccess(() -> Component.literal("Nearest " + f.about + ", " + away + " blocks away: ").append(link), false);
+        return 1;
+    }
+
+    private static List<Found> found(Feature feature, int rx, int rz) {
+        List<Found> out = new ArrayList<>();
+        switch (feature) {
+            case OPENING -> {
+                // On the top level, on the walkway west of the railing, looking east across the hole.
+                for (Layout.Opening o : Layout.openings(seed, rx, rz)) {
+                    out.add(new Found(o.x0() - 0.5, Layout.floorY(o.top()) + 1, o.z0() + o.size() / 2.0, -90,
+                        Feature.OPENING.title + " (levels " + (o.top() + 1) + " down to " + (o.gap() + 1) + ", " + o.span()
+                            + (o.span() == 1 ? " floor, " : " floors, ") + o.size() + " across)"));
+                }
+            }
+            case STAIRS -> {
+                // At the foot of the stairs, looking up them.
+                int[][] step = {{0, -1}, {1, 0}, {0, 1}, {-1, 0}};
+                float[] yaw = {180, -90, 0, 90};
+                for (Layout.Stair st : Layout.stairs(seed, rx, rz)) {
+                    int d = st.dir();
+                    double x = st.x0() - step[d][0] + 0.5 + (d == 0 || d == 2 ? 0.5 : 0);
+                    double z = st.z0() - step[d][1] + 0.5 + (d == 1 || d == 3 ? 0.5 : 0);
+                    out.add(new Found(x, Layout.floorY(st.gap()) + 1, z, yaw[d],
+                        Feature.STAIRS.title + " (levels " + (st.gap() + 1) + " up to " + (st.gap() + 2) + ")"));
+                }
+            }
+            case ENCHANTING -> {
+                // Inside the ring, beside the table, looking at it.
+                for (Layout.Library l : Layout.libraries(seed, rx, rz)) {
+                    out.add(new Found(l.x0() + 1.5, Layout.floorY(l.level()) + 1, l.z0() + 0.5, 90,
+                        Feature.ENCHANTING.title + " (level " + (l.level() + 1) + ")"));
+                }
+            }
+        }
+        return out;
     }
 
     /** A player used a block with an item in hand (before the item does anything). */

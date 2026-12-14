@@ -22,16 +22,17 @@ Break a frame bookshelf or the portal itself to close it.
 
 ## Inside
 
-- **Five levels**, joined by oak stairwells.
+- **Five levels**, stacked, with stairs and openings between them.
 - **Four zones:** The Stacks, The Narrows (tight and dark), The Halls (wide and pillared) and The Reading Rooms (many rooms, well lit). Corridors run 1 to 4 wide.
 - **Floors** of sandstone, with whole areas of stone bricks. Ceilings sometimes drop by a block or two.
 - **Light** only from hanging lanterns, soul lanterns and copper lanterns. Bring torches.
 - **Things to find:** chests with stronghold library loot, lecterns holding books of nonsense, chiseled bookshelves with (sometimes enchanted) books, and rare enchanting rooms ringed with bookshelves.
 - **Stairs** of three kinds: spiral staircases, stairs that carry a corridor of any width up to the next level, and stairwells.
 - **Big openings** in the floor, 10 to 20 blocks across with a wall railing and a slanted ceiling edge, dropping through 1 to 4 floors.
+- **Flying books** hide in some bookshelves. Jump, sprint or break a block nearby and they burst out and peck at you, finding their way round the maze after you, until you outrun them and they hide in another shelf. Walk, or wool the way, and they stay put. They drop paper, and sometimes a book.
 - **Endermen** turn up now and then. Nothing else spawns.
 - **Sounds:** a deep rumble all the time, the odd page turning and cave noises.
-- **`/bookrooms`** tells you the level, zone, corridor width and floor where you stand. Operators can use **`/bookrooms find opening`** (or `stairs`, `corridor`, `spiral`, `enchanting`) for a clickable teleport to the nearest one.
+- **`/bookrooms`** tells you the level, zone, corridor width and floor where you stand. Operators can use **`/bookrooms find opening`** (or `stairs`, `corridor`, `spiral`, `enchanting`) for a clickable teleport to the nearest one, and **`/bookrooms find nest`** for the nearest book nest.
 
 ## Install
 
@@ -44,7 +45,7 @@ Needs Minecraft 26.4 and Java 25.
 
 ## Removing it
 
-Stop the server and delete the jar. The world loads as plain vanilla: the Bookrooms dimension is skipped, and lit portals turn to air, leaving empty bookshelf frames. Players who were inside are moved to the overworld.
+Stop the server and delete the jar. The world loads as plain vanilla: the Bookrooms dimension is skipped, and lit portals turn to air, leaving empty bookshelf frames. Players who were inside are moved to the overworld. Flying books are never saved, so none are left behind; `bookrooms-nests.txt` in the world folder is all that remains, and can be deleted.
 
 ## More
 

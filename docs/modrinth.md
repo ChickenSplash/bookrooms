@@ -12,15 +12,17 @@ Portals link by position, one to one: walk 100 blocks east in the overworld and 
 
 ## Inside
 
-- **Five levels** joined by stairwells, in four zones: The Stacks, The Narrows, The Halls and The Reading Rooms
+- **Five levels** in four zones: The Stacks, The Narrows, The Halls and The Reading Rooms
+- **Between levels**: spiral staircases, stairs that carry a corridor on up, stairwells, and big openings dropping through up to four floors
 - **Loot to find**: chests, lecterns full of nonsense books, chiseled bookshelves, and rare enchanting rooms
 - **Darkness**: the only light is the odd hanging lantern, so bring torches
-- **Endermen** turn up now and then. Nothing else spawns
+- **Flying books** hide in bookshelves: jump, sprint or break a block nearby and a flock bursts out to peck at you, until you outrun it
+- **Endermen** turn up now and then
 - **`/bookrooms`** tells you which level and zone you're in
 
 ## Vanilla plus
 
-Bookrooms is vanilla plus: install it on the server and on every player's game. Apart from the portal itself, everything is built from vanilla blocks, so taking the mod out leaves your world plain vanilla.
+Bookrooms is vanilla plus: install it on the server and on every player's game. Apart from the portal and the flying books, everything is vanilla blocks, and the books are never saved, so taking the mod out leaves your world plain vanilla.
 
 ## Install
 

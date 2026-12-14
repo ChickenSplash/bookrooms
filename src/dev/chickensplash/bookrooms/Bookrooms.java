@@ -24,6 +24,8 @@ import net.minecraft.server.permissions.Permissions;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.EntitySpawnReason;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.MobCategory;
 import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.monster.Enderman;
 import net.minecraft.world.entity.player.Player;
@@ -67,6 +69,24 @@ public final class Bookrooms {
 
     private static PortalBlock portalBlock;
 
+    /** The flying book's id (see {@link BookEntity}). */
+    public static final Identifier BOOK = Identifier.fromNamespaceAndPath(ID, "book");
+    private static EntityType<BookEntity> bookType;
+
+    /** Each loader calls this once, while entity types are being registered. */
+    public EntityType<BookEntity> createBookType() {
+        return bookType = EntityType.Builder.of(BookEntity::new, MobCategory.MONSTER)
+            .sized(0.5f, 0.35f)
+            .eyeHeight(0.2f)
+            .noSave()
+            .clientTrackingRange(8)
+            .build(ResourceKey.create(Registries.ENTITY_TYPE, BOOK));
+    }
+
+    public static EntityType<BookEntity> bookType() {
+        return bookType;
+    }
+
     /** Each loader calls this once, while blocks are being registered (blocks can't be made at any other time). */
     public PortalBlock createPortalBlock() {
         return portalBlock = new PortalBlock(portals);
@@ -105,11 +125,17 @@ public final class Bookrooms {
         }
     }
 
+    /** When the server is stopping: flying books go back into their shelves, and the nests are saved. */
+    public void stopping(MinecraftServer server) {
+        Nests.get().stopped();
+    }
+
     public void commands(CommandDispatcher<CommandSourceStack> dispatcher) {
         var find = Commands.literal("find").requires(Commands.hasPermission(new PermissionCheck.Require(Permissions.COMMANDS_GAMEMASTER)));
         for (Feature f : Feature.values()) {
             find.then(Commands.literal(f.name().toLowerCase(Locale.ROOT)).executes(c -> find(c.getSource(), f)));
         }
+        find.then(Commands.literal("nest").executes(c -> findNest(c.getSource())));
         dispatcher.register(Commands.literal("bookrooms").executes(c -> where(c.getSource())).then(find));
     }
 
@@ -217,6 +243,30 @@ public final class Bookrooms {
         portals.used(player, level, hand, hit);
     }
 
+    /** How far /bookrooms find nest looks (it checks the blocks themselves, so only loaded ones). */
+    private static final int NEST_RADIUS = 32;
+
+    private static int findNest(CommandSourceStack source) {
+        ServerLevel level = source.getLevel();
+        if (level.dimension() != DIMENSION) {
+            source.sendFailure(Component.literal("Nests are only in the Bookrooms."));
+            return 0;
+        }
+        BlockPos at = BlockPos.containing(source.getPosition());
+        BlockPos nest = Nests.get().nearest(level, at, NEST_RADIUS);
+        if (nest == null) {
+            source.sendFailure(Component.literal("No nest within " + NEST_RADIUS + " blocks."));
+            return 0;
+        }
+        int books = Nests.get().books(level, nest, level.getBlockState(nest));
+        String pos = nest.getX() + " " + nest.getY() + " " + nest.getZ();
+        Component link = Component.literal("[" + pos + "]").withStyle(style -> style.withColor(ChatFormatting.GREEN)
+            .withClickEvent(new ClickEvent.SuggestCommand("/tp @s " + pos)).withHoverEvent(new HoverEvent.ShowText(Component.literal("Put a teleport there in the chat box"))));
+        long away = Math.round(Math.sqrt(nest.distSqr(at)));
+        source.sendSuccess(() -> Component.literal("Nearest nest (" + books + " books), " + away + " blocks away, in the shelf at ").append(link), false);
+        return 1;
+    }
+
     private static int where(CommandSourceStack source) {
         if (source.getLevel().dimension() != DIMENSION) {
             source.sendSuccess(() -> Component.literal("You're not in the Bookrooms."), false);
@@ -236,6 +286,7 @@ public final class Bookrooms {
     /** The end of every server tick. */
     public void tick(MinecraftServer server) {
         portals.tick(server);
+        Nests.get().tick(server);
         if (server.getTickCount() % ENDERMAN_EVERY != 0) return;
         for (ServerPlayer player : List.copyOf(server.getPlayerList().getPlayers())) {
             if (player.isSpectator() || player.isRemoved()) continue;

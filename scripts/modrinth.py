@@ -17,7 +17,7 @@ FABRIC_API = 'P7dR8mSH'
 MINECRAFT = json.loads((ROOT / 'fabric/fabric.mod.json').read_text())['depends']['minecraft'].lstrip('~^>=')
 TOKEN = os.environ.get('MODRINTH_TOKEN') or next(
     l.split('=', 1)[1].strip() for l in (ROOT / '.env').read_text().splitlines() if l.startswith('MODRINTH_TOKEN='))
-SUMMARY = 'An endless, dark bookshelf maze dimension reached through lantern-lit bookshelf portals. Server-side, vanilla blocks only.'
+SUMMARY = 'An endless, dark bookshelf maze dimension reached through lantern-lit bookshelf portals. With flocks of flying books. Vanilla plus.'
 LINKS = {
     'source_url': 'https://github.com/ChickenSplash/bookrooms',
     'issues_url': 'https://github.com/ChickenSplash/bookrooms/issues',
@@ -25,7 +25,7 @@ LINKS = {
 }
 SHOTS = [('room', 'A lantern-lit room', 'Five levels of bookshelf corridors, lit only by the odd lantern.'),
          ('lectern', 'Lecterns', 'Lecterns hold books of nonsense.'),
-         ('stairwell', 'Stairwells', 'Oak stairwells join the levels.'),
+         ('stairwell', 'Stairs', 'Stairs join the levels.'),
          ('chest', 'Chests', 'Chests with stronghold library loot.'),
          ('enchanting', 'Enchanting rooms', 'Rare rooms ringed with bookshelves.'),
          ('stone-floor', 'Stone brick floors', 'Whole areas floored in stone bricks.'),

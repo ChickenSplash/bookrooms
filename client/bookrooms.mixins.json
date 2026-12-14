@@ -9,6 +9,11 @@
   "client": [
     "ClientPacketListenerMixin",
     "HudMixin",
-    "LevelLoadingScreenMixin"
+    "LevelLoadingScreenMixin",
+    "EntityRenderersMixin"
+  ],
+  "mixins": [
+    "DefaultAttributesMixin",
+    "ServerLevelMixin"
   ]
 }

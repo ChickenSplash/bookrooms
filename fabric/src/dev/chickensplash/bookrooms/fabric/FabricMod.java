@@ -7,6 +7,7 @@ import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerChunkEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLevelEvents;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.event.player.UseBlockCallback;
 import net.minecraft.core.Registry;
@@ -21,6 +22,8 @@ public final class FabricMod implements ModInitializer {
         Registry.register(BuiltInRegistries.CHUNK_GENERATOR, Bookrooms.GENERATOR, MazeChunkGenerator.CODEC);
         Registry.register(BuiltInRegistries.BIOME_SOURCE, Bookrooms.BIOMES, ZoneBiomeSource.CODEC);
         Registry.register(BuiltInRegistries.BLOCK, Bookrooms.PORTAL, mod.createPortalBlock());
+        Registry.register(BuiltInRegistries.ENTITY_TYPE, Bookrooms.BOOK, mod.createBookType());
+        ServerLifecycleEvents.SERVER_STOPPING.register(mod::stopping);
         ServerLevelEvents.LOAD.register((server, level) -> mod.levelLoaded(level));
         ServerChunkEvents.CHUNK_LOAD.register((level, chunk, generated) -> mod.chunkLoaded(level, chunk));
         ServerTickEvents.END_SERVER_TICK.register(mod::tick);

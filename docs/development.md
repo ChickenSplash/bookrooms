@@ -23,5 +23,5 @@
 
 ## Logo
 
-- The lantern logo is original 16 × 16 pixel art in `tools/logo.mjs`. `node tools/logo.mjs` writes `showcase/logo.svg`; the PNGs (`assets/bookrooms/icon.png` 128 px for the jar, `showcase/logo-512.png`, `showcase/favicon.png`) are that SVG scaled with nearest-neighbour: `magick -background none -density 2000 showcase/logo.svg -filter point -resize 16x16 logo16.png`, then `magick logo16.png -filter point -resize 128x128 assets/bookrooms/icon.png` (and 512, 64).
-- `design/logo-ideas.html` has the other ideas it was picked from.
+- The logo is original 16 × 16 pixel art in `tools/logo.mjs`: the lantern in front of a frozen frame of the portal swirl, drawn with the same maths as `tools/portal.mjs` (variant `paper rounded`). `node tools/logo.mjs preview` shows every variant at every size in `build/logo-preview/index.html`. `node tools/logo.mjs` writes `showcase/logo.svg`; the PNGs (`assets/bookrooms/icon.png` 128 px for the jar, `showcase/logo-512.png`, `showcase/favicon.png`) are that SVG scaled with nearest-neighbour: `magick -background none -density 2000 showcase/logo.svg -filter point -resize 16x16 logo16.png`, then `magick logo16.png -filter point -resize 128x128 assets/bookrooms/icon.png` (and 512, 64).
+- `design/logo-ideas.html` has the first logo ideas, before the swirl.

@@ -11,14 +11,14 @@ import { execFileSync } from 'node:child_process'
 import { existsSync, mkdirSync, writeFileSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { dirname, join } from 'node:path'
-import { fileURLToPath } from 'node:url'
+import { fileURLToPath, pathToFileURL } from 'node:url'
 import { deflateSync } from 'node:zlib'
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..')
 const SIZE = 16
 
 /** Colours from darkest to brightest; brightness 0 to 1 is spread across them. */
-const PALETTES = {
+export const PALETTES = {
   bookbinding: ['#2e1a0c', '#5c3518', '#8b5a2b', '#b9824a', '#e2b878'],
   amber: ['#3a1e06', '#7a3f0c', '#b8680f', '#e89a2a', '#ffd36b'],
   paper: ['#4a3a28', '#7d6446', '#a88a62', '#d2b98c', '#f2e2bd'],
@@ -29,14 +29,14 @@ const PALETTES = {
  * Shapes of swirl: arms per swirl, how tightly they wind, how strongly the arms stand out (contrast),
  * how much grain, and the opacity range.
  */
-const STYLES = {
+export const STYLES = {
   classic: { arms: 2, twist: 7, contrast: 0.55, grain: 0.22, alpha: [0.6, 0.9] },
   calm: { arms: 1, twist: 5, contrast: 0.45, grain: 0.14, alpha: [0.55, 0.85] },
   busy: { arms: 3, twist: 10, contrast: 0.8, grain: 0.25, alpha: [0.65, 0.92] },
 }
 
 /** What goes in the jar. */
-const PICK = { palette: 'paper', style: 'calm', frames: 32, frametime: 1, interpolate: false }
+export const PICK = { palette: 'paper', style: 'calm', frames: 32, frametime: 1, interpolate: false }
 
 /** A fixed pseudo-random number in [0, 1) for each pixel and frame, so every run draws the same texture. */
 function hash(x, y, f) {
@@ -50,7 +50,7 @@ function rgb(hex) {
   return [n >> 16, (n >> 8) & 255, n & 255]
 }
 
-function colour(palette, v) {
+export function colour(palette, v) {
   const stops = palette.map(rgb)
   const p = Math.min(Math.max(v, 0), 1) * (stops.length - 1)
   const i = Math.min(Math.floor(p), stops.length - 2), t = p - i
@@ -68,7 +68,7 @@ function colour(palette, v) {
  * ways round the two centres. The flow angle has no jumps anywhere except exactly on a centre or
  * between them, points that fall on pixel corners, never on a pixel.
  */
-function brightness(x, y, f, n, style) {
+export function brightness(x, y, f, n, style) {
   const X = 2 * Math.PI * (x + 0.5) / SIZE, Y = 2 * Math.PI * (y + 0.5) / SIZE
   const psi = Math.cos(X) + Math.cos(Y)
   const flow = Math.atan2(Math.sin(X), -Math.sin(Y))
@@ -121,7 +121,7 @@ function chunk(type, data) {
   return out
 }
 
-function png(w, h, rgba) {
+export function png(w, h, rgba) {
   const header = Buffer.alloc(13)
   header.writeUInt32BE(w, 0)
   header.writeUInt32BE(h, 4)
@@ -139,9 +139,11 @@ function mcmeta({ frametime, interpolate }) {
   return JSON.stringify({ animation }, null, 2) + '\n'
 }
 
-// ---- Output ----
+// ---- Output (only when run, not when tools/logo.mjs imports the swirl) ----
 
-if (process.argv[2] === 'preview') preview()
+const run = process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href
+if (!run) { /* imported */ }
+else if (process.argv[2] === 'preview') preview()
 else {
   const dir = join(root, 'assets/bookrooms/textures/block')
   mkdirSync(dir, { recursive: true })

@@ -1,4 +1,4 @@
-<p align="center"><img src="showcase/logo-512.png" width="128" height="128" alt="Bookrooms logo: a lantern ringed with portal brown"></p>
+<p align="center"><img src="showcase/logo-512.png" width="128" height="128" alt="Bookrooms logo: a lantern in front of the paper portal swirl"></p>
 
 # Bookrooms
 

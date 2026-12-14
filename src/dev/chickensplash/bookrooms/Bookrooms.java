@@ -115,7 +115,7 @@ public final class Bookrooms {
 
     /** What /bookrooms find looks for. */
     private enum Feature {
-        OPENING("big opening"), STAIRS("stairwell"), ENCHANTING("enchanting room");
+        OPENING("big opening"), STAIRS("stairwell"), CORRIDOR("corridor stairs"), SPIRAL("spiral staircase"), ENCHANTING("enchanting room");
 
         final String title;
 
@@ -176,16 +176,29 @@ public final class Bookrooms {
                             + (o.span() == 1 ? " floor, " : " floors, ") + o.size() + " across)"));
                 }
             }
-            case STAIRS -> {
-                // At the foot of the stairs, looking up them.
+            case STAIRS, CORRIDOR -> {
+                // At the foot of the stairs, two back, looking up them.
                 int[][] step = {{0, -1}, {1, 0}, {0, 1}, {-1, 0}};
                 float[] yaw = {180, -90, 0, 90};
+                int kind = feature == Feature.STAIRS ? Layout.STAIRWELL : Layout.CORRIDOR;
                 for (Layout.Stair st : Layout.stairs(seed, rx, rz)) {
+                    if (st.kind() != kind) continue;
                     int d = st.dir();
-                    double x = st.x0() - step[d][0] + 0.5 + (d == 0 || d == 2 ? 0.5 : 0);
-                    double z = st.z0() - step[d][1] + 0.5 + (d == 1 || d == 3 ? 0.5 : 0);
-                    out.add(new Found(x, Layout.floorY(st.gap()) + 1, z, yaw[d],
-                        Feature.STAIRS.title + " (levels " + (st.gap() + 1) + " up to " + (st.gap() + 2) + ")"));
+                    double half = st.width() / 2.0;
+                    double x = st.x0() - 2 * step[d][0] + (d == 0 || d == 2 ? half : 0.5);
+                    double z = st.z0() - 2 * step[d][1] + (d == 1 || d == 3 ? half : 0.5);
+                    out.add(new Found(x, Layout.floorY(st.gap()) + 1, z, yaw[d], feature.title + " (levels " + (st.gap() + 1) + " up to "
+                        + (st.gap() + 2) + (kind == Layout.CORRIDOR ? ", " + st.width() + " wide" : "") + ")"));
+                }
+            }
+            case SPIRAL -> {
+                // Outside the ring, by the way in (the place before the first step), looking at the pillar.
+                for (Layout.Stair st : Layout.stairs(seed, rx, rz)) {
+                    if (st.kind() != Layout.SPIRAL) continue;
+                    int[] in = Layout.RING[st.place(0)];
+                    float yaw = (float) Math.toDegrees(Math.atan2(in[0], -in[1]));
+                    out.add(new Found(st.x0() + 3 * in[0] + 0.5, Layout.floorY(st.gap()) + 1, st.z0() + 3 * in[1] + 0.5, yaw,
+                        feature.title + " (levels " + (st.gap() + 1) + " up to " + (st.gap() + 2) + ")"));
                 }
             }
             case ENCHANTING -> {

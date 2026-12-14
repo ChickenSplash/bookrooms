@@ -26,7 +26,7 @@ public class Check {
         byte[] c = col(x, z);
         int f = Layout.floorY(level);
         if (c[f] == 0) return false; // over a big opening: nothing to stand on
-        if (Layout.isStair(c[f + 1])) return true;
+        if (Layout.isStair(c[f + 1]) || Layout.isSlab(c[f + 1])) return true;
         return (c[f + 1] == 0 && c[f + 2] == 0) || (c[f + 1] == Layout.WALL && c[f + 2] == 0 && c[f + 3] == 0);
     }
 
@@ -48,6 +48,7 @@ public class Check {
 
         boolean[][][] seen = new boolean[Layout.LEVELS][N][N];
         ArrayDeque<int[]> queue = new ArrayDeque<>();
+        int badLinks = 0;
         int sx = 0, sz = 0;
         search:
         for (sx = 0; sx < 20; sx++) for (sz = 0; sz < 20; sz++) if (open(0, sx, sz)) break search;
@@ -65,16 +66,33 @@ public class Check {
                     queue.add(new int[] {level, nx, nz});
                 }
             }
+            // Between levels only by the stairs themselves: the foot of each flight to its top, a spiral's way in to its way out.
             for (Layout.Stair s : Layout.stairs(seed, Math.floorDiv(x, 60), Math.floorDiv(z, 60))) {
                 if (!s.contains(x, z)) continue;
-                for (int m : new int[] {s.gap(), s.gap() + 1}) {
-                    if (m != level && !seen[m][x + O][z + O] && open(m, x, z)) {
-                        seen[m][x + O][z + O] = true;
-                        queue.add(new int[] {m, x, z});
-                    }
+                int[] to = null;
+                if (s.kind() == Layout.SPIRAL) {
+                    int[] in = Layout.RING[s.place(0)], out = Layout.RING[s.place(12)];
+                    if (level == s.gap() && x == s.x0() + in[0] && z == s.z0() + in[1]) to = new int[] {s.gap() + 1, s.x0() + out[0], s.z0() + out[1]};
+                    if (level == s.gap() + 1 && x == s.x0() + out[0] && z == s.z0() + out[1]) to = new int[] {s.gap(), s.x0() + in[0], s.z0() + in[1]};
+                } else {
+                    int u = s.u(x, z), v = s.v(x, z);
+                    int[][] step = {{0, -1}, {1, 0}, {0, 1}, {-1, 0}};
+                    int dx = step[s.dir()][0], dz = step[s.dir()][1];
+                    if (v >= 0 && v < s.width() && level == s.gap() && u == -1) to = new int[] {s.gap() + 1, x + 6 * dx, z + 6 * dz};
+                    if (v >= 0 && v < s.width() && level == s.gap() + 1 && u == 5) to = new int[] {s.gap(), x - 6 * dx, z - 6 * dz};
+                }
+                if (to == null) continue;
+                if (!open(to[0], to[1], to[2])) {
+                    badLinks++;
+                    continue;
+                }
+                if (!seen[to[0]][to[1] + O][to[2] + O]) {
+                    seen[to[0]][to[1] + O][to[2] + O] = true;
+                    queue.add(to);
                 }
             }
         }
+        System.out.println("stair ends that lead nowhere: " + badLinks);
         for (int level = 0; level < Layout.LEVELS; level++) {
             int open = 0, unreachable = 0;
             for (int x = -180; x < 180; x++) {
@@ -199,5 +217,12 @@ public class Check {
             }
         }
         System.out.println("big openings in 36 regions: " + openings + ", bad " + badOpenings);
+
+        int[] kinds = new int[3];
+        for (int rx = -3; rx < 3; rx++) for (int rz = -3; rz < 3; rz++) for (Layout.Stair st : Layout.stairs(seed, rx, rz)) {
+            kinds[st.kind()]++;
+            if (st.kind() == Layout.CORRIDOR) System.out.println("corridor stairs " + st.width() + " wide, levels " + (st.gap() + 1) + " to " + (st.gap() + 2) + " at " + st.x0() + ", " + st.z0() + " dir " + st.dir());
+        }
+        System.out.println("stairs in 36 regions: stairwells " + kinds[0] + ", corridor " + kinds[1] + ", spiral " + kinds[2]);
     }
 }

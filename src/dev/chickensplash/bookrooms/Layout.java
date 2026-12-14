@@ -31,8 +31,19 @@ final class Layout {
         WEATHERED_COPPER_LANTERN = 15, OXIDIZED_COPPER_LANTERN = 16,
         OAK_STAIR = 20, BIRCH_STAIR = 24, SANDSTONE_STAIR = 28, BIRCH_STAIR_TOP = 32, SANDSTONE_STAIR_TOP = 36, CHISELED = 40,
         ENCHANTING_TABLE = 44, CHEST = 45, LECTERN = 49, STONE_FLOOR = 53, STONE_BRICK_STAIR = 54,
-        STONE_BRICK_STAIR_TOP = 58, SANDSTONE_RAIL = 62, STONE_BRICK_RAIL = 63, OAK_STAIR_TOP = 64;
-    static final int CODES = 68;
+        STONE_BRICK_STAIR_TOP = 58, SANDSTONE_RAIL = 62, STONE_BRICK_RAIL = 63, OAK_STAIR_TOP = 64,
+        BIRCH_SLAB = 68, BIRCH_SLAB_TOP = 69;
+    static final int CODES = 70;
+
+    /** Stone brick floor, stairs and railings (some of which the generator wears). */
+    static boolean isStoneBrick(byte b) {
+        return b == STONE_FLOOR || b == STONE_BRICK_RAIL || b >= STONE_BRICK_STAIR && b < STONE_BRICK_STAIR + 4
+            || b >= STONE_BRICK_STAIR_TOP && b < STONE_BRICK_STAIR_TOP + 4;
+    }
+
+        static boolean isSlab(byte b) {
+        return b == BIRCH_SLAB || b == BIRCH_SLAB_TOP;
+    }
 
     static boolean isTopStair(byte b) {
         return b >= BIRCH_STAIR_TOP && b < BIRCH_STAIR_TOP + 8 || b >= STONE_BRICK_STAIR_TOP && b < STONE_BRICK_STAIR_TOP + 4
@@ -132,17 +143,62 @@ final class Layout {
         static final Spot SOLID = new Spot(0b1111, 0, false, false);
     }
 
-    /** A stairwell from level {@code gap} up to {@code gap + 1}; it climbs from (x0, z0) towards {@code dir} (0 N, 1 E, 2 S, 3 W). */
-    record Stair(int gap, int x0, int z0, int dir) {
+    /** Kinds of stairs between levels. */
+    static final int STAIRWELL = 0, CORRIDOR = 1, SPIRAL = 2;
+    /** The 8 places round a spiral's pillar, clockwise from north. */
+    static final int[][] RING = {{0, -1}, {1, -1}, {1, 0}, {1, 1}, {0, 1}, {-1, 1}, {-1, 0}, {-1, -1}};
+
+    /**
+     * Stairs from level {@code gap} up to {@code gap + 1}.
+     * <ul>
+     * <li>STAIRWELL: a 2-wide flight in its own open well, climbing from (x0, z0) towards {@code dir}
+     *     (0 N, 1 E, 2 S, 3 W); {@code width} is 2.
+     * <li>CORRIDOR: the same climb, filling a corridor {@code width} wide (x0, z0 its first block across),
+     *     which carries on along the same line on the level above.
+     * <li>SPIRAL: slabs round a pillar at (x0, z0), one and a half turns; the first step is at RING
+     *     place {@code dir + width} and each next one {@code width} (1 clockwise, -1 not) further round.
+     * </ul>
+     */
+    record Stair(int gap, int x0, int z0, int dir, int kind, int width) {
         int u(int x, int z) {
             return switch (dir) { case 1 -> x - x0; case 3 -> x0 - x; case 2 -> z - z0; default -> z0 - z; };
         }
         int v(int x, int z) {
             return dir == 1 || dir == 3 ? z - z0 : x - x0;
         }
+        /** Every column it touches, on either level. */
         boolean contains(int x, int z) {
+            if (kind == SPIRAL) return Math.abs(x - x0) <= 3 && Math.abs(z - z0) <= 3;
             int u = u(x, z), v = v(x, z);
-            return u >= -2 && u <= 7 && v >= -1 && v <= 2;
+            if (kind == CORRIDOR) return u >= -width - 2 && u <= width + 6 && v >= -1 && v <= width;
+            return u >= -2 && u <= 7 && v >= -1 && v <= width;
+        }
+
+        /**
+         * The columns cleared of maze walls on one level. A corridor flight keeps the corridor's own
+         * walls and clears only its lane, far enough each way to pass the next cell wall into a cell the
+         * maze still reaches (see {@link #blocks}).
+         */
+        boolean carves(int level, int x, int z) {
+            if (kind != CORRIDOR) return contains(x, z);
+            int u = u(x, z), v = v(x, z);
+            if (v < 0 || v >= width) return false;
+            return level == gap ? u >= -width - 2 && u <= 5 : u >= -width - 1 && u <= width + 6;
+        }
+
+        /**
+         * For a corridor flight: whether the block at (x, z) on a level is one the maze must route round,
+         * under the steps on the lower level (u 0 to 5) or over the hole on the upper (u 1 to 4).
+         */
+        boolean blocks(int level, int x, int z) {
+            if (kind != CORRIDOR || (level != gap && level != gap + 1)) return false;
+            int u = u(x, z), v = v(x, z);
+            return v >= 0 && v < width && (level == gap ? u >= 0 && u <= 5 : u >= 1 && u <= 4);
+        }
+
+        /** A spiral's RING place for step k (1 to 12). */
+        int place(int k) {
+            return Math.floorMod(dir + width * k, 8);
         }
     }
 
@@ -281,7 +337,10 @@ final class Layout {
             }
         }
         for (Stair s : stairs) {
-            if (s.contains(x, z)) stairBlocks(c, s, x, z);
+            if (s.contains(x, z)) {
+                if (s.kind == SPIRAL) spiralBlocks(c, s, x, z);
+                else stairBlocks(c, s, x, z);
+            }
         }
         for (Library l : libraries) {
             if (l.contains(x, z)) libraryBlocks(c, l, x, z);
@@ -367,14 +426,14 @@ final class Layout {
             if (o.spans(level) && o.contains(x, z)) return true;
         }
         for (Stair s : stairs) {
-            if ((level == s.gap || level == s.gap + 1) && s.contains(x, z)) return true;
+            if ((level == s.gap || level == s.gap + 1) && s.carves(level, x, z)) return true;
         }
         return false;
     }
 
     /**
-     * At a corner of a big opening's railing or of the ring outside it: 1 for an outer-left stair,
-     * 2 for outer-right, so only the quarter away from the hole hangs down; 0 anywhere else.
+     * At a corner of a big opening's railing or of the ring outside it: 1 for an inner-left stair,
+     * 2 for inner-right, so only the quarter towards the hole is open; 0 anywhere else.
      */
     static int openingCorner(long seed, int x, int z) {
         for (Opening o : openings(seed, Math.floorDiv(x, REGION), Math.floorDiv(z, REGION))) {
@@ -479,7 +538,7 @@ final class Layout {
     private static void stairBlocks(byte[] c, Stair s, int x, int z) {
         int u = s.u(x, z), v = s.v(x, z);
         int f = floorY(s.gap);
-        boolean run = v == 0 || v == 1;
+        boolean run = v >= 0 && v < s.width;
         // Six stairs climb the 6 blocks from one floor to the next; the last one sits in the upper floor.
         // Oak in the open, birch where the stairs pass the ceiling, and in the floor above whatever that floor is.
         boolean stone = c[f + 6] == STONE_FLOOR;
@@ -496,8 +555,34 @@ final class Layout {
         // And the floor above ends in an upside-down stair of its own material, at the tip over the climb.
         if (run && u == 1) c[f + 6] = (byte) ((stone ? STONE_BRICK_STAIR_TOP : SANDSTONE_STAIR_TOP) + (s.dir + 2) % 4);
         // A one-block bookshelf rail round the hole on the level above.
-        boolean rail = (u >= 1 && u <= 4 && (v == -1 || v == 2)) || (u == 1 && run);
+        boolean rail = (u >= 1 && u <= 4 && (v == -1 || v == s.width)) || (u == 1 && run);
         if (rail && c[f + 7] == AIR) c[f + 7] = WALL;
+    }
+
+    /**
+     * A spiral: a bookshelf pillar from the lower floor to the upper ceiling, and 12 birch slabs round it,
+     * half a block apart, so one and a half turns climb the 6 blocks (3.5 blocks of headroom under the
+     * turn above). The last two are in the upper floor; the rest of the ring is open through it, with a
+     * one-block bookshelf rail round it on the upper level, open beside the top step.
+     */
+    private static void spiralBlocks(byte[] c, Stair s, int x, int z) {
+        int dx = x - s.x0, dz = z - s.z0, f = floorY(s.gap);
+        int ring = Math.max(Math.abs(dx), Math.abs(dz));
+        if (ring == 0) {
+            for (int y = f + 1; y <= f + 10; y++) c[y] = WALL;
+        } else if (ring == 1) {
+            for (int y = f + 1; y <= f + 6; y++) c[y] = AIR;
+            for (int k = 1; k <= 12; k++) {
+                int[] at = RING[s.place(k)];
+                if (at[0] != dx || at[1] != dz) continue;
+                if (k % 2 == 1) c[f + 1 + (k - 1) / 2] = BIRCH_SLAB;
+                else c[f + k / 2] = BIRCH_SLAB_TOP;
+            }
+        } else if (ring == 2) {
+            int[] top = RING[s.place(12)];
+            boolean exit = Math.abs(dx - top[0]) <= 1 && Math.abs(dz - top[1]) <= 1;
+            if (!exit && c[f + 7] == AIR) c[f + 7] = WALL;
+        }
     }
 
     // ---- Maze walls ----
@@ -594,10 +679,31 @@ final class Layout {
         byte[][] west = new byte[n][n], north = new byte[n][n];
         boolean[][] pillarOpen = new boolean[n][n], solid = new boolean[n][n], room = new boolean[n][n];
 
+        // Cells a corridor flight fills or hangs over: solid, and the maze is built round them.
+        boolean[][] blocked = new boolean[n][n];
+        boolean anyBlocked = false;
+        for (Stair st : stairs(seed, rx, rz)) {
+            if (st.kind != CORRIDOR || (st.gap != level && st.gap + 1 != level)) continue;
+            for (int x = 0; x < n; x++) {
+                for (int z = 0; z < n; z++) {
+                    for (int i = 1; i < period && !blocked[x][z]; i++) {
+                        for (int k = 1; k < period && !blocked[x][z]; k++) {
+                            if (st.blocks(level, rx * REGION + x * period + i, rz * REGION + z * period + k)) blocked[x][z] = anyBlocked = true;
+                        }
+                    }
+                }
+            }
+        }
+
         // Depth-first spanning tree: every cell reachable.
         boolean[][] seen = new boolean[n][n];
+        for (int x = 0; x < n; x++) seen[x] = blocked[x].clone();
         ArrayDeque<int[]> stack = new ArrayDeque<>();
         int sx = r.nextInt(n), sz = r.nextInt(n);
+        while (blocked[sx][sz]) {
+            sx = r.nextInt(n);
+            sz = r.nextInt(n);
+        }
         seen[sx][sz] = true;
         stack.push(new int[] {sx, sz});
         int[][] steps = {{1, 0}, {-1, 0}, {0, 1}, {0, -1}};
@@ -661,6 +767,24 @@ final class Layout {
                     int t = Math.max(1, Math.min(w, h) / 2);
                     clear(west, north, pillarOpen, room, ox, oz, w, t, false);
                     clear(west, north, pillarOpen, room, ox, oz, t, h, false);
+                }
+            }
+        }
+
+        if (anyBlocked) {
+            // Loops and rooms may have opened walls round them: close those again.
+            for (int x = 0; x < n; x++) {
+                for (int z = 0; z < n; z++) {
+                    if (!blocked[x][z]) continue;
+                    solid[x][z] = true;
+                    room[x][z] = false;
+                    west[x][z] = north[x][z] = CLOSED;
+                    if (x + 1 < n) west[x + 1][z] = CLOSED;
+                    if (z + 1 < n) north[x][z + 1] = CLOSED;
+                    pillarOpen[x][z] = false;
+                    if (x + 1 < n) pillarOpen[x + 1][z] = false;
+                    if (z + 1 < n) pillarOpen[x][z + 1] = false;
+                    if (x + 1 < n && z + 1 < n) pillarOpen[x + 1][z + 1] = false;
                 }
             }
         }
@@ -739,6 +863,11 @@ final class Layout {
         return STAIRS.computeIfAbsent(new Key(seed, rx, rz, -1), k -> buildStairs(seed, rx, rz));
     }
 
+    /**
+     * Each gap between levels has stairs with even odds, in its own quarter of the region: a spiral 1
+     * time in 4, a corridor flight 2 in 4 where both levels have the same corridor width (so their grids
+     * line up), otherwise a stairwell.
+     */
     private static List<Stair> buildStairs(long seed, int rx, int rz) {
         SplittableRandom r = random(seed, rx, rz, 0, 6);
         int[] quarter = {0, 1, 2, 3};
@@ -750,13 +879,33 @@ final class Layout {
         List<Stair> out = new ArrayList<>();
         for (int gap = 0; gap < LEVELS - 1; gap++) {
             boolean present = r.nextBoolean();
-            int dir = r.nextInt(4);
+            int roll = r.nextInt(4), dir = r.nextInt(4);
+            int qx = rx * REGION + quarter[gap] % 2 * 30, qz = rz * REGION + quarter[gap] / 2 * 30;
+            if (!present) continue;
+            if (roll == 0) {
+                // Spiral: its 7 x 7 clearing inside the quarter.
+                out.add(new Stair(gap, qx + 4 + r.nextInt(22), qz + 4 + r.nextInt(22), r.nextInt(8), SPIRAL, r.nextBoolean() ? 1 : -1));
+                continue;
+            }
+            int p = period(seed, rx, rz, gap);
+            if (roll <= 2 && p == period(seed, rx, rz, gap + 1)) {
+                // Corridor flight: along a lane of cells (open blocks 1 to p - 1 of a cell across), its
+                // u from -2 to 7 inside the quarter.
+                boolean alongX = dir == 1 || dir == 3;
+                int across = alongX ? qz : qx, along = alongX ? qx : qz;
+                int lo = Math.floorDiv(across + 1 + p - 1, p), hi = Math.floorDiv(across + 28 - (p - 1), p);
+                int lane = lo + r.nextInt(Math.max(1, hi - lo + 1));
+                boolean up = dir == 1 || dir == 2;
+                int start = up ? along + 3 + r.nextInt(19) : along + 8 + r.nextInt(19);
+                int laneStart = lane * p + 1;
+                out.add(alongX ? new Stair(gap, start, laneStart, dir, CORRIDOR, p - 1)
+                    : new Stair(gap, laneStart, start, dir, CORRIDOR, p - 1));
+                continue;
+            }
             boolean alongX = dir == 1 || dir == 3;
             int wx = alongX ? 10 : 4, wz = alongX ? 4 : 10;
-            int qx = quarter[gap] % 2 * 30, qz = quarter[gap] / 2 * 30;
-            int bx = rx * REGION + qx + 2 + r.nextInt(30 - 4 - wx + 1);
-            int bz = rz * REGION + qz + 2 + r.nextInt(30 - 4 - wz + 1);
-            if (!present) continue;
+            int bx = qx + 2 + r.nextInt(30 - 4 - wx + 1);
+            int bz = qz + 2 + r.nextInt(30 - 4 - wz + 1);
             int x0, z0;
             switch (dir) {
                 case 1 -> { x0 = bx + 2; z0 = bz + 1; }
@@ -764,7 +913,7 @@ final class Layout {
                 case 2 -> { x0 = bx + 1; z0 = bz + 2; }
                 default -> { x0 = bx + 1; z0 = bz + 7; }
             }
-            out.add(new Stair(gap, x0, z0, dir));
+            out.add(new Stair(gap, x0, z0, dir, STAIRWELL, 2));
         }
         return out;
     }

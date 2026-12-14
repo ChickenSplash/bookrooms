@@ -7,6 +7,7 @@ import java.util.Collections;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
+import java.util.SplittableRandom;
 import java.util.concurrent.CompletableFuture;
 import java.util.function.BiConsumer;
 import net.minecraft.core.BlockPos;
@@ -44,6 +45,8 @@ import net.minecraft.world.level.block.StairBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
 import net.minecraft.world.level.block.state.properties.Half;
+import net.minecraft.world.level.block.state.properties.SlabType;
+import net.minecraft.world.level.block.SlabBlock;
 import net.minecraft.world.level.block.state.properties.StairsShape;
 import net.minecraft.world.level.chunk.ChunkAccess;
 import net.minecraft.world.level.chunk.ChunkGenerator;
@@ -85,6 +88,8 @@ public final class MazeChunkGenerator extends ChunkGenerator {
         s[Layout.CEILING] = Blocks.BIRCH_PLANKS.defaultBlockState();
         s[Layout.OAK_CEILING] = Blocks.OAK_PLANKS.defaultBlockState();
         s[Layout.ENCHANTING_TABLE] = Blocks.ENCHANTING_TABLE.defaultBlockState();
+        s[Layout.BIRCH_SLAB] = Blocks.BIRCH_SLAB.defaultBlockState();
+        s[Layout.BIRCH_SLAB_TOP] = Blocks.BIRCH_SLAB.defaultBlockState().setValue(SlabBlock.TYPE, SlabType.TOP);
         s[Layout.SANDSTONE_RAIL] = Blocks.SANDSTONE_WALL.defaultBlockState();
         s[Layout.STONE_BRICK_RAIL] = Blocks.STONE_BRICK_WALL.defaultBlockState();
         s[Layout.LANTERN] = lantern(Blocks.LANTERN);
@@ -116,6 +121,26 @@ public final class MazeChunkGenerator extends ChunkGenerator {
         return states;
     }
 
+    /** Worn stone: cobblestone, mossy cobblestone, mossy stone bricks and cracked stone bricks, as blocks, stairs and walls. */
+    private static final Block[][] WORN = {
+        {Blocks.COBBLESTONE, Blocks.COBBLESTONE_STAIRS, Blocks.COBBLESTONE_WALL},
+        {Blocks.MOSSY_COBBLESTONE, Blocks.MOSSY_COBBLESTONE_STAIRS, Blocks.MOSSY_COBBLESTONE_WALL},
+        {Blocks.MOSSY_STONE_BRICKS, Blocks.MOSSY_STONE_BRICK_STAIRS, Blocks.MOSSY_STONE_BRICK_WALL},
+        {Blocks.CRACKED_STONE_BRICKS, null, null}};
+
+    /**
+     * Stone brick blocks, stairs and walls: 2 in 10 are one of the worn kinds instead, scattered at random,
+     * keeping their shape. Cracked stone bricks come as full blocks only, so a stair or wall that rolls
+     * them stays stone brick.
+     */
+    private static BlockState worn(BlockState state, long seed, int x, int y, int z) {
+        SplittableRandom r = Layout.random(seed, x, z, y, 18);
+        if (r.nextInt(10) >= 2) return state;
+        int shape = state.is(Blocks.STONE_BRICK_STAIRS) ? 1 : state.is(Blocks.STONE_BRICK_WALL) ? 2 : 0;
+        Block to = WORN[r.nextInt(4)][shape];
+        return to == null ? state : to.withPropertiesOf(state);
+    }
+
     @Override
     protected MapCodec<? extends ChunkGenerator> codec() {
         return CODEC;
@@ -138,14 +163,15 @@ public final class MazeChunkGenerator extends ChunkGenerator {
                 for (int y = 0; y < Layout.HEIGHT; y++) {
                     if (column[y] == Layout.AIR) continue;
                     BlockState state = s[column[y]];
+                    if (Layout.isStoneBrick(column[y])) state = worn(state, seed, x, y, z);
                     if (Layout.isChiseled(column[y])) {
                         chiseled(chunk, region, seed, pos.set(x, y, z).immutable(), state);
                         state = chunk.getBlockState(pos);
                     } else {
                         chunk.setBlockState(pos.set(x, y, z), state);
                         if (corner != 0 && Layout.isTopStair(column[y])) {
-                            // The stairs under a hole's railing turn its corners with only the outside quarter hanging down.
-                            chunk.setBlockState(pos, state.setValue(StairBlock.SHAPE, corner == 1 ? StairsShape.OUTER_LEFT : StairsShape.OUTER_RIGHT));
+                            // The stairs round a hole turn its corners as inner corners: only the quarter towards the hole is open.
+                            chunk.setBlockState(pos, state.setValue(StairBlock.SHAPE, corner == 1 ? StairsShape.INNER_LEFT : StairsShape.INNER_RIGHT));
                         } else if (Layout.isRail(column[y])) {
                             // Walls join up with their neighbours once the chunk is finished, as placed ones would.
                             chunk.markPosForPostProcessing(pos.immutable());

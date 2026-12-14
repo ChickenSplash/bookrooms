@@ -82,8 +82,8 @@ def page():
     for image in project['gallery']:
         call('DELETE', f'/project/{pid}/gallery?' + urllib.parse.urlencode({'url': image['url']}))
     for i, (name, title, about) in enumerate(SHOTS):
-        query = urllib.parse.urlencode({'ext': 'jpg', 'featured': str(i == 0).lower(), 'title': title, 'description': about, 'ordering': i})
-        call('POST', f'/project/{pid}/gallery?{query}', (ROOT / f'showcase/shots/{name}.jpg').read_bytes(), 'image/jpeg')
+        query = urllib.parse.urlencode({'ext': 'webp', 'featured': str(i == 0).lower(), 'title': title, 'description': about, 'ordering': i})
+        call('POST', f'/project/{pid}/gallery?{query}', (ROOT / f'showcase/shots/{name}.webp').read_bytes(), 'image/webp')
         print(f'page: gallery {title}')
 
 

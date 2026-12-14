@@ -6,7 +6,7 @@ A mod for Minecraft 26.4, for Fabric and NeoForge, that adds the Bookrooms: an e
 
 **Vanilla plus.** Install it on the server and on every player's client. Apart from the portal block, everything is built from vanilla blocks, so a world stays vanilla if the mod is removed.
 
-![A lectern in a long corridor](showcase/shots/lectern.jpg)
+![A lectern in a long corridor](showcase/shots/lectern.webp)
 
 **[See the website and screenshots](https://minecraft-mods.chickensplash.dpdns.org/bookrooms/)**
 

@@ -25,10 +25,12 @@ LINKS = {
 }
 SHOTS = [('room', 'A lantern-lit room', 'Five levels of bookshelf corridors, lit only by the odd lantern.'),
          ('lectern', 'Lecterns', 'Lecterns hold books of nonsense.'),
+         ('books', 'Flying books', 'Jump, sprint or break a block and a flock bursts out of the shelves.'),
+         ('opening', 'Big openings', 'Openings drop through up to four floors.'),
          ('stairwell', 'Stairs', 'Stairs join the levels.'),
          ('chest', 'Chests', 'Chests with stronghold library loot.'),
          ('enchanting', 'Enchanting rooms', 'Rare rooms ringed with bookshelves.'),
-         ('stone-floor', 'Stone brick floors', 'Whole areas floored in stone bricks.'),
+         ('stone-floor', 'Stone brick districts', 'Whole areas of worn stone bricks, here with a portal home.'),
          ('enderman', 'Endermen', 'Something tall in the corridors.'),
          ('window', 'Looking through', 'Corridors open onto each other.')]
 

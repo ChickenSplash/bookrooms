@@ -241,11 +241,15 @@ final class Layout {
             return x >= x0 - 1 && x <= x0 + size && z >= z0 - 1 && z <= z0 + size && !rail(x, z) && !hole(x, z);
         }
 
-        /** Away from the hole (0 N, 1 E, 2 S, 3 W), for the railing or the ring outside it. */
+        /**
+         * Away from the hole (0 N, 1 E, 2 S, 3 W), for the railing or the ring outside it, judged against
+         * that ring's own edges (corners face west or east; openingCorner turns them).
+         */
         int out(int x, int z) {
-            if (x <= x0) return 3;
-            if (x >= x0 + size - 1) return 1;
-            return z <= z0 ? 0 : 2;
+            int ring = rail(x, z) ? 0 : 1;
+            if (x == x0 - ring) return 3;
+            if (x == x0 + size - 1 + ring) return 1;
+            return z == z0 - ring ? 0 : 2;
         }
     }
 

@@ -207,6 +207,14 @@ public class Check {
                                 } else if (o.edge(x, z)) {
                                     if (!open(level, x, z) || !Layout.isTopStair(c[f - 1])) ok = false;
                                 }
+                                // Every slant stair faces away from the hole: its own side, or west/east at a corner.
+                                if (o.rail(x, z) || o.edge(x, z)) {
+                                    int y = o.rail(x, z) ? f : f - 1, ring = o.rail(x, z) ? 0 : 1, b = c[y];
+                                    int d = b - (b >= Layout.OAK_STAIR_TOP ? Layout.OAK_STAIR_TOP : b >= Layout.STONE_BRICK_STAIR_TOP ? Layout.STONE_BRICK_STAIR_TOP
+                                        : b >= Layout.SANDSTONE_STAIR_TOP ? Layout.SANDSTONE_STAIR_TOP : Layout.BIRCH_STAIR_TOP);
+                                    int want = x == o.x0() - ring ? 3 : x == o.x0() + o.size() - 1 + ring ? 1 : z == o.z0() - ring ? 0 : 2;
+                                    if (Layout.isTopStair(c[y]) && d != want) ok = false;
+                                }
                             }
                         }
                     }

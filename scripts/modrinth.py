@@ -59,7 +59,7 @@ def multipart(parts):
 def create():
     data = {'slug': SLUG, 'title': 'Bookrooms', 'description': SUMMARY, 'body': (ROOT / 'docs/modrinth.md').read_text(),
             'project_type': 'mod', 'categories': ['worldgen', 'adventure'], 'additional_categories': [],
-            'client_side': 'unsupported', 'server_side': 'required', 'license_id': 'GPL-3.0-or-later',
+            'client_side': 'required', 'server_side': 'required', 'license_id': 'GPL-3.0-or-later',
             'initial_versions': [], 'is_draft': True, **LINKS}
     body, ctype = multipart([('data', None, 'application/json', json.dumps(data).encode()),
                              ('icon', 'icon.png', 'image/png', (ROOT / 'assets/bookrooms/icon.png').read_bytes())])
@@ -71,7 +71,7 @@ def page():
     project = call('GET', f'/project/{SLUG}')
     pid = project['id']
     call('PATCH', f'/project/{pid}', {'description': SUMMARY, 'body': (ROOT / 'docs/modrinth.md').read_text(),
-                                      'categories': ['worldgen', 'adventure'], 'client_side': 'unsupported',
+                                      'categories': ['worldgen', 'adventure'], 'client_side': 'required',
                                       'server_side': 'required', 'license_id': 'GPL-3.0-or-later', **LINKS})
     print('page: description, tags and links set')
     call('PATCH', f'/project/{pid}/icon?ext=png', (ROOT / 'assets/bookrooms/icon.png').read_bytes(), 'image/png')

@@ -73,9 +73,11 @@ for loader in fabric neoforge; do
   mkdir -p "$dir"
   cp -r "$b/out/common/." "$b/out/client/." "$b/out/$loader/." "$here/data" "$here/assets" "$here/client/bookrooms.mixins.json" "$dir/"
 done
-cp "$meta" "$b/pack/fabric/"
+# Each jar carries its loader in its version (0.13.4+fabric, 0.13.4+neoforge), as the Modrinth versions
+# do, so CurseForge's duplicate check doesn't take the NeoForge jar for a copy of the Fabric one.
+sed "s/\"version\": \"$version\"/\"version\": \"$version+fabric\"/" "$meta" > "$b/pack/fabric/fabric.mod.json"
 mkdir -p "$b/pack/neoforge/META-INF"
-sed -e "s/\${version}/$version/" -e "s/\${minecraft}/$neo_range/" -e "s|\${description}|$description|" \
+sed -e "s/\${version}/$version+neoforge/" -e "s/\${minecraft}/$neo_range/" -e "s|\${description}|$description|" \
   "$here/neoforge/neoforge.mods.toml" > "$b/pack/neoforge/META-INF/neoforge.mods.toml"
 
 for loader in fabric neoforge; do

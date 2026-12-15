@@ -1,0 +1,45 @@
+# Publishing a GitHub release puts the showcase page (showcase/) as it is at that release on
+# https://minecraft-mods.chickensplash.dpdns.org/bookrooms/.
+#
+# It runs on the homelab's own runner (~/homelab/github-runner there), which can see one folder of
+# that machine: the website's checkout of this repo, at /site. The job fast-forwards that checkout
+# to the release's tag, and the web server serves showcase/ straight from it.
+#
+# This repo is public and that runner is a machine at home, so keep these as they are:
+#   - only "release" and "workflow_dispatch" start this workflow, both of which only the owner can
+#     do. Never add pull_request, pull_request_target, push or issue triggers to a self-hosted job;
+#   - Settings → Actions → General asks for approval before any outside contributor's workflow runs;
+#   - no third-party actions here, and nothing from the event goes into a script except through env.
+name: Deploy showcase
+
+on:
+  release:
+    types: [published]
+  # By hand (Actions tab): a release tag to go to, or nothing for the tip of main.
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Release tag, e.g. v0.15.0 (empty for main)
+        required: false
+
+permissions: {}
+
+concurrency: deploy-showcase
+
+jobs:
+  deploy:
+    runs-on: [self-hosted, homelab]
+    timeout-minutes: 5
+    env:
+      TAG: ${{ github.event.release.tag_name || inputs.tag }}
+    steps:
+      - name: Fast-forward the website's checkout
+        run: |
+          cd /site
+          if [ -n "$TAG" ]; then
+            git fetch --quiet origin "refs/tags/$TAG:refs/tags/$TAG"
+            git merge --ff-only "refs/tags/$TAG"
+          else
+            git pull --ff-only --quiet origin main
+          fi
+          echo "The site is at $(git log --oneline -1)" >> "$GITHUB_STEP_SUMMARY"

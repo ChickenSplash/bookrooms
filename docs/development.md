@@ -15,7 +15,7 @@
 1. Bump `version` in `fabric/fabric.mod.json`, build, try both jars on their test servers.
 2. `gh release create v<version> build/jar/fabric/*.jar build/jar/neoforge/*.jar`.
 3. `scripts/modrinth.py version <version>`: one Modrinth version per loader (`<version>+fabric`, `<version>+neoforge`), changelog from the GitHub release. `scripts/modrinth.py page` refreshes the page from `docs/modrinth.md`. CurseForge has no API for its description: paste the same file there (Markdown mode). Its pictures load from `raw.githubusercontent.com/.../main/showcase/shots/*.webp`, so renaming or deleting a shot breaks both pages until they're updated. Needs `MODRINTH_TOKEN` in the environment or an uncommitted `.env`.
-4. The showcase (`showcase/`) is served at https://minecraft-mods.chickensplash.dpdns.org/bookrooms/ by the homelab's `minecraft-mods` container from a clone of this repo: `git pull` in `~/homelab/minecraft-mods/bookrooms` there to update it.
+4. The showcase (`showcase/`) is served at https://minecraft-mods.chickensplash.dpdns.org/bookrooms/ by the homelab's `minecraft-mods` container from a clone of this repo: publishing the GitHub release updates it by itself (`.github/workflows/deploy-showcase.yml`, run by the homelab's own runner in `~/homelab/github-runner`, fast-forwards that clone to the release's tag). To put the tip of `main` there between releases, run the workflow by hand with no tag (`gh workflow run deploy-showcase.yml`).
 
 ## Portal texture
 

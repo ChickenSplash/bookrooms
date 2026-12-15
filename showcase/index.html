@@ -89,6 +89,7 @@ nav a:hover{color:var(--ink)}
 .mob-stage canvas{display:block;width:100%;height:100%;cursor:grab;touch-action:pan-y}
 .mob-stage canvas:active{cursor:grabbing}
 .mob-stage{position:relative}
+.egg{position:absolute;right:12px;top:12px;width:48px;height:48px;image-rendering:pixelated}
 .zoom{position:absolute;right:10px;bottom:10px;display:flex;gap:6px}
 .zoom button{width:36px;height:36px;padding:0;font-family:var(--px);font-size:20px;color:var(--ink);background:rgb(12 10 7/.7);border:1px solid #4a3c2a;cursor:pointer}
 .zoom button:hover{border-color:var(--amber)}
@@ -170,7 +171,7 @@ footer{border-top:1px solid var(--edge);color:var(--dim);font-size:14px;padding-
   <div class="in">
    <div class="mobs">
     <div class="mob" data-mob="archivist">
-      <div class="mob-stage"><canvas role="img" aria-label="A 3D model of the Archivist: a tall, thin, hunched figure in a robe of written pages, with a closed leather book where its face should be"></canvas><div class="zoom"><button type="button" data-zoom="1.25" aria-label="Zoom in">+</button><button type="button" data-zoom="0.8" aria-label="Zoom out">-</button></div></div>
+      <div class="mob-stage"><canvas role="img" aria-label="A 3D model of the Archivist: a tall, thin, hunched figure in a robe of written pages, with a closed leather book where its face should be"></canvas><img class="egg" alt="Its spawn egg" title="Spawn egg"><div class="zoom"><button type="button" data-zoom="1.25" aria-label="Zoom in">+</button><button type="button" data-zoom="0.8" aria-label="Zoom out">-</button></div></div>
       <div>
         <h2>The Archivist</h2>
         <p>Break 8 bookshelves and one breaks out of the shelves to kill anything it sees.</p>
@@ -183,7 +184,7 @@ footer{border-top:1px solid var(--edge);color:var(--dim);font-size:14px;padding-
       </div>
     </div>
     <div class="mob" data-mob="book" hidden>
-      <div class="mob-stage"><canvas role="img" aria-label="A 3D model of a flying book: a small leather-bound book in the air, flapping its two halves like wings"></canvas><div class="zoom"><button type="button" data-zoom="1.25" aria-label="Zoom in">+</button><button type="button" data-zoom="0.8" aria-label="Zoom out">-</button></div></div>
+      <div class="mob-stage"><canvas role="img" aria-label="A 3D model of a flying book: a small leather-bound book in the air, flapping its two halves like wings"></canvas><img class="egg" alt="Its spawn egg" title="Spawn egg"><div class="zoom"><button type="button" data-zoom="1.25" aria-label="Zoom in">+</button><button type="button" data-zoom="0.8" aria-label="Zoom out">-</button></div></div>
       <div>
         <h2>Flying Book</h2>
         <p>Neutral, like a bee. Break a bookshelf near its nest and every book nearby comes for you.</p>

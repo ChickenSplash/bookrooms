@@ -28,6 +28,8 @@ public final class NeoForgeMod {
             event.register(Registries.ENTITY_TYPE, Bookrooms.ARCHIVIST, mod::createArchivistType);
             event.register(Registries.BLOCK, Bookrooms.NEST, mod::createNestBlock);
             event.register(Registries.ITEM, Bookrooms.NEST, mod::createNestItem);
+            event.register(Registries.ITEM, Bookrooms.BOOK_EGG, () -> mod.createSpawnEgg(Bookrooms.BOOK_EGG, Bookrooms.bookType()));
+            event.register(Registries.ITEM, Bookrooms.ARCHIVIST_EGG, () -> mod.createSpawnEgg(Bookrooms.ARCHIVIST_EGG, Bookrooms.archivistType()));
             event.register(Registries.BLOCK_ENTITY_TYPE, Bookrooms.NEST, mod::createNestType);
             event.register(Registries.DATA_COMPONENT_TYPE, Bookrooms.BOOKS, mod::createBooksComponent);
         });

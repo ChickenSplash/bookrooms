@@ -125,6 +125,14 @@ public final class Bookrooms {
     }
 
     /** The book nest: a block, its item, its block entity and the item component that carries its books (see {@link BookNestBlock}). */
+    public static final Identifier BOOK_EGG = Identifier.fromNamespaceAndPath(ID, "book_spawn_egg");
+    public static final Identifier ARCHIVIST_EGG = Identifier.fromNamespaceAndPath(ID, "archivist_spawn_egg");
+
+    /** A mob's spawn egg, made as the game makes its own. Every mob the mod adds has one (docs/development.md). */
+    public Item createSpawnEgg(Identifier id, EntityType<?> type) {
+        return new net.minecraft.world.item.SpawnEggItem(new Item.Properties().setId(ResourceKey.create(Registries.ITEM, id)).spawns(type));
+    }
+
     public static final Identifier NEST = Identifier.fromNamespaceAndPath(ID, "book_nest");
     public static final Identifier BOOKS = Identifier.fromNamespaceAndPath(ID, "books");
     public static final com.mojang.serialization.Codec<List<net.minecraft.nbt.CompoundTag>> BOOKS_CODEC = net.minecraft.nbt.CompoundTag.CODEC.listOf();

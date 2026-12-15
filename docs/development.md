@@ -26,3 +26,11 @@
 
 - The logo is original 16 × 16 pixel art in `tools/logo.mjs`: the lantern in front of a frozen frame of the portal swirl, drawn with the same maths as `tools/portal.mjs` (variant `paper rounded`). `node tools/logo.mjs preview` shows every variant at every size in `build/logo-preview/index.html`. `node tools/logo.mjs` writes `showcase/logo.svg`; the PNGs (`assets/bookrooms/icon.png` 128 px for the jar, `showcase/logo-512.png`, `showcase/favicon.png`) are that SVG scaled with nearest-neighbour: `magick -background none -density 2000 showcase/logo.svg -filter point -resize 16x16 logo16.png`, then `magick logo16.png -filter point -resize 128x128 assets/bookrooms/icon.png` (and 512, 64).
 - `design/logo-ideas.html` has the first logo ideas, before the swirl.
+
+## Adding a mob
+
+Every mob the mod adds gets, in the same change:
+
+- **A spawn egg**, `bookrooms:<mob>_spawn_egg`: an id and a `createSpawnEgg` registration in both loaders' entry points (after the entity types), `assets/bookrooms/items/` and `models/item/` JSON, a name in `lang/en_us.json`, and a 16 × 16 picture painted by `tools/eggs.py` in the manner of the game's own eggs (the game's egg outline and lighting, in the mob's colours, carrying a feature of the mob; big mobs get the larger outline with something standing clear of it, as the warden's has). The showcase page shows it in the corner of the mob's 3D view. The eggs are not in the creative inventory: `/give @s bookrooms:<mob>_spawn_egg`.
+- **A model file and texture** (`assets/bookrooms/entity_models/<mob>.json`, `textures/entity/<mob>.png`), read by `client/ModelFile`, so the showcase page can draw it too (see how-it-works, "Mob models").
+- **A slide on the showcase page** (`showcase/index.html`, with its movement in `showcase/mobs.js`).

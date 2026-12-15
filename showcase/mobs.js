@@ -142,6 +142,7 @@
   for (const box of document.querySelectorAll('[data-mob]')) {
     const name = box.dataset.mob, model = window.MODELS && window.MODELS[name], image = new Image();
     if (!model) { box.classList.add('no-gl'); continue; }
+    box.querySelector('.egg').src = model.egg;
     image.onload = () => viewer(box, mobs[name], model, image);
     image.src = model.image;
   }

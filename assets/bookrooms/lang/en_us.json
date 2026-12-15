@@ -2,5 +2,6 @@
   "block.bookrooms.portal": "Bookrooms Portal",
   "block.bookrooms.book_nest": "Book Nest",
   "item.bookrooms.book_nest.books": "Books: %s / %s",
-  "entity.bookrooms.book": "Flying Book"
+  "entity.bookrooms.book": "Flying Book",
+  "entity.bookrooms.archivist": "Archivist"
 }

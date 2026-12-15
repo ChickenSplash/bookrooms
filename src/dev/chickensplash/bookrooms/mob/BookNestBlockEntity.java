@@ -1,4 +1,6 @@
-package dev.chickensplash.bookrooms;
+package dev.chickensplash.bookrooms.mob;
+
+import dev.chickensplash.bookrooms.Bookrooms;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -30,7 +32,7 @@ import net.minecraft.world.phys.Vec3;
  * book comes out for a wander by itself, on average once every OUTING_TICKS.
  */
 public final class BookNestBlockEntity extends BlockEntity {
-    static final int MAX = 6;
+    public static final int MAX = 6;
     /** How often, on average, one book leaves for a wander: 5 minutes. */
     private static final int OUTING_TICKS = 6000;
     /** Books only come out for a wander while a player is this near the nest. */
@@ -44,12 +46,12 @@ public final class BookNestBlockEntity extends BlockEntity {
         super(Bookrooms.nestType(), pos, state);
     }
 
-    int count() {
+    public int count() {
         return books.size();
     }
 
     /** A nest made by the generator: so many books that have never been out. */
-    void fill(int count) {
+    public void fill(int count) {
         books.clear();
         for (int i = 0; i < Math.min(count, MAX); i++) books.add(new CompoundTag());
     }

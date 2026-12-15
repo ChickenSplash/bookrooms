@@ -1,7 +1,9 @@
 package dev.chickensplash.bookrooms.mixin;
 
-import dev.chickensplash.bookrooms.BookEntity;
+import dev.chickensplash.bookrooms.mob.ArchivistEntity;
+import dev.chickensplash.bookrooms.mob.BookEntity;
 import dev.chickensplash.bookrooms.Bookrooms;
+import dev.chickensplash.bookrooms.client.ArchivistRenderer;
 import dev.chickensplash.bookrooms.client.BookRenderer;
 import net.minecraft.core.Registry;
 import net.minecraft.core.WritableRegistry;
@@ -19,5 +21,7 @@ abstract class EntityRenderersMixin {
     private static void bookrooms$book(WritableRegistry<EntityRendererProvider<?>> registry, CallbackInfo ci) {
         EntityRendererProvider<BookEntity> book = BookRenderer::new;
         Registry.register(registry, Bookrooms.BOOK, book);
+        EntityRendererProvider<ArchivistEntity> archivist = ArchivistRenderer::new;
+        Registry.register(registry, Bookrooms.ARCHIVIST, archivist);
     }
 }

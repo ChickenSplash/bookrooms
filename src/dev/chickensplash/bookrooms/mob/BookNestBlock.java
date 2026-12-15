@@ -1,4 +1,6 @@
-package dev.chickensplash.bookrooms;
+package dev.chickensplash.bookrooms.mob;
+
+import dev.chickensplash.bookrooms.Bookrooms;
 
 import java.util.List;
 import net.minecraft.core.BlockPos;

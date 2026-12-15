@@ -1,6 +1,9 @@
 package dev.chickensplash.bookrooms.mixin;
 
-import dev.chickensplash.bookrooms.Nests;
+import dev.chickensplash.bookrooms.mob.Archivists;
+import dev.chickensplash.bookrooms.mob.Nests;
+import net.minecraft.core.BlockPos;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.core.Holder;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.gameevent.GameEvent;
@@ -17,5 +20,11 @@ abstract class ServerLevelMixin {
         at = @At("HEAD"))
     private void bookrooms$heard(Holder<GameEvent> event, Vec3 at, GameEvent.Context context, CallbackInfo ci) {
         Nests.heard((ServerLevel) (Object) this, event, at, context);
+    }
+
+    /** Every block change on the server, whatever made it: the Archivists count the bookshelves lost. */
+    @Inject(method = "updatePOIOnBlockStateChange", at = @At("HEAD"))
+    private void bookrooms$changed(BlockPos pos, BlockState from, BlockState to, CallbackInfo ci) {
+        Archivists.changed((ServerLevel) (Object) this, pos, from, to);
     }
 }

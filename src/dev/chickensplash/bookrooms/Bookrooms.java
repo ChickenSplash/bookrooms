@@ -1,5 +1,12 @@
 package dev.chickensplash.bookrooms;
 
+import dev.chickensplash.bookrooms.mob.ArchivistEntity;
+import dev.chickensplash.bookrooms.mob.Archivists;
+import dev.chickensplash.bookrooms.mob.BookEntity;
+import dev.chickensplash.bookrooms.mob.BookNestBlock;
+import dev.chickensplash.bookrooms.mob.BookNestBlockEntity;
+import dev.chickensplash.bookrooms.mob.BookNestItem;
+import dev.chickensplash.bookrooms.mob.Nests;
 import com.mojang.brigadier.CommandDispatcher;
 import java.util.ArrayList;
 import java.util.List;
@@ -51,7 +58,7 @@ import net.minecraft.world.phys.BlockHitResult;
  */
 public final class Bookrooms {
     public static final String ID = "bookrooms";
-    static final org.slf4j.Logger LOG = org.slf4j.LoggerFactory.getLogger(ID);
+    public static final org.slf4j.Logger LOG = org.slf4j.LoggerFactory.getLogger(ID);
     public static final ResourceKey<Level> DIMENSION =
         ResourceKey.create(Registries.DIMENSION, Identifier.fromNamespaceAndPath(ID, "bookrooms"));
 
@@ -87,6 +94,23 @@ public final class Bookrooms {
             .build(ResourceKey.create(Registries.ENTITY_TYPE, BOOK));
     }
 
+    /** The Archivist's id (see {@link ArchivistEntity}). */
+    public static final Identifier ARCHIVIST = Identifier.fromNamespaceAndPath(ID, "archivist");
+    private static EntityType<ArchivistEntity> archivistType;
+
+    /** Each loader calls this once, while entity types are being registered. */
+    public EntityType<ArchivistEntity> createArchivistType() {
+        return archivistType = EntityType.Builder.of(ArchivistEntity::new, MobCategory.MONSTER)
+            .sized(ArchivistEntity.WIDTH, ArchivistEntity.HEIGHT)
+            .eyeHeight(2.55f)
+            .clientTrackingRange(10)
+            .build(ResourceKey.create(Registries.ENTITY_TYPE, ARCHIVIST));
+    }
+
+    public static EntityType<ArchivistEntity> archivistType() {
+        return archivistType;
+    }
+
     public static EntityType<BookEntity> bookType() {
         return bookType;
     }
@@ -103,7 +127,7 @@ public final class Bookrooms {
     /** The book nest: a block, its item, its block entity and the item component that carries its books (see {@link BookNestBlock}). */
     public static final Identifier NEST = Identifier.fromNamespaceAndPath(ID, "book_nest");
     public static final Identifier BOOKS = Identifier.fromNamespaceAndPath(ID, "books");
-    static final com.mojang.serialization.Codec<List<net.minecraft.nbt.CompoundTag>> BOOKS_CODEC = net.minecraft.nbt.CompoundTag.CODEC.listOf();
+    public static final com.mojang.serialization.Codec<List<net.minecraft.nbt.CompoundTag>> BOOKS_CODEC = net.minecraft.nbt.CompoundTag.CODEC.listOf();
     private static BookNestBlock nestBlock;
     private static BlockEntityType<BookNestBlockEntity> nestType;
     private static DataComponentType<List<net.minecraft.nbt.CompoundTag>> booksComponent;
@@ -144,6 +168,17 @@ public final class Bookrooms {
     /** A bookshelf as far as portals, books and the alarm go: a plain one or a nest. */
     public static boolean isShelf(BlockState state) {
         return state.is(Blocks.BOOKSHELF) || state.is(nestBlock);
+    }
+
+    /** Whether the generator put a bookshelf at this position in the Bookrooms. */
+    public static boolean generatedShelf(BlockPos pos) {
+        int y = pos.getY();
+        return y >= 0 && y < Layout.HEIGHT && Layout.column(seed, pos.getX(), pos.getZ())[y] == Layout.WALL;
+    }
+
+    /** Which of the Bookrooms' levels a height is on. */
+    public static int levelOf(int y) {
+        return Layout.levelOf(y);
     }
 
     static long seed() {
@@ -338,6 +373,7 @@ public final class Bookrooms {
     /** The end of every server tick. */
     public void tick(MinecraftServer server) {
         portals.tick(server);
+        Archivists.tick(server);
         if (server.getTickCount() % ENDERMAN_EVERY != 0) return;
         for (ServerPlayer player : List.copyOf(server.getPlayerList().getPlayers())) {
             if (player.isSpectator() || player.isRemoved()) continue;

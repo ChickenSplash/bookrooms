@@ -1,4 +1,6 @@
-package dev.chickensplash.bookrooms;
+package dev.chickensplash.bookrooms.mob;
+
+import dev.chickensplash.bookrooms.Bookrooms;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -117,7 +119,7 @@ public final class Nests {
     }
 
     /** The nests within a distance of a point, found from the loaded chunks' block entities (no block scanning). */
-    static java.util.List<BookNestBlockEntity> nests(ServerLevel level, Vec3 at, double range) {
+    public static java.util.List<BookNestBlockEntity> nests(ServerLevel level, Vec3 at, double range) {
         java.util.List<BookNestBlockEntity> found = new java.util.ArrayList<>();
         int x0 = (int) Math.floor(at.x - range) >> 4, x1 = (int) Math.floor(at.x + range) >> 4;
         int z0 = (int) Math.floor(at.z - range) >> 4, z1 = (int) Math.floor(at.z + range) >> 4;

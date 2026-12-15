@@ -16,6 +16,7 @@
 - **Loot to find**: chests, lecterns full of nonsense books, chiseled bookshelves, and rare enchanting rooms
 - **Darkness**: the only light is the odd hanging lantern, so bring torches
 - **Flying books** live in book nests, bookshelves that look like any other. They wander out and back like bees and leave you alone, until you break a bookshelf near them or hit one. Take a nest home with Silk Touch
+- **The Archivist** comes out of the shelves when too many of them are broken, and crawls after you through gaps you thought were safe
 - **Endermen** turn up now and then
 - **`/bookrooms`** tells you which level and zone you're in
 

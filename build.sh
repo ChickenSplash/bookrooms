@@ -86,3 +86,6 @@ for loader in fabric neoforge; do
   echo "Built $out"
 done
 rm -rf "$b/api" "$b/lib" "$b/out" "$b/pack"
+
+# The showcase page draws the mobs from the same model files as the jar.
+python3 "$here/tools/models.py"

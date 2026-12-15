@@ -1,5 +1,6 @@
 package dev.chickensplash.bookrooms;
 
+import dev.chickensplash.bookrooms.mob.BookNestBlockEntity;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import java.util.ArrayList;

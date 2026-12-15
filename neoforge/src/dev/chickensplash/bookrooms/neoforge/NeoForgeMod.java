@@ -25,6 +25,7 @@ public final class NeoForgeMod {
             event.register(Registries.BIOME_SOURCE, Bookrooms.BIOMES, () -> ZoneBiomeSource.CODEC);
             event.register(Registries.BLOCK, Bookrooms.PORTAL, mod::createPortalBlock);
             event.register(Registries.ENTITY_TYPE, Bookrooms.BOOK, mod::createBookType);
+            event.register(Registries.ENTITY_TYPE, Bookrooms.ARCHIVIST, mod::createArchivistType);
             event.register(Registries.BLOCK, Bookrooms.NEST, mod::createNestBlock);
             event.register(Registries.ITEM, Bookrooms.NEST, mod::createNestItem);
             event.register(Registries.BLOCK_ENTITY_TYPE, Bookrooms.NEST, mod::createNestType);

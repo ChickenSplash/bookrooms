@@ -22,6 +22,7 @@ public final class FabricMod implements ModInitializer {
         Registry.register(BuiltInRegistries.BIOME_SOURCE, Bookrooms.BIOMES, ZoneBiomeSource.CODEC);
         Registry.register(BuiltInRegistries.BLOCK, Bookrooms.PORTAL, mod.createPortalBlock());
         Registry.register(BuiltInRegistries.ENTITY_TYPE, Bookrooms.BOOK, mod.createBookType());
+        Registry.register(BuiltInRegistries.ENTITY_TYPE, Bookrooms.ARCHIVIST, mod.createArchivistType());
         Registry.register(BuiltInRegistries.BLOCK, Bookrooms.NEST, mod.createNestBlock());
         Registry.register(BuiltInRegistries.ITEM, Bookrooms.NEST, mod.createNestItem());
         Registry.register(BuiltInRegistries.BLOCK_ENTITY_TYPE, Bookrooms.NEST, mod.createNestType());

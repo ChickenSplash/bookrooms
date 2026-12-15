@@ -29,6 +29,7 @@ p{margin:0 0 12px;max-width:62ch}
 img{display:block;max-width:100%}
 .in{max-width:1240px;margin:0 auto;padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
 .band{padding-block:clamp(48px,7vw,100px)}
+.band.alt{background:#0f0c08}
 header{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:rgb(12 10 7/.86);backdrop-filter:blur(8px);border-bottom:1px solid var(--edge)}
 body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);background:var(--bg);z-index:6}
 header .in{display:flex;align-items:center;gap:20px;height:60px}
@@ -80,6 +81,24 @@ nav a:hover{color:var(--ink)}
 .portal h2{font-size:clamp(36px,5vw,64px)}
 @media(prefers-reduced-motion:reduce){.lit .dust,.o::before{animation:none}.lantern{display:none}}
 
+/* Mobs: a model each to turn round by dragging, with pose buttons */
+.mobs{position:relative}
+.mob[hidden]{display:none}
+.mob{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:clamp(24px,5vw,64px);align-items:center}
+.mob-stage{background:radial-gradient(circle at 50% 60%,#3a2a17,#0d0a07 72%);border:1px solid var(--edge);aspect-ratio:1}
+.mob-stage canvas{display:block;width:100%;height:100%;cursor:grab;touch-action:pan-y}
+.mob-stage canvas:active{cursor:grabbing}
+.mob-stage{position:relative}
+.zoom{position:absolute;right:10px;bottom:10px;display:flex;gap:6px}
+.zoom button{width:36px;height:36px;padding:0;font-family:var(--px);font-size:20px;color:var(--ink);background:rgb(12 10 7/.7);border:1px solid #4a3c2a;cursor:pointer}
+.zoom button:hover{border-color:var(--amber)}
+.mob h2{margin-bottom:14px}
+.mob p{color:var(--dim)}
+.poses{display:flex;flex-wrap:wrap;gap:10px;margin-top:18px}
+.poses button{font-family:var(--px);font-size:17px;color:var(--ink);background:#241d14;border:2px solid #4a3c2a;padding:8px 16px;cursor:pointer}
+.poses button[aria-pressed=true]{background:var(--amber);border-color:var(--amber);color:#1a120a}
+.mob.no-gl .mob-stage,.mob.no-gl .poses{display:none}
+
 /* Carousel */
 .car{position:relative}
 .track{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none}
@@ -89,7 +108,10 @@ nav a:hover{color:var(--ink)}
 .slide figcaption{position:absolute;left:0;right:0;bottom:0;padding:40px clamp(16px,3vw,32px) clamp(14px,2.4vw,26px);background:linear-gradient(transparent,rgb(12 10 7/.85));font-family:var(--px);font-size:clamp(17px,2.2vw,26px)}
 .nav{position:absolute;top:50%;transform:translateY(-50%);width:52px;height:52px;font-family:var(--px);font-size:26px;color:var(--ink);background:rgb(12 10 7/.7);border:1px solid #4a3c2a;cursor:pointer}
 .nav:hover{border-color:var(--amber)}
-.prev{left:12px}.next{right:12px}
+/* The arrows sit in the page's side margins, outside the content; where the margins are too thin for that, over its edges. */
+.prev{left:-64px}.next{right:-64px}
+@media(max-width:1300px){.nav{width:40px;height:40px;font-size:22px}.prev{left:-46px}.next{right:-46px}}
+@media(max-width:1000px){.prev{left:12px}.next{right:12px}.mob>div:last-child{padding-right:64px}}
 .dots{display:flex;justify-content:center;gap:10px;margin-top:16px}
 .dots button{width:14px;height:14px;padding:0;border:2px solid #4a3c2a;background:transparent;cursor:pointer}
 .dots button[aria-current=true]{background:var(--amber);border-color:var(--amber)}
@@ -103,7 +125,7 @@ nav a:hover{color:var(--ink)}
 .step p{color:var(--dim);margin:0}
 .note{color:var(--dim)}
 footer{border-top:1px solid var(--edge);color:var(--dim);font-size:14px;padding-block:28px}
-@media(max-width:860px){.portal{grid-template-columns:minmax(0,1fr)}.portal h2{order:-1}.steps{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:860px){.mob{grid-template-columns:minmax(0,1fr)}.mob>div:last-child{padding-right:0}.mobs .nav{top:calc(50vw - max(5vw,16px))}.portal{grid-template-columns:minmax(0,1fr)}.portal h2{order:-1}.steps{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:560px){nav a:not(.keep){display:none}.stage{min-height:340px}.nav{width:42px;height:42px;font-size:22px}}
 </style>
 </head>
@@ -114,6 +136,7 @@ footer{border-top:1px solid var(--edge);color:var(--dim);font-size:14px;padding-
     <a class="brand" href="#top"><img src="logo.svg" alt="">Bookrooms</a>
     <nav>
       <a href="#portal">Portal</a>
+      <a href="#mobs">Mobs</a>
       <a href="#screenshots">Screenshots</a>
       <a class="keep" href="#install">Install</a>
       <a class="keep" href="https://github.com/ChickenSplash/bookrooms">GitHub</a>
@@ -143,7 +166,41 @@ footer{border-top:1px solid var(--edge);color:var(--dim);font-size:14px;padding-
   </div>
 </section>
 
-<section class="band" id="screenshots" style="background:#0f0c08">
+<section class="band alt" id="mobs">
+  <div class="in">
+   <div class="mobs">
+    <div class="mob" data-mob="archivist">
+      <div class="mob-stage"><canvas role="img" aria-label="A 3D model of the Archivist: a tall, thin, hunched figure in a robe of written pages, with a closed leather book where its face should be"></canvas><div class="zoom"><button type="button" data-zoom="1.25" aria-label="Zoom in">+</button><button type="button" data-zoom="0.8" aria-label="Zoom out">-</button></div></div>
+      <div>
+        <h2>The Archivist</h2>
+        <p>Break 8 bookshelves and one breaks out of the shelves to kill anything it sees.</p>
+        <div class="poses" role="group" aria-label="Pose">
+          <button type="button" data-pose="Idle" aria-pressed="true">Idle</button>
+          <button type="button" data-pose="Walk" aria-pressed="false">Walk</button>
+          <button type="button" data-pose="Crawl" aria-pressed="false">Crawl</button>
+          <button type="button" data-pose="Attack" aria-pressed="false">Attack</button>
+        </div>
+      </div>
+    </div>
+    <div class="mob" data-mob="book" hidden>
+      <div class="mob-stage"><canvas role="img" aria-label="A 3D model of a flying book: a small leather-bound book in the air, flapping its two halves like wings"></canvas><div class="zoom"><button type="button" data-zoom="1.25" aria-label="Zoom in">+</button><button type="button" data-zoom="0.8" aria-label="Zoom out">-</button></div></div>
+      <div>
+        <h2>Flying Book</h2>
+        <p>Neutral, like a bee. Break a bookshelf near its nest and every book nearby comes for you.</p>
+        <div class="poses" role="group" aria-label="Pose">
+          <button type="button" data-pose="Fly" aria-pressed="true">Fly</button>
+          <button type="button" data-pose="Angry" aria-pressed="false">Angry</button>
+        </div>
+      </div>
+    </div>
+    <button class="nav prev" type="button" aria-label="Previous mob">‹</button>
+    <button class="nav next" type="button" aria-label="Next mob">›</button>
+   </div>
+   <div class="dots" id="mob-dots"></div>
+  </div>
+</section>
+
+<section class="band" id="screenshots">
   <div class="in">
     <div class="car-head"><h2>From inside</h2></div>
     <div class="car">
@@ -155,7 +212,7 @@ footer{border-top:1px solid var(--edge);color:var(--dim);font-size:14px;padding-
   </div>
 </section>
 
-<section class="band" id="install">
+<section class="band alt" id="install">
   <div class="in">
     <h2>Add it to your game</h2>
     <div class="steps">
@@ -257,5 +314,7 @@ footer{border-top:1px solid var(--edge);color:var(--dim);font-size:14px;padding-
   mark();
 }
 </script>
+<script src="models.js"></script>
+<script src="mobs.js"></script>
 </body>
 </html>

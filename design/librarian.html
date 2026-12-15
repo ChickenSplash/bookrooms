@@ -1,0 +1,223 @@
+<!doctype html>
+<html lang="en-GB">
+<meta charset="utf-8">
+<title>Bookrooms · The Librarian (concept)</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #14110d; color: #e8dcc2; font: 15px/1.4 system-ui, sans-serif; overflow: hidden; }
+  canvas { display: block; width: 100vw; height: 100vh; cursor: grab; }
+  #ui { position: fixed; left: 16px; top: 14px; max-width: 330px; }
+  h1 { font-size: 18px; margin: 0 0 6px; }
+  p { margin: 0 0 10px; color: #b9ab8c; }
+  button { font: inherit; color: inherit; background: #2a231a; border: 1px solid #5a4a33; border-radius: 6px; padding: 6px 12px; margin: 0 6px 6px 0; cursor: pointer; }
+  button.on { background: #7a5a2c; border-color: #c79a4d; }
+</style>
+<canvas id="c"></canvas>
+<div id="ui">
+  <h1>The Librarian · concept</h1>
+  <p>Enderman build (about 3 blocks tall), hunched, in a robe of overlapping pages with a closed book for a face that opens when it attacks. The grey figure is a player, for scale. Drag to turn, scroll to zoom.</p>
+  <div id="buttons"></div>
+  <p id="note"></p>
+</div>
+<script>
+'use strict';
+// ---------- tiny matrix helpers (column-major 4x4) ----------
+const M = {
+  id: () => [1,0,0,0, 0,1,0,0, 0,0,1,0, 0,0,0,1],
+  mul(a, b) { const o = new Array(16); for (let c = 0; c < 4; c++) for (let r = 0; r < 4; r++) { let s = 0; for (let k = 0; k < 4; k++) s += a[k*4+r] * b[c*4+k]; o[c*4+r] = s; } return o; },
+  tr: (x, y, z) => [1,0,0,0, 0,1,0,0, 0,0,1,0, x,y,z,1],
+  rx(a) { const c = Math.cos(a), s = Math.sin(a); return [1,0,0,0, 0,c,s,0, 0,-s,c,0, 0,0,0,1]; },
+  ry(a) { const c = Math.cos(a), s = Math.sin(a); return [c,0,-s,0, 0,1,0,0, s,0,c,0, 0,0,0,1]; },
+  rz(a) { const c = Math.cos(a), s = Math.sin(a); return [c,s,0,0, -s,c,0,0, 0,0,1,0, 0,0,0,1]; },
+  persp(f, asp, n, fa) { const t = 1 / Math.tan(f / 2); return [t/asp,0,0,0, 0,t,0,0, 0,0,(fa+n)/(n-fa),-1, 0,0,2*fa*n/(n-fa),0]; },
+};
+const rad = d => d * Math.PI / 180;
+
+// ---------- pixel textures, painted per face ----------
+let seed = 7;
+const rnd = () => (seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296;
+const shade = (hex, k) => { const n = parseInt(hex.slice(1), 16); const f = v => Math.max(0, Math.min(255, Math.round(v * k))); return `rgb(${f(n >> 16)},${f(n >> 8 & 255)},${f(n & 255)})`; };
+function paint(w, h, fn) {
+  const c = document.createElement('canvas'); c.width = Math.max(1, Math.round(w)); c.height = Math.max(1, Math.round(h));
+  const g = c.getContext('2d'); fn(g, c.width, c.height); return c;
+}
+const fill = (g, w, h, base, noise = 0.08) => { for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { g.fillStyle = shade(base, 1 - noise + rnd() * noise * 2); g.fillRect(x, y, 1, 1); } };
+// Lines of pixel writing: words of 1 to 4 pixels with gaps between, every other row.
+function writing(g, w, h, from, to, alpha) {
+  g.fillStyle = `rgba(70,52,30,${alpha})`;
+  for (let y = from; y < to; y += 2) { let x = 1; while (x < w - 1) { const word = 1 + Math.floor(rnd() * 4); g.fillRect(x, y, Math.min(word, w - 1 - x), 1); x += word + 1; } }
+}
+const T = {
+  // A sheet of paper with lines of writing; a darker, ragged bottom edge so the tiers read as overlapping pages.
+  page(g, w, h) { fill(g, w, h, '#e6d9b8', 0.05); writing(g, w, h, 2, h - 2, 0.2);
+    g.fillStyle = '#b9a67c'; for (let x = 0; x < w; x++) g.fillRect(x, h - 1 - (rnd() < 0.35 ? 1 : 0), 1, 2); g.fillStyle = 'rgba(0,0,0,.18)'; g.fillRect(0, 0, w, 1); },
+  paper(g, w, h) { fill(g, w, h, '#dccfae', 0.05); writing(g, w, h, 1, h, 0.14); },
+  ink(g, w, h) { fill(g, w, h, '#231c17', 0.15); },
+  // The inside of the cover: leather round the edge, so nothing pale shows past the pages, with a pasted-down sheet in the middle.
+  lining(g, w, h) { fill(g, w, h, '#5b3320', 0.1); for (let y = 1; y < h - 1; y++) for (let x = 1; x < w - 1; x++) { g.fillStyle = shade('#dccfae', 0.95 + rnd() * 0.1); g.fillRect(x, y, 1, 1); } },
+  leather(g, w, h) { fill(g, w, h, '#5b3320', 0.1); g.fillStyle = shade('#5b3320', 0.7); g.fillRect(0, 0, w, 1); g.fillRect(0, h - 1, w, 1); },
+  // The face: a leather cover with gilt corners and a clasp-like emblem.
+  cover(g, w, h) { fill(g, w, h, '#5b3320', 0.1); g.fillStyle = '#c79a4d'; for (const [x, y] of [[0,0],[1,0],[0,1],[w-1,0],[w-2,0],[w-1,1],[0,h-1],[1,h-1],[0,h-2],[w-1,h-1],[w-2,h-1],[w-1,h-2]]) g.fillRect(x, y, 1, 1);
+    g.fillRect(3, 3, 2, 1); g.fillRect(2, 4, 4, 2); g.fillRect(3, 6, 2, 1); g.fillStyle = '#3a1f12'; g.fillRect(3, 4, 2, 2); },
+  // What is under the cover: a page with two ink-blot eyes.
+  // A page of faint writing with two ink-blot eyes and nothing else.
+  inner(g, w, h) { fill(g, w, h, '#efe4c6', 0.04); writing(g, w, h, 1, h - 1, 0.22);
+    g.fillStyle = '#efe4c6'; g.fillRect(0, 2, w, 4);
+    g.fillStyle = '#120c0a'; g.fillRect(1, 3, 2, 2); g.fillRect(4, 3, 2, 2); g.fillStyle = '#b4321f'; g.fillRect(2, 4, 1, 1); g.fillRect(4, 4, 1, 1); },
+  // The edges of a closed book's pages: fine lines running the way the pages lie (across for the top and bottom, down for the fore-edge).
+  edgeDown(g, w, h) { for (let x = 0; x < w; x++) { g.fillStyle = shade('#e6d9b8', x % 2 ? 0.9 : 1); g.fillRect(x, 0, 1, h); } },
+  edgeAcross(g, w, h) { for (let y = 0; y < h; y++) { g.fillStyle = shade('#e6d9b8', y % 2 ? 0.9 : 1); g.fillRect(0, y, w, 1); } },
+  grey(g, w, h) { fill(g, w, h, '#6d6a66', 0.04); },
+  floor(g, w, h) { fill(g, w, h, '#b9a878', 0.06); g.fillStyle = 'rgba(0,0,0,.2)'; for (let i = 0; i < w; i += 16) { g.fillRect(i, 0, 1, h); g.fillRect(0, i, w, 1); } },
+  plank(g, w, h) { fill(g, w, h, '#9c7b4a', 0.07); g.fillStyle = 'rgba(0,0,0,.25)'; for (let y = 3; y < h; y += 4) g.fillRect(0, y, w, 1); },
+  shelf(g, w, h) { fill(g, w, h, '#9c7b4a', 0.07); const cols = ['#7a2b22', '#2f5d3a', '#2d4a78', '#8a6a25', '#5b3320', '#6b2f6a'];
+    for (const y0 of [1, 9]) { g.fillStyle = '#3a2a18'; g.fillRect(1, y0, w - 2, 6); let x = 1; while (x < w - 1) { const bw = rnd() < 0.3 ? 2 : 1, bh = 4 + Math.floor(rnd() * 3); g.fillStyle = cols[Math.floor(rnd() * cols.length)]; g.fillRect(x, y0 + 6 - bh, Math.min(bw, w - 1 - x), bh); x += bw + (rnd() < 0.15 ? 1 : 0); } } },
+};
+
+// ---------- the model: a tree of pivots, each with boxes [x, y, z, w, h, d, textures] (y up, z towards the viewer, pixels) ----------
+// textures: one name, or {f, b, l, r, t, u} per face (front, back, left, right, top, under).
+const node = (name, pivot, boxes = [], kids = []) => ({ name, pivot, rot: [0, 0, 0], boxes, kids });
+const librarian = node('root', [0, 0, 0], [], [
+  node('legL', [-2, 30, 0], [[-1, -30, -1, 2, 30, 2, 'ink']]),
+  node('legR', [2, 30, 0], [[-1, -30, -1, 2, 30, 2, 'ink']]),
+  // The robe hangs straight down whatever the body does: three tiers of pages, each wider than the one above and overlapping it.
+  // One robe, bell-shaped: three tiers of pages, each wider and deeper than the one above, roomy enough for the legs to stride inside it.
+  node('robe', [0, 30, 0], [
+    [-4.5, -9, -3, 9, 10, 6, 'page'],
+    [-5, -16, -4.5, 10, 9, 9, 'page'],
+    [-5.5, -23, -6, 11, 9, 12, 'page'],
+  ]),
+  node('torso', [0, 30, 0], [[-4, 0, -2, 8, 12, 4, 'paper'], [-4.5, 9.5, -2.5, 9, 3, 5, 'page']], [
+    // A whole book: the block of pages sits inside a back cover and a spine, a little smaller than them, and the front cover is hinged on the spine.
+    node('head', [0, 12.5, 0], [
+      [-3.5, 0.5, -1.5, 7, 9, 2.5, { f: 'inner', b: 'leather', l: 'edgeDown', r: 'leather', t: 'edgeAcross', u: 'edgeAcross' }],
+      [-4, 0, -2.1, 8, 10, 0.6, 'leather'],
+      [3.5, 0, -1.5, 0.5, 10, 2.5, 'leather'],
+    ], [
+      node('cover', [4, 0, 1], [[-8, 0, 0, 8, 10, 0.6, { f: 'cover', b: 'lining', l: 'leather', r: 'leather', t: 'leather', u: 'leather' }]]),
+    ]),
+    node('armL', [-5, 11, 0], [[-1, -30, -1, 2, 30, 2, 'ink'], [-1.5, -14, -1.5, 3, 15, 3, 'page']]),
+    node('armR', [5, 11, 0], [[-1, -30, -1, 2, 30, 2, 'ink'], [-1.5, -14, -1.5, 3, 15, 3, 'page']]),
+  ]),
+]);
+const player = node('player', [34, 0, 6], [[-4, 0, -2, 4, 12, 4, 'grey'], [0, 0, -2, 4, 12, 4, 'grey'], [-4, 12, -2, 8, 12, 4, 'grey'], [-8, 12, -2, 4, 12, 4, 'grey'], [4, 12, -2, 4, 12, 4, 'grey'], [-4, 24, -4, 8, 8, 8, 'grey']]);
+const scenery = node('scenery', [0, 0, 0], [[-64, -1, -40, 128, 1, 104, 'floor']]);
+for (let x = -3; x < 3; x++) for (let y = 0; y < 4; y++) scenery.boxes.push([x * 16, y * 16, -40, 16, 16, 16, { f: 'shelf', b: 'shelf', l: 'shelf', r: 'shelf', t: 'plank', u: 'plank' }]);
+const ceiling = node('ceiling', [0, 0, 0], []);
+for (let x = -1; x < 1; x++) for (let z = -3; z < 2; z++) ceiling.boxes.push([x * 16, 32, z * 16, 16, 16, 16, { f: 'shelf', b: 'shelf', l: 'shelf', r: 'shelf', t: 'plank', u: 'plank' }]);
+const parts = {}; (function index(n) { parts[n.name] = n; n.kids.forEach(index); })(librarian);
+
+// ---------- WebGL ----------
+const canvas = document.getElementById('c'), gl = canvas.getContext('webgl', { antialias: true });
+const sh = (type, src) => { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); return s; };
+const prog = gl.createProgram();
+gl.attachShader(prog, sh(gl.VERTEX_SHADER, 'attribute vec3 p; attribute vec2 uv; uniform mat4 m; varying vec2 v; void main(){ v = uv; gl_Position = m * vec4(p, 1.0); }'));
+gl.attachShader(prog, sh(gl.FRAGMENT_SHADER, 'precision mediump float; varying vec2 v; uniform sampler2D t; uniform float l; void main(){ vec4 c = texture2D(t, v); gl_FragColor = vec4(c.rgb * l, 1.0); }'));
+gl.linkProgram(prog); gl.useProgram(prog);
+const loc = { p: gl.getAttribLocation(prog, 'p'), uv: gl.getAttribLocation(prog, 'uv'), m: gl.getUniformLocation(prog, 'm'), l: gl.getUniformLocation(prog, 'l') };
+gl.enable(gl.DEPTH_TEST);
+const texture = c => { const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, c);
+  for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.NEAREST], [gl.TEXTURE_MAG_FILTER, gl.NEAREST], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v); return t; };
+// Each box becomes six faces: its corners, its own painted texture and how brightly it is lit.
+function build(n) {
+  n.faces = [];
+  for (const [x, y, z, w, h, d, tex] of n.boxes) {
+    const X = x + w, Y = y + h, Z = z + d, name = k => typeof tex === 'string' ? tex : tex[k];
+    const defs = [
+      ['f', [x,y,Z, X,y,Z, X,Y,Z, x,Y,Z], w, h, 1.0], ['b', [X,y,z, x,y,z, x,Y,z, X,Y,z], w, h, 0.62],
+      ['l', [x,y,z, x,y,Z, x,Y,Z, x,Y,z], d, h, 0.78], ['r', [X,y,Z, X,y,z, X,Y,z, X,Y,Z], d, h, 0.78],
+      ['t', [x,Y,Z, X,Y,Z, X,Y,z, x,Y,z], w, d, 0.92], ['u', [x,y,z, X,y,z, X,y,Z, x,y,Z], w, d, 0.5],
+    ];
+    for (const [k, q, tw, th, light] of defs) {
+      const buf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+      const uv = [[0,1],[1,1],[1,0],[0,0]], v = []; for (const i of [0,1,2, 0,2,3]) v.push(q[i*3], q[i*3+1], q[i*3+2], uv[i][0], uv[i][1]);
+      gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(v), gl.STATIC_DRAW);
+      n.faces.push({ buf, tex: texture(paint(tw, th, T[name(k)])), light });
+    }
+  }
+  n.kids.forEach(build);
+}
+[librarian, player, scenery, ceiling].forEach(build);
+function draw(n, parent) {
+  let m = M.mul(parent, M.tr(...n.pivot));
+  m = M.mul(M.mul(M.mul(m, M.rz(n.rot[2])), M.ry(n.rot[1])), M.rx(n.rot[0]));
+  gl.uniformMatrix4fv(loc.m, false, new Float32Array(m));
+  for (const f of n.faces) {
+    gl.bindBuffer(gl.ARRAY_BUFFER, f.buf); gl.enableVertexAttribArray(loc.p); gl.enableVertexAttribArray(loc.uv);
+    gl.vertexAttribPointer(loc.p, 3, gl.FLOAT, false, 20, 0); gl.vertexAttribPointer(loc.uv, 2, gl.FLOAT, false, 20, 12);
+    gl.bindTexture(gl.TEXTURE_2D, f.tex); gl.uniform1f(loc.l, f.light); gl.drawArrays(gl.TRIANGLES, 0, 6);
+  }
+  n.kids.forEach(k => draw(k, m));
+}
+
+const floorOnly = node('floor', [0, 0, 0], [[-64, -1, -40, 128, 1, 104, 'floor']]); build(floorOnly);
+const drawFloor = view => draw(floorOnly, view);
+// ---------- poses: each sets the pivots' rotations (degrees) and the root's position from a time in seconds ----------
+const ease = t => t < 0 ? 0 : t > 1 ? 1 : t * t * (3 - 2 * t);
+const set = (name, x = 0, y = 0, z = 0) => { parts[name].rot = [rad(x), rad(y), rad(z)]; };
+function rest(t, hunch = 14) {
+  const b = Math.sin(t * 1.6);
+  librarian.pivot = [0, 0, 0];
+  set('torso', hunch + b * 1.2); set('head', -hunch * 0.6 + b * 1.5, Math.sin(t * 0.5) * 6); set('cover');
+  set('armL', -hunch + 3 + b, 0, -3); set('armR', -hunch + 3 - b, 0, 3); set('legL'); set('legR'); set('robe');
+}
+const poses = {
+  Idle: { note: 'Waiting: hunched, breathing slowly, the head turning as if listening.', fn: rest },
+  Walk: { note: 'The enderman\'s long stride, slowed down, with the robe swaying and the arms hanging forward.', fn(t) {
+    rest(t, 20); const s = Math.sin(t * 5);
+    set('legL', s * 14); set('legR', -s * 14); set('armL', -17 - s * 16, 0, -3); set('armR', -17 + s * 16, 0, 3);
+    librarian.pivot = [0, Math.abs(Math.cos(t * 5)) * 0.8, 0];
+  } },
+  Attack: { note: 'The cover swings open on the ink-blot eyes, the arms come up and it lunges. This is the only time the face shows.', fn(t) {
+    const p = t % 2.4, open = ease(p / 0.35) * (1 - ease((p - 1.6) / 0.5)), hit = ease((p - 0.6) / 0.18) * (1 - ease((p - 0.85) / 0.5));
+    rest(t, 14 + open * 6 + hit * 12);
+    set('cover', 0, open * 115); set('head', -8 - hit * 8);
+    set('armL', -20 - open * 95 - hit * 30, 0, -3 - open * 8); set('armR', -20 - open * 95 - hit * 30, 0, 3 + open * 8);
+    librarian.pivot = [0, 0, hit * 7];
+  } },
+  Crawl: { note: 'Under a 2-block ceiling it drops onto all fours: body level, legs trailing, arms reaching ahead in turn, the book held up to face you.', fn(t) {
+    rest(t, 0); const s = Math.sin(t * 4), back = 54;
+    set('torso', 84 + s * 2, 0, s * 3); set('head', -76, s * 5); set('robe', back);
+    // Diagonal pairs: one arm and the opposite leg swing forward together, lifted clear of the floor, while the other two stay planted.
+    const liftA = Math.max(0, Math.cos(t * 4)), liftB = Math.max(0, -Math.cos(t * 4));
+    set('legL', back + s * 13 + liftB * 7); set('legR', back - s * 13 + liftA * 7);
+    set('armL', -84 - 52 - s * 16 - liftA * 9, 0, -4); set('armR', -84 - 52 + s * 16 - liftB * 9, 0, 4);
+    librarian.pivot = [0, -30 + 30 * Math.cos(rad(back)) + Math.abs(Math.cos(t * 4)) * 0.5, 0];
+  } },
+  Emerge: { note: 'Out of the shelves: one arm reaches through, the hunched body follows, then it straightens and the cover snaps open once.', fn(t) {
+    const p = t % 6, reach = ease(p / 1.1), push = ease((p - 1.2) / 1.8), up = ease((p - 3.2) / 0.9), snap = ease((p - 4.2) / 0.25) * (1 - ease((p - 4.7) / 0.4));
+    rest(t, 14 + (1 - up) * 26);
+    librarian.pivot = [0, 0, -31 + reach * 5 + push * 27];
+    set('armR', -(1 - up) * (20 + reach * 70) - 11, 0, 3); set('armL', -(1 - up) * push * 55 - 11, 0, -3);
+    set('legL', Math.sin(push * Math.PI * 2) * 14); set('legR', -Math.sin(push * Math.PI * 2) * 14);
+    set('cover', 0, snap * 115);
+  } },
+};
+
+// ---------- view ----------
+let yaw = rad(-28), pitch = rad(12), dist = 150, current = 'Idle', dragging = null;
+const buttons = document.getElementById('buttons'), note = document.getElementById('note');
+function pick(name) { current = name; note.textContent = poses[name].note; [...buttons.children].forEach(b => b.classList.toggle('on', b.textContent === name)); }
+for (const name of Object.keys(poses)) { const b = document.createElement('button'); b.textContent = name; b.onclick = () => pick(name); buttons.append(b); }
+pick(new URLSearchParams(location.search).get('pose') || 'Idle');
+canvas.onpointerdown = e => { dragging = [e.clientX, e.clientY]; canvas.setPointerCapture(e.pointerId); };
+canvas.onpointerup = () => { dragging = null; };
+canvas.onpointermove = e => { if (!dragging) return; yaw += (e.clientX - dragging[0]) * 0.008; pitch = Math.max(rad(-10), Math.min(rad(80), pitch + (e.clientY - dragging[1]) * 0.006)); dragging = [e.clientX, e.clientY]; };
+canvas.onwheel = e => { dist = Math.max(60, Math.min(320, dist * (e.deltaY > 0 ? 1.1 : 0.9))); };
+const fixed = new URLSearchParams(location.search);
+if (fixed.has('yaw')) yaw = rad(+fixed.get('yaw'));
+function frame(ms) {
+  const t = fixed.has('t') ? +fixed.get('t') : ms / 1000;
+  const w = canvas.clientWidth * devicePixelRatio, h = canvas.clientHeight * devicePixelRatio;
+  if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
+  gl.viewport(0, 0, w, h); gl.clearColor(0.078, 0.067, 0.05, 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+  poses[current].fn(t);
+  let view = M.mul(M.persp(rad(40), w / h, 1, 1000), M.tr(0, 0, -dist));
+  view = M.mul(M.mul(M.mul(view, M.rx(pitch)), M.ry(yaw)), M.tr(-8, -26, 0));
+  if (current === 'Crawl') draw(ceiling, M.mul(view, M.tr(0, 0, 8))); else draw(scenery, view);
+  if (current === 'Crawl') drawFloor(view);
+  draw(librarian, view); if (current !== 'Crawl') draw(player, view);
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+</script>
+</html>

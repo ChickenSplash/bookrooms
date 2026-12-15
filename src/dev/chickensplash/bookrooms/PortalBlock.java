@@ -56,7 +56,7 @@ public final class PortalBlock extends NetherPortalBlock {
             Direction direction, BlockPos neighbourPos, BlockState neighbour, RandomSource random) {
         Direction.Axis axis = state.getValue(AXIS);
         if (direction.getAxis() != axis && direction.getAxis() != Direction.Axis.Y) return state;
-        boolean holds = neighbour.is(Blocks.BOOKSHELF) || neighbour.is(this) && neighbour.getValue(AXIS) == axis;
+        boolean holds = Bookrooms.isShelf(neighbour) || neighbour.is(this) && neighbour.getValue(AXIS) == axis;
         return holds ? state : Blocks.AIR.defaultBlockState();
     }
 

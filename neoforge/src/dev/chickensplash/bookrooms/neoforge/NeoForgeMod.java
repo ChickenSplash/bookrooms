@@ -12,7 +12,6 @@ import net.neoforged.neoforge.event.RegisterCommandsEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
 import net.neoforged.neoforge.event.level.ChunkEvent;
 import net.neoforged.neoforge.event.level.LevelEvent;
-import net.neoforged.neoforge.event.server.ServerStoppingEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 import net.neoforged.neoforge.registries.RegisterEvent;
 
@@ -26,6 +25,10 @@ public final class NeoForgeMod {
             event.register(Registries.BIOME_SOURCE, Bookrooms.BIOMES, () -> ZoneBiomeSource.CODEC);
             event.register(Registries.BLOCK, Bookrooms.PORTAL, mod::createPortalBlock);
             event.register(Registries.ENTITY_TYPE, Bookrooms.BOOK, mod::createBookType);
+            event.register(Registries.BLOCK, Bookrooms.NEST, mod::createNestBlock);
+            event.register(Registries.ITEM, Bookrooms.NEST, mod::createNestItem);
+            event.register(Registries.BLOCK_ENTITY_TYPE, Bookrooms.NEST, mod::createNestType);
+            event.register(Registries.DATA_COMPONENT_TYPE, Bookrooms.BOOKS, mod::createBooksComponent);
         });
         IEventBus bus = NeoForge.EVENT_BUS;
         bus.addListener(LevelEvent.Load.class, event -> {
@@ -35,7 +38,6 @@ public final class NeoForgeMod {
             if (event.getLevel() instanceof ServerLevel level) mod.chunkLoaded(level, event.getChunk());
         });
         bus.addListener(ServerTickEvent.Post.class, event -> mod.tick(event.getServer()));
-        bus.addListener(ServerStoppingEvent.class, event -> mod.stopping(event.getServer()));
         bus.addListener(RegisterCommandsEvent.class, event -> mod.commands(event.getDispatcher()));
         bus.addListener(PlayerInteractEvent.RightClickBlock.class, event ->
             mod.used(event.getEntity(), event.getLevel(), event.getHand(), event.getHitVec()));

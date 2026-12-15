@@ -29,7 +29,7 @@ Break a frame bookshelf or the portal itself to close it.
 - **Things to find:** chests with stronghold library loot, lecterns holding books of nonsense, chiseled bookshelves with (sometimes enchanted) books, and rare enchanting rooms ringed with bookshelves.
 - **Stairs** of three kinds: spiral staircases, stairs that carry a corridor of any width up to the next level, and stairwells.
 - **Big openings** in the floor, 10 to 20 blocks across with a wall railing and a slanted ceiling edge, dropping through 1 to 4 floors.
-- **Flying books** hide in some bookshelves. Jump, sprint or break a block nearby and they burst out and peck at you, finding their way round the maze after you, until you outrun them and they hide in another shelf. Walk, or wool the way, and they stay put. They drop paper, and sometimes a book.
+- **Flying books** live in **book nests**: bookshelves that look like any other, each holding up to 6 books. They are neutral, as bees are. Now and then one comes out, wanders nearby and flies back in, or moves into another bookshelf, which becomes a nest. Break a bookshelf within 8 blocks of a nest or a flying book, or hit a book, and every book and nest in range comes after you (never in creative), until you get 24 blocks away or out of their reach. Break a nest with Silk Touch to take it with its books. They drop paper, and sometimes a book.
 - **Endermen** turn up now and then. Nothing else spawns.
 - **Sounds:** a deep rumble all the time, the odd page turning and cave noises.
 - **`/bookrooms`** tells you the level, zone, corridor width and floor where you stand. Operators can use **`/bookrooms find opening`** (or `stairs`, `corridor`, `spiral`, `enchanting`) for a clickable teleport to the nearest one, and **`/bookrooms find nest`** for the nearest book nest.
@@ -45,7 +45,7 @@ Needs Minecraft 26.4 and Java 25.
 
 ## Removing it
 
-Stop the server and delete the jar. The world loads as plain vanilla: the Bookrooms dimension is skipped, and lit portals turn to air, leaving empty bookshelf frames. Players who were inside are moved to the overworld. Flying books are never saved, so none are left behind; `bookrooms-nests.txt` in the world folder is all that remains, and can be deleted.
+Stop the server and delete the jar. The world loads as plain vanilla: the Bookrooms dimension is skipped, and lit portals turn to air, leaving empty bookshelf frames. Players who were inside are moved to the overworld. Book nests turn to air (about 1 bookshelf in 450 in the Bookrooms, and any you placed), and flying books in the air are dropped with a "Skipping Entity" line in the log.
 
 ## More
 

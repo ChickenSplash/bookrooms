@@ -1,0 +1,34 @@
+# Play-test server for the Bookrooms mod: a normal world in creative, online mode, localhost only.
+# Join at localhost:25596 with the mod installed. ./deploy.sh (in this folder) builds the mod and
+# restarts this server with it. The world is kept between runs (data/, not committed).
+name: bookrooms-dev
+services:
+  minecraft:
+    image: itzg/minecraft-server:java25
+    container_name: bookrooms-dev
+    ports:
+      - "127.0.0.1:25596:25565/tcp"
+    environment:
+      EULA: "TRUE"
+      TYPE: FABRIC
+      VERSION: "26.4"
+      FABRIC_LOADER_VERSION: "0.20.1"
+      INIT_MEMORY: 2G
+      MAX_MEMORY: 6G
+      UID: "1000"
+      GID: "1000"
+      ONLINE_MODE: "true"
+      OPS: "ChickenSplash"
+      MOTD: "Bookrooms dev"
+      LEVEL_TYPE: minecraft:normal
+      MODE: creative
+      FORCE_GAMEMODE: "true"
+      DIFFICULTY: normal
+      SPAWN_PROTECTION: "0"
+      VIEW_DISTANCE: "12"
+      SIMULATION_DISTANCE: "10"
+      # Only reachable inside the container (docker exec bookrooms-dev rcon-cli ...).
+      ENABLE_RCON: "true"
+      RCON_PASSWORD: "bookrooms-dev-local"
+    volumes:
+      - ./data:/data

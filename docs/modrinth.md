@@ -15,7 +15,7 @@
 - **Between levels**: spiral staircases, stairs that carry a corridor on up, stairwells, and big openings dropping through up to four floors
 - **Loot to find**: chests, lecterns full of nonsense books, chiseled bookshelves, and rare enchanting rooms
 - **Darkness**: the only light is the odd hanging lantern, so bring torches
-- **Flying books** hide in bookshelves: jump, sprint or break a block nearby and a flock bursts out to peck at you, until you outrun it
+- **Flying books** live in book nests, bookshelves that look like any other. They wander out and back like bees and leave you alone, until you break a bookshelf near them or hit one. Take a nest home with Silk Touch
 - **Endermen** turn up now and then
 - **`/bookrooms`** tells you which level and zone you're in
 

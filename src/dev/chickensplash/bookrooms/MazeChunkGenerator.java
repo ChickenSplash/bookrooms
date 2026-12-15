@@ -167,6 +167,8 @@ public final class MazeChunkGenerator extends ChunkGenerator {
                     if (Layout.isChiseled(column[y])) {
                         chiseled(chunk, region, seed, pos.set(x, y, z).immutable(), state);
                         state = chunk.getBlockState(pos);
+                    } else if (column[y] == Layout.WALL && nest(chunk, seed, pos.set(x, y, z))) {
+                        state = chunk.getBlockState(pos);
                     } else {
                         chunk.setBlockState(pos.set(x, y, z), state);
                         if (corner != 0 && Layout.isTopStair(column[y])) {
@@ -195,6 +197,25 @@ public final class MazeChunkGenerator extends ChunkGenerator {
             }
         }
         return CompletableFuture.completedFuture(chunk);
+    }
+
+    /** 1 in this many bookshelves with an open face is a nest of 3 to 6 flying books (see {@link BookNestBlock}). */
+    static final int NEST_ONE_IN = 450;
+
+    /** Makes the bookshelf at pos a book nest if the seed says so and it has air beside it. */
+    private static boolean nest(ChunkAccess chunk, long seed, BlockPos pos) {
+        int x = pos.getX(), y = pos.getY(), z = pos.getZ();
+        SplittableRandom r = Layout.random(seed, x, z, y, 19);
+        if (r.nextInt(NEST_ONE_IN) != 0) return false;
+        boolean open = Layout.column(seed, x + 1, z)[y] == Layout.AIR || Layout.column(seed, x - 1, z)[y] == Layout.AIR
+            || Layout.column(seed, x, z + 1)[y] == Layout.AIR || Layout.column(seed, x, z - 1)[y] == Layout.AIR;
+        if (!open) return false;
+        BlockState state = Bookrooms.nestBlock().defaultBlockState();
+        chunk.setBlockState(pos, state);
+        BookNestBlockEntity nest = new BookNestBlockEntity(pos.immutable(), state);
+        nest.fill(3 + r.nextInt(4));
+        chunk.setBlockEntity(nest);
+        return true;
     }
 
     /** Plain book : enchanted book odds, as in a stronghold library chest (20 : 10). */

@@ -167,7 +167,7 @@ final class Portals {
     }
 
     private static boolean shelf(Level level, BlockPos pos) {
-        return level.getBlockState(pos).is(Blocks.BOOKSHELF);
+        return Bookrooms.isShelf(level.getBlockState(pos));
     }
 
     private static BlockState portalState(boolean alongZ) {

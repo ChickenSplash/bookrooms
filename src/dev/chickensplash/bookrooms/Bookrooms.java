@@ -31,7 +31,12 @@ import net.minecraft.world.entity.monster.Enderman;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.biome.Biome;
+import net.minecraft.core.component.DataComponentType;
+import net.minecraft.network.codec.ByteBufCodecs;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.entity.BlockEntityType;
+import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.level.chunk.LevelChunkSection;
@@ -75,10 +80,9 @@ public final class Bookrooms {
 
     /** Each loader calls this once, while entity types are being registered. */
     public EntityType<BookEntity> createBookType() {
-        return bookType = EntityType.Builder.of(BookEntity::new, MobCategory.MONSTER)
+        return bookType = EntityType.Builder.of(BookEntity::new, MobCategory.CREATURE)
             .sized(0.5f, 0.35f)
             .eyeHeight(0.2f)
-            .noSave()
             .clientTrackingRange(8)
             .build(ResourceKey.create(Registries.ENTITY_TYPE, BOOK));
     }
@@ -94,6 +98,52 @@ public final class Bookrooms {
 
     public static PortalBlock portalBlock() {
         return portalBlock;
+    }
+
+    /** The book nest: a block, its item, its block entity and the item component that carries its books (see {@link BookNestBlock}). */
+    public static final Identifier NEST = Identifier.fromNamespaceAndPath(ID, "book_nest");
+    public static final Identifier BOOKS = Identifier.fromNamespaceAndPath(ID, "books");
+    static final com.mojang.serialization.Codec<List<net.minecraft.nbt.CompoundTag>> BOOKS_CODEC = net.minecraft.nbt.CompoundTag.CODEC.listOf();
+    private static BookNestBlock nestBlock;
+    private static BlockEntityType<BookNestBlockEntity> nestType;
+    private static DataComponentType<List<net.minecraft.nbt.CompoundTag>> booksComponent;
+
+    /** Each loader calls these once, each while its registry is being filled (blocks first). */
+    public BookNestBlock createNestBlock() {
+        return nestBlock = new BookNestBlock(BlockBehaviour.Properties.ofFullCopy(Blocks.BOOKSHELF)
+            .setId(ResourceKey.create(Registries.BLOCK, NEST)));
+    }
+
+    public Item createNestItem() {
+        Item item = new BookNestItem(nestBlock, new Item.Properties().setId(ResourceKey.create(Registries.ITEM, NEST)).useBlockDescriptionPrefix());
+        Item.BY_BLOCK.put(nestBlock, item);
+        return item;
+    }
+
+    public BlockEntityType<BookNestBlockEntity> createNestType() {
+        return nestType = new BlockEntityType<>(BookNestBlockEntity::new, Set.of(nestBlock));
+    }
+
+    public DataComponentType<List<net.minecraft.nbt.CompoundTag>> createBooksComponent() {
+        return booksComponent = DataComponentType.<List<net.minecraft.nbt.CompoundTag>>builder().persistent(BOOKS_CODEC)
+            .networkSynchronized(ByteBufCodecs.COMPOUND_TAG.apply(ByteBufCodecs.list())).build();
+    }
+
+    public static BookNestBlock nestBlock() {
+        return nestBlock;
+    }
+
+    public static BlockEntityType<BookNestBlockEntity> nestType() {
+        return nestType;
+    }
+
+    public static DataComponentType<List<net.minecraft.nbt.CompoundTag>> booksComponent() {
+        return booksComponent;
+    }
+
+    /** A bookshelf as far as portals, books and the alarm go: a plain one or a nest. */
+    public static boolean isShelf(BlockState state) {
+        return state.is(Blocks.BOOKSHELF) || state.is(nestBlock);
     }
 
     static long seed() {
@@ -123,11 +173,6 @@ public final class Bookrooms {
             }
             return;
         }
-    }
-
-    /** When the server is stopping: flying books go back into their shelves, and the nests are saved. */
-    public void stopping(MinecraftServer server) {
-        Nests.get().stopped();
     }
 
     public void commands(CommandDispatcher<CommandSourceStack> dispatcher) {
@@ -243,22 +288,22 @@ public final class Bookrooms {
         portals.used(player, level, hand, hit);
     }
 
-    /** How far /bookrooms find nest looks (it checks the blocks themselves, so only loaded ones). */
+    /** How far /bookrooms find nest looks (among loaded chunks' nests). */
     private static final int NEST_RADIUS = 32;
 
     private static int findNest(CommandSourceStack source) {
         ServerLevel level = source.getLevel();
-        if (level.dimension() != DIMENSION) {
-            source.sendFailure(Component.literal("Nests are only in the Bookrooms."));
-            return 0;
-        }
         BlockPos at = BlockPos.containing(source.getPosition());
-        BlockPos nest = Nests.get().nearest(level, at, NEST_RADIUS);
-        if (nest == null) {
+        BookNestBlockEntity nearest = null;
+        for (BookNestBlockEntity n : Nests.nests(level, source.getPosition(), NEST_RADIUS)) {
+            if (nearest == null || n.getBlockPos().distSqr(at) < nearest.getBlockPos().distSqr(at)) nearest = n;
+        }
+        if (nearest == null) {
             source.sendFailure(Component.literal("No nest within " + NEST_RADIUS + " blocks."));
             return 0;
         }
-        int books = Nests.get().books(level, nest, level.getBlockState(nest));
+        BlockPos nest = nearest.getBlockPos();
+        int books = nearest.count();
         String pos = nest.getX() + " " + nest.getY() + " " + nest.getZ();
         Component link = Component.literal("[" + pos + "]").withStyle(style -> style.withColor(ChatFormatting.GREEN)
             .withClickEvent(new ClickEvent.SuggestCommand("/tp @s " + pos)).withHoverEvent(new HoverEvent.ShowText(Component.literal("Put a teleport there in the chat box"))));
@@ -286,7 +331,6 @@ public final class Bookrooms {
     /** The end of every server tick. */
     public void tick(MinecraftServer server) {
         portals.tick(server);
-        Nests.get().tick(server);
         if (server.getTickCount() % ENDERMAN_EVERY != 0) return;
         for (ServerPlayer player : List.copyOf(server.getPlayerList().getPlayers())) {
             if (player.isSpectator() || player.isRemoved()) continue;

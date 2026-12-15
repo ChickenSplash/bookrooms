@@ -46,7 +46,9 @@ public final class ZoneBiomeSource extends BiomeSource implements NoiseBiomeReso
 
     @Override
     public Holder<Biome> getNoiseBiome(int qx, int qy, int qz) {
-        int level = Layout.levelOf(qy << 2);
+        // Biome cells are 4 high and levels 6, so a cell is given to the level its middle is in
+        // (its bottom block often belongs to the level below).
+        int level = Layout.levelOf((qy << 2) + 2);
         int rx = Math.floorDiv(qx << 2, Layout.REGION), rz = Math.floorDiv(qz << 2, Layout.REGION);
         return zones.get(Layout.zone(Bookrooms.seed(), rx, rz, level).ordinal());
     }

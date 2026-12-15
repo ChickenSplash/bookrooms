@@ -186,7 +186,7 @@ public final class Bookrooms {
 
     /** What /bookrooms find looks for. */
     private enum Feature {
-        OPENING("big opening"), STAIRS("stairwell"), CORRIDOR("corridor stairs"), SPIRAL("spiral staircase"), ENCHANTING("enchanting room");
+        OPENING("big opening"), STAIRS("stairwell"), CORRIDOR("corridor stairs"), SPIRAL("spiral staircase"), ENCHANTING("enchanting room"), SPAWNER("cave spider spawner");
 
         final String title;
 
@@ -277,6 +277,13 @@ public final class Bookrooms {
                 for (Layout.Library l : Layout.libraries(seed, rx, rz)) {
                     out.add(new Found(l.x0() + 1.5, Layout.floorY(l.level()) + 1, l.z0() + 0.5, 90,
                         Feature.ENCHANTING.title + " (level " + (l.level() + 1) + ")"));
+                }
+            }
+            case SPAWNER -> {
+                // Standing on it, in its cobwebs.
+                for (int[] s : Layout.spawners(seed, rx, rz)) {
+                    out.add(new Found(s[1] + 0.5, Layout.floorY(s[0]) + 2, s[2] + 0.5, 0,
+                        Feature.SPAWNER.title + " (level " + (s[0] + 1) + ")"));
                 }
             }
         }

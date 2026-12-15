@@ -11,7 +11,7 @@
 
 ## Inside
 
-- **Five levels** in four zones: The Stacks, The Narrows, The Halls and The Reading Rooms
+- **Five levels** in five zones: The Stacks, The Narrows, The Halls, The Reading Rooms and The Webs (cobwebs and cave spider spawners)
 - **Between levels**: spiral staircases, stairs that carry a corridor on up, stairwells, and big openings dropping through up to four floors
 - **Loot to find**: chests, lecterns full of nonsense books, chiseled bookshelves, and rare enchanting rooms
 - **Darkness**: the only light is the odd hanging lantern, so bring torches

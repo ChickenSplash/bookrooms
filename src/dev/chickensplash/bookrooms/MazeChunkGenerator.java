@@ -27,6 +27,8 @@ import net.minecraft.world.level.block.entity.ChestBlockEntity;
 import net.minecraft.world.level.block.entity.ChiseledBookShelfBlockEntity;
 import net.minecraft.world.level.block.entity.EnchantingTableBlockEntity;
 import net.minecraft.world.level.block.entity.LecternBlockEntity;
+import net.minecraft.world.level.block.entity.SpawnerBlockEntity;
+import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.level.block.LecternBlock;
 import net.minecraft.world.level.storage.loot.BuiltInLootTables;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -88,6 +90,8 @@ public final class MazeChunkGenerator extends ChunkGenerator {
         s[Layout.CEILING] = Blocks.BIRCH_PLANKS.defaultBlockState();
         s[Layout.OAK_CEILING] = Blocks.OAK_PLANKS.defaultBlockState();
         s[Layout.ENCHANTING_TABLE] = Blocks.ENCHANTING_TABLE.defaultBlockState();
+        s[Layout.COBWEB] = Blocks.COBWEB.defaultBlockState();
+        s[Layout.SPAWNER] = Blocks.SPAWNER.defaultBlockState();
         s[Layout.BIRCH_SLAB] = Blocks.BIRCH_SLAB.defaultBlockState();
         s[Layout.BIRCH_SLAB_TOP] = Blocks.BIRCH_SLAB.defaultBlockState().setValue(SlabBlock.TYPE, SlabType.TOP);
         s[Layout.SANDSTONE_RAIL] = Blocks.SANDSTONE_WALL.defaultBlockState();
@@ -184,11 +188,18 @@ public final class MazeChunkGenerator extends ChunkGenerator {
                             lectern.setBook(Gibberish.book(Layout.random(seed, x, z, y, 15)));
                             chunk.setBlockEntity(lectern);
                         } else if (Layout.isChest(column[y])) {
-                            // A vanilla loot-table chest: it rolls the stronghold library table when first opened.
+                            // A vanilla loot-table chest: it rolls the stronghold library table when first opened
+                            // (the abandoned mineshaft one in The Webs).
                             ChestBlockEntity chest = new ChestBlockEntity(pos.immutable(), state);
-                            chest.setLootTable(BuiltInLootTables.STRONGHOLD_LIBRARY);
+                            boolean webs = Layout.zone(seed, Math.floorDiv(x, Layout.REGION), Math.floorDiv(z, Layout.REGION),
+                                Layout.levelOf(y)) == Layout.Zone.WEBS;
+                            chest.setLootTable(webs ? BuiltInLootTables.ABANDONED_MINESHAFT : BuiltInLootTables.STRONGHOLD_LIBRARY);
                             chest.setLootTableSeed(Layout.random(seed, x, z, y, 13).nextLong());
                             chunk.setBlockEntity(chest);
+                        } else if (column[y] == Layout.SPAWNER) {
+                            SpawnerBlockEntity spawner = new SpawnerBlockEntity(pos.immutable(), state);
+                            spawner.setEntityId(EntityTypes.CAVE_SPIDER, RandomSource.create(Layout.random(seed, x, z, y, 22).nextLong()));
+                            chunk.setBlockEntity(spawner);
                         }
                     }
                     ocean.update(dx, y, dz, state);
@@ -202,13 +213,13 @@ public final class MazeChunkGenerator extends ChunkGenerator {
     /** 1 in this many bookshelves with an open face is a nest of 3 to 6 flying books (see {@link BookNestBlock}). */
     static final int NEST_ONE_IN = 450;
 
-    /** Makes the bookshelf at pos a book nest if the seed says so and it has air beside it. */
+    /** Makes the bookshelf at pos a book nest if the seed says so and it has air (or a cobweb) beside it. */
     private static boolean nest(ChunkAccess chunk, long seed, BlockPos pos) {
         int x = pos.getX(), y = pos.getY(), z = pos.getZ();
         SplittableRandom r = Layout.random(seed, x, z, y, 19);
         if (r.nextInt(NEST_ONE_IN) != 0) return false;
-        boolean open = Layout.column(seed, x + 1, z)[y] == Layout.AIR || Layout.column(seed, x - 1, z)[y] == Layout.AIR
-            || Layout.column(seed, x, z + 1)[y] == Layout.AIR || Layout.column(seed, x, z - 1)[y] == Layout.AIR;
+        boolean open = Layout.isClear(Layout.column(seed, x + 1, z)[y]) || Layout.isClear(Layout.column(seed, x - 1, z)[y])
+            || Layout.isClear(Layout.column(seed, x, z + 1)[y]) || Layout.isClear(Layout.column(seed, x, z - 1)[y]);
         if (!open) return false;
         BlockState state = Bookrooms.nestBlock().defaultBlockState();
         chunk.setBlockState(pos, state);

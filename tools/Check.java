@@ -27,7 +27,9 @@ public class Check {
         int f = Layout.floorY(level);
         if (c[f] == 0) return false; // over a big opening: nothing to stand on
         if (Layout.isStair(c[f + 1]) || Layout.isSlab(c[f + 1])) return true;
-        return (c[f + 1] == 0 && c[f + 2] == 0) || (c[f + 1] == Layout.WALL && c[f + 2] == 0 && c[f + 3] == 0);
+        // Cobwebs are walked through.
+        return (Layout.isClear(c[f + 1]) && Layout.isClear(c[f + 2]))
+            || (c[f + 1] == Layout.WALL && Layout.isClear(c[f + 2]) && Layout.isClear(c[f + 3]));
     }
 
     static long key(int gx, int gz) {
@@ -117,10 +119,10 @@ public class Check {
                         lanterns.add(new int[] {x, z});
                         total++;
                         if (y - f - 1 < 2) badHead++;
-                        for (int k = f + 1; k < y; k++) if (c[k] != 0 && c[k] != Layout.ENCHANTING_TABLE && !Layout.isChest(c[k]) && !Layout.isLectern(c[k])) badHead++;
+                        for (int k = f + 1; k < y; k++) if (!Layout.isClear(c[k]) && c[k] != Layout.SPAWNER && c[k] != Layout.ENCHANTING_TABLE && !Layout.isChest(c[k]) && !Layout.isLectern(c[k])) badHead++;
                         if (Layout.period(seed, Math.floorDiv(x, 60), Math.floorDiv(z, 60), level) == 2) narrow++;
                     }
-                    if (c[f + 1] != 0) continue;
+                    if (!Layout.isClear(c[f + 1])) continue;
                     floor++;
                     if (c[f + 3] == Layout.OAK_CEILING) low2++;
                     else if (c[f + 4] == Layout.OAK_CEILING) low1++;
@@ -225,6 +227,60 @@ public class Check {
             }
         }
         System.out.println("big openings in 36 regions: " + openings + ", bad " + badOpenings);
+
+        // The Webs: how much of the map it is, and every spawner on open floor, webbed all round and not in the way.
+        int[] zones = new int[Layout.Zone.values().length];
+        for (int rx = -40; rx < 40; rx++) for (int rz = -40; rz < 40; rz++) for (int level = 0; level < Layout.LEVELS; level++) {
+            zones[Layout.zone(seed, rx, rz, level).ordinal()]++;
+        }
+        StringBuilder share = new StringBuilder("zones over 6400 regions x 5 levels:");
+        for (Layout.Zone zone : Layout.Zone.values()) share.append(String.format(" %s %.1f%%", zone.title, zones[zone.ordinal()] / 320.0));
+        System.out.println(share);
+        // A few blobs, level by level (rows are levels 1 to 5, # a Webs region), 16 regions across.
+        for (int level = 0; level < Layout.LEVELS; level++) {
+            StringBuilder row = new StringBuilder();
+            for (int part = 0; part < 4; part++) {
+                for (int rx = 0; rx < 16; rx++) {
+                    boolean any = false;
+                    for (int rz = part * 16; rz < part * 16 + 16; rz++) any |= Layout.inWebs(seed, rx, rz, level);
+                    row.append(any ? '#' : '.');
+                }
+                row.append("  ");
+            }
+            System.out.println("webs side view, level " + (level + 1) + ": " + row);
+        }
+        for (int rz = 0; rz < 16; rz++) {
+            StringBuilder row = new StringBuilder();
+            for (int level = 0; level < Layout.LEVELS; level++) {
+                for (int rx = 0; rx < 16; rx++) row.append(Layout.inWebs(seed, rx, rz, level) ? '#' : '.');
+                row.append("  ");
+            }
+            System.out.println("webs plan, levels 1 to 5: " + row);
+        }
+        int spawners = 0, badSpawners = 0, webs = 0, webRegions = 0;
+        for (int rx = -3; rx < 3; rx++) {
+            for (int rz = -3; rz < 3; rz++) {
+                for (int level = 0; level < Layout.LEVELS; level++) if (Layout.zone(seed, rx, rz, level) == Layout.Zone.WEBS) webRegions++;
+                for (int[] s : Layout.spawners(seed, rx, rz)) {
+                    spawners++;
+                    int f = Layout.floorY(s[0]);
+                    boolean ok = col(s[1], s[2])[f + 1] == Layout.SPAWNER && Layout.zone(seed, rx, rz, s[0]) == Layout.Zone.WEBS;
+                    int ways = 0;
+                    for (int dx = -1; dx <= 1; dx++) for (int dz = -1; dz <= 1; dz++) {
+                        byte[] c = col(s[1] + dx, s[2] + dz);
+                        for (int y = f + 1; y <= f + 2; y++) if (c[y] == 0) ok = false;
+                        if (Math.abs(dx) + Math.abs(dz) == 1 && open(s[0], s[1] + dx, s[2] + dz)) ways++;
+                    }
+                    if (ways == 0) ok = false;
+                    if (!ok) {
+                        badSpawners++;
+                        System.out.println("spawner BAD: level " + (s[0] + 1) + " at " + s[1] + ", " + s[2]);
+                    }
+                }
+            }
+        }
+        for (int x = -180; x < 180; x++) for (int z = -180; z < 180; z++) for (byte b : col(x, z)) if (b == Layout.COBWEB) webs++;
+        System.out.println("The Webs in 36 regions x 5 levels: " + webRegions + " regions, spawners " + spawners + " (bad " + badSpawners + "), cobwebs " + webs);
 
         int[] kinds = new int[3];
         for (int rx = -3; rx < 3; rx++) for (int rz = -3; rz < 3; rz++) for (Layout.Stair st : Layout.stairs(seed, rx, rz)) {

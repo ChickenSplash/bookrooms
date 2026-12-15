@@ -23,16 +23,16 @@ Break a frame bookshelf or the portal itself to close it.
 ## Inside
 
 - **Five levels**, stacked, with stairs and openings between them.
-- **Four zones:** The Stacks, The Narrows (tight and dark), The Halls (wide and pillared) and The Reading Rooms (many rooms, well lit). Corridors run 1 to 4 wide.
+- **Five zones:** The Stacks, The Narrows (tight and dark), The Halls (wide and pillared), The Reading Rooms (many rooms, well lit) and The Webs (low, dark and hung with cobwebs, with cave spider spawners buried in them, like an abandoned mineshaft). Corridors run 1 to 4 wide.
 - **Floors** of sandstone, with whole areas of stone bricks. Ceilings sometimes drop by a block or two.
 - **Light** only from hanging lanterns, soul lanterns and copper lanterns. Bring torches.
-- **Things to find:** chests with stronghold library loot, lecterns holding books of nonsense, chiseled bookshelves with (sometimes enchanted) books, and rare enchanting rooms ringed with bookshelves.
+- **Things to find:** chests with stronghold library loot (abandoned mineshaft loot in The Webs), lecterns holding books of nonsense, chiseled bookshelves with (sometimes enchanted) books, and rare enchanting rooms ringed with bookshelves.
 - **Stairs** of three kinds: spiral staircases, stairs that carry a corridor of any width up to the next level, and stairwells.
 - **Big openings** in the floor, 10 to 20 blocks across with a wall railing and a slanted ceiling edge, dropping through 1 to 4 floors.
 - **Flying books** live in **book nests**: bookshelves that look like any other, each holding up to 6 books. They are neutral, as bees are. Now and then one comes out, wanders nearby and flies back in, or moves into another bookshelf, which becomes a nest. Break a bookshelf within 8 blocks of a nest or a flying book, or hit a book, and every book and nest in range comes after you (never in creative), until you get 24 blocks away or out of their reach. Break a nest with Silk Touch to take it with its books. They drop paper, and sometimes a book.
 - **Endermen** turn up now and then. Nothing else spawns.
 - **Sounds:** a deep rumble all the time, the odd page turning and cave noises.
-- **`/bookrooms`** tells you the level, zone, corridor width and floor where you stand. Operators can use **`/bookrooms find opening`** (or `stairs`, `corridor`, `spiral`, `enchanting`) for a clickable teleport to the nearest one, and **`/bookrooms find nest`** for the nearest book nest.
+- **`/bookrooms`** tells you the level, zone, corridor width and floor where you stand. Operators can use **`/bookrooms find opening`** (or `stairs`, `corridor`, `spiral`, `enchanting`, `spawner`) for a clickable teleport to the nearest one, and **`/bookrooms find nest`** for the nearest book nest.
 
 ## Install
 

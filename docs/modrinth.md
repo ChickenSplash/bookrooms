@@ -32,6 +32,7 @@ Bookrooms is still in beta, with more to come: new rooms, new mobs and more to f
 
 - **Fabric:** the Fabric file, with [Fabric API](https://modrinth.com/mod/fabric-api)
 - **NeoForge:** the NeoForge file, nothing else
+- **Forge:** the Forge file, nothing else
 
 Put it in the `mods` folder of your server and of every player's game, and restart. Minecraft 26.4, Java 25.
 

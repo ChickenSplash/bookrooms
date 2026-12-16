@@ -5,7 +5,7 @@ environment or in .env (never committed; never printed here).
 
   scripts/modrinth.py create          # make the project as a draft (once)
   scripts/modrinth.py page [--new-gallery]
-  scripts/modrinth.py version 0.9.1   # upload the Fabric and NeoForge jars, changelog from the GitHub release
+  scripts/modrinth.py version 0.9.1   # upload the Fabric, NeoForge and Forge jars, changelog from the GitHub release
   scripts/modrinth.py submit          # send the draft for Modrinth's review
 """
 import json, os, pathlib, subprocess, sys, urllib.error, urllib.parse, urllib.request, uuid
@@ -87,7 +87,7 @@ def page():
         print(f'page: gallery {title}')
 
 
-LOADERS = {'fabric': ('Fabric', [{'project_id': FABRIC_API, 'dependency_type': 'required'}]), 'neoforge': ('NeoForge', [])}
+LOADERS = {'fabric': ('Fabric', [{'project_id': FABRIC_API, 'dependency_type': 'required'}]), 'neoforge': ('NeoForge', []), 'forge': ('Forge', [])}
 
 
 def version(number):

@@ -1,0 +1,29 @@
+# Throwaway Forge test server for Bookrooms: offline mode, localhost only, no Carpet.
+#   docker compose up -d --wait   (in this folder), then copy build/jar/forge/*.jar into data/mods
+# Its data/libraries is also where build.sh finds Forge to compile against, so start it once
+# (or after changing FORGE_VERSION) before building.
+name: bookrooms-test-forge
+services:
+  minecraft:
+    image: itzg/minecraft-server:java25
+    container_name: bookrooms-test-forge
+    ports:
+      - "127.0.0.1:25593:25565/tcp"
+    environment:
+      EULA: "TRUE"
+      TYPE: FORGE
+      VERSION: "26.4"
+      FORGE_VERSION: "67.0.6"
+      MEMORY: 3G
+      UID: "1000"
+      GID: "1000"
+      ONLINE_MODE: "false"
+      LEVEL_TYPE: minecraft:flat
+      SEED: "12345"
+      MODE: creative
+      ENABLE_RCON: "true"
+      RCON_PASSWORD: "bookrooms-test-local"
+      SPAWN_PROTECTION: "0"
+      VIEW_DISTANCE: "6"
+    volumes:
+      - ./data:/data

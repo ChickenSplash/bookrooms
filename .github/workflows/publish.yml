@@ -1,5 +1,5 @@
-# Publishing a GitHub release uploads its two jars to Modrinth and CurseForge, one version per
-# loader (<version>+fabric, <version>+neoforge), with the release notes as the changelog.
+# Publishing a GitHub release uploads its three jars to Modrinth and CurseForge, one version per
+# loader (<version>+fabric, <version>+neoforge, <version>+forge), with the release notes as the changelog.
 # Nothing is built here: the jars are the ones attached to the release (build.sh needs a
 # Minecraft server's jars, so it runs locally). Secrets: MODRINTH_TOKEN (Modrinth PAT with Create
 # versions, Read projects, Read versions) and CURSEFORGE_TOKEN (CurseForge author API token).
@@ -34,6 +34,9 @@ jobs:
             dependencies: fabric-api(required){modrinth:P7dR8mSH}{curseforge:306612}
           - loader: neoforge
             name: NeoForge
+            dependencies: ""
+          - loader: forge
+            name: Forge
             dependencies: ""
     env:
       TAG: ${{ github.event.release.tag_name || inputs.tag }}

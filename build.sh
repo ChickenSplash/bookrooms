@@ -1,10 +1,11 @@
 #!/usr/bin/env bash
-# Builds the mod for Fabric and for NeoForge with plain javac in Docker, against the test servers'
+# Builds the mod for Fabric, NeoForge and Forge with plain javac in Docker, against the test servers'
 # own jars (Minecraft 26.x ships unobfuscated, so no Gradle, Loom or ModDevGradle, and the same
 # classes work under either loader). Both test servers must have started once so their jars exist.
 #   ./build.sh [Fabric server data folder]
 #     →  build/jar/fabric/bookrooms-fabric-<version>.jar
 #        build/jar/neoforge/bookrooms-neoforge-<version>.jar
+#        build/jar/forge/bookrooms-forge-<version>.jar
 #
 # - src/ is the whole mod, compiled against the plain game; fabric/ and neoforge/ are each loader's
 #   entry point; client/ is the client-only part (mixins for the portal's screen overlay), compiled
@@ -32,10 +33,16 @@ api=$(ls "$data"/mods/fabric-api-*.jar | head -1)
   exit 1
 }
 
+forge=$here/test-forge/data
+[[ -f $(ls "$forge"/libraries/net/minecraftforge/forge/*/forge-*-universal.jar 2>/dev/null | head -1) ]] || {
+  echo "No Forge to build against: start the Forge test server once (cd test-forge && docker compose up -d)" >&2
+  exit 1
+}
+
 b=$here/build
 # Only the build's own folders: build/ also holds the portal preview (tools/portal.mjs).
 rm -rf "$b/jar" "$b/api" "$b/lib" "$b/out" "$b/pack"
-mkdir -p "$b/api" "$b/lib" "$b/out/client" "$b/out/common" "$b/out/fabric" "$b/out/neoforge" "$b/jar/fabric" "$b/jar/neoforge"
+mkdir -p "$b/api" "$b/lib" "$b/out/client" "$b/out/common" "$b/out/fabric" "$b/out/neoforge" "$b/out/forge" "$b/jar/fabric" "$b/jar/neoforge" "$b/jar/forge"
 unzip -qq -j "$api" 'META-INF/jars/fabric-api-base-*.jar' 'META-INF/jars/fabric-lifecycle-events-v1-*.jar' \
   'META-INF/jars/fabric-command-api-v2-*.jar' 'META-INF/jars/fabric-events-interaction-v0-*.jar' -d "$b/api"
 
@@ -66,9 +73,14 @@ docker run --rm \
     neo=$(find /mod/test-neoforge/data/libraries -name "*.jar" -not -path "*/installertools/*" \
       -not -path "*/net/minecraft/server/*" | tr "\n" ":")
     javac -cp "$neo/mod/build/out/common" -d /mod/build/out/neoforge $(find /mod/neoforge/src -name "*.java")
+
+    # Forge: the same, from the Forge test server.
+    forge=$(find /mod/test-forge/data/libraries -name "*.jar" -not -path "*/installertools/*" -not -name "*-shim.jar" \
+      -not -path "*/net/minecraft/server/*" | tr "\n" ":")
+    javac -cp "$forge/mod/build/out/common" -d /mod/build/out/forge $(find /mod/forge/src -name "*.java")
   '
 
-for loader in fabric neoforge; do
+for loader in fabric neoforge forge; do
   dir=$b/pack/$loader
   mkdir -p "$dir"
   cp -r "$b/out/common/." "$b/out/client/." "$b/out/$loader/." "$here/data" "$here/assets" "$here/client/bookrooms.mixins.json" "$dir/"
@@ -79,8 +91,22 @@ sed "s/\"version\": \"$version\"/\"version\": \"$version+fabric\"/" "$meta" > "$
 mkdir -p "$b/pack/neoforge/META-INF"
 sed -e "s/\${version}/$version+neoforge/" -e "s/\${minecraft}/$neo_range/" -e "s|\${description}|$description|" \
   "$here/neoforge/neoforge.mods.toml" > "$b/pack/neoforge/META-INF/neoforge.mods.toml"
+# Forge finds the mixins through the jar's manifest.
+mkdir -p "$b/pack/forge/META-INF"
+sed -e "s/\${version}/$version+forge/" -e "s/\${minecraft}/$neo_range/" -e "s|\${description}|$description|" \
+  "$here/forge/mods.toml" > "$b/pack/forge/META-INF/mods.toml"
+printf 'Manifest-Version: 1.0\nMixinConfigs: bookrooms.mixins.json\n' > "$b/pack/forge/META-INF/MANIFEST.MF"
+# Forge wants a pack.mcmeta in the jar (the other two make their own), or it loads neither data/ nor assets/.
+# One file serves both, so it spans the game's resource and data pack formats.
+unzip -p "$data/versions/$mc/server-$mc.jar" version.json | python3 -c '
+import json, sys
+v = json.load(sys.stdin)["pack_version"]
+json.dump({"pack": {"description": "Bookrooms", "min_format": min(v["resource_major"], v["data_major"]),
+                    "max_format": max(v["resource_major"], v["data_major"])}}, sys.stdout, indent=2)' > "$b/pack/forge/pack.mcmeta"
+# Forge's Mixin (0.8.7) knows no Java level above 21, and refuses a config that names one.
+sed -i 's/"JAVA_25"/"JAVA_21"/' "$b/pack/forge/bookrooms.mixins.json"
 
-for loader in fabric neoforge; do
+for loader in fabric neoforge forge; do
   out=$b/jar/$loader/bookrooms-$loader-$version.jar
   (cd "$b/pack/$loader" && zip -qr -X "$out" .)
   echo "Built $out"

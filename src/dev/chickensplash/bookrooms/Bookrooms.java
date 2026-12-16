@@ -138,6 +138,25 @@ public final class Bookrooms {
         return new net.minecraft.world.item.SpawnEggItem(new Item.Properties().setId(ResourceKey.create(Registries.ITEM, id)).spawns(type));
     }
 
+    /**
+     * What the mod adds to a tab of the creative inventory (from CreativeModeTabMixin): its spawn eggs to
+     * Spawn Eggs, and to Functional Blocks a book nest holding 3 books (an empty one would turn straight
+     * back into a bookshelf).
+     */
+    public static List<net.minecraft.world.item.ItemStack> creativeItems(Identifier tab) {
+        if (!tab.getNamespace().equals("minecraft")) return List.of();
+        var items = net.minecraft.core.registries.BuiltInRegistries.ITEM;
+        if (tab.getPath().equals("spawn_eggs")) {
+            return List.of(new net.minecraft.world.item.ItemStack(items.getValue(ARCHIVIST_EGG)), new net.minecraft.world.item.ItemStack(items.getValue(BOOK_EGG)));
+        }
+        if (tab.getPath().equals("functional_blocks") && booksComponent != null) {
+            var nest = new net.minecraft.world.item.ItemStack(items.getValue(NEST));
+            nest.set(booksComponent, List.of(new net.minecraft.nbt.CompoundTag(), new net.minecraft.nbt.CompoundTag(), new net.minecraft.nbt.CompoundTag()));
+            return List.of(nest);
+        }
+        return List.of();
+    }
+
     public static final Identifier NEST = Identifier.fromNamespaceAndPath(ID, "book_nest");
     public static final Identifier BOOKS = Identifier.fromNamespaceAndPath(ID, "books");
     public static final com.mojang.serialization.Codec<List<net.minecraft.nbt.CompoundTag>> BOOKS_CODEC = net.minecraft.nbt.CompoundTag.CODEC.listOf();

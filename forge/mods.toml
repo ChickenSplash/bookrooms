@@ -1,0 +1,21 @@
+# Forge's metadata for the mod; build.sh fills in ${version} and ${minecraft} from fabric/fabric.mod.json.
+modLoader="javafml"
+loaderVersion="[67,)"
+license="GPL-3.0-or-later"
+issueTrackerURL="https://github.com/ChickenSplash/bookrooms/issues"
+
+[[mods]]
+modId="bookrooms"
+version="${version}"
+displayName="Bookrooms"
+authors="ChickenSplash"
+description='''${description}'''
+displayURL="https://minecraft-mods.chickensplash.dpdns.org/bookrooms/"
+logoFile="assets/bookrooms/icon.png"
+
+[[dependencies.bookrooms]]
+modId="minecraft"
+mandatory=true
+versionRange="${minecraft}"
+ordering="NONE"
+side="BOTH"

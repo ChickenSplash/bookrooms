@@ -5,3 +5,4 @@ test-neoforge/data/
 dev/data/
 .env
 __pycache__/
+test-forge/data/

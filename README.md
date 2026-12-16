@@ -37,10 +37,11 @@ Break a frame bookshelf or the portal itself to close it.
 
 ## Install
 
-Each release has two jars: pick the one for your loader and put it in the `mods/` folder of the server and of every client.
+Each release has three jars: pick the one for your loader and put it in the `mods/` folder of the server and of every client.
 
 - **Fabric:** `bookrooms-fabric-<version>.jar`, next to [Fabric API](https://modrinth.com/mod/fabric-api). Fabric Loader 0.16 or later.
 - **NeoForge:** `bookrooms-neoforge-<version>.jar`. Nothing else needed.
+- **Forge:** `bookrooms-forge-<version>.jar`. Nothing else needed. Forge 67 or later.
 
 Needs Minecraft 26.4 and Java 25.
 

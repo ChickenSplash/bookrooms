@@ -16,6 +16,7 @@
     "CreativeModeTabMixin",
     "DefaultAttributesMixin",
     "FireBlockMixin",
+    "ItemMixin",
     "ServerLevelMixin"
   ]
 }

@@ -1,6 +1,7 @@
 package dev.chickensplash.bookrooms.neoforge;
 
 import dev.chickensplash.bookrooms.Bookrooms;
+import dev.chickensplash.bookrooms.FreezeEffect;
 import dev.chickensplash.bookrooms.GibberishFunction;
 import dev.chickensplash.bookrooms.MazeChunkGenerator;
 import dev.chickensplash.bookrooms.ZoneBiomeSource;
@@ -34,6 +35,7 @@ public final class NeoForgeMod {
             event.register(Registries.BLOCK_ENTITY_TYPE, Bookrooms.NEST, mod::createNestType);
             event.register(Registries.DATA_COMPONENT_TYPE, Bookrooms.BOOKS, mod::createBooksComponent);
             event.register(Registries.LOOT_FUNCTION_TYPE, Bookrooms.GIBBERISH, () -> GibberishFunction.CODEC);
+            event.register(Registries.ENCHANTMENT_ENTITY_EFFECT_TYPE, Bookrooms.FREEZE, () -> FreezeEffect.CODEC);
         });
         IEventBus bus = NeoForge.EVENT_BUS;
         bus.addListener(LevelEvent.Load.class, event -> {

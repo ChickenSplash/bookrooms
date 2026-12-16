@@ -27,6 +27,7 @@ import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.entity.ai.goal.MeleeAttackGoal;
 import net.minecraft.world.entity.ai.goal.RandomLookAroundGoal;
 import net.minecraft.world.entity.ai.goal.WaterAvoidingRandomStrollGoal;
+import net.minecraft.world.entity.ambient.Bat;
 import net.minecraft.world.entity.ai.goal.target.HurtByTargetGoal;
 import net.minecraft.world.entity.ai.goal.target.NearestAttackableTargetGoal;
 import net.minecraft.world.entity.ai.navigation.GroundPathNavigation;
@@ -214,10 +215,10 @@ public final class ArchivistEntity extends Monster {
             .setUnseenMemoryTicks(400));
     }
 
-    /** Everything alive, except its own kind, flying books, endermen and creepers, and whatever it has just given up on. */
+    /** Everything alive, except its own kind, flying books, endermen, creepers and bats, and whatever it has just given up on. */
     private boolean prey(LivingEntity entity) {
         if (forgetTicks > 0 && entity.getUUID().equals(forgotten)) return false;
-        return !(entity instanceof ArchivistEntity || entity instanceof BookEntity || entity instanceof Enderman || entity instanceof Creeper || entity instanceof ArmorStand);
+        return !(entity instanceof ArchivistEntity || entity instanceof BookEntity || entity instanceof Enderman || entity instanceof Creeper || entity instanceof Bat || entity instanceof ArmorStand);
     }
 
     @Override

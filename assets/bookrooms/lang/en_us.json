@@ -5,5 +5,9 @@
   "entity.bookrooms.book": "Flying Book",
   "entity.bookrooms.archivist": "Archivist",
   "item.bookrooms.archivist_spawn_egg": "Archivist Spawn Egg",
-  "item.bookrooms.book_spawn_egg": "Flying Book Spawn Egg"
+  "item.bookrooms.book_spawn_egg": "Flying Book Spawn Egg",
+  "enchantment.bookrooms.withering": "Withering",
+  "enchantment.bookrooms.venom": "Venom",
+  "enchantment.bookrooms.frostbite": "Frostbite",
+  "enchantment.bookrooms.awakening": "Awakening"
 }

@@ -24,6 +24,12 @@
         },
         {
           "type": "minecraft:item",
+          "name": "minecraft:book",
+          "weight": 3,
+          "modifier": {"type": "minecraft:enchant_randomly", "options": "#bookrooms:library_loot"}
+        },
+        {
+          "type": "minecraft:item",
           "name": "minecraft:written_book",
           "weight": 6,
           "modifier": {"type": "bookrooms:gibberish"}

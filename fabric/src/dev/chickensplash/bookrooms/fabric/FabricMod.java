@@ -1,6 +1,7 @@
 package dev.chickensplash.bookrooms.fabric;
 
 import dev.chickensplash.bookrooms.Bookrooms;
+import dev.chickensplash.bookrooms.FreezeEffect;
 import dev.chickensplash.bookrooms.GibberishFunction;
 import dev.chickensplash.bookrooms.MazeChunkGenerator;
 import dev.chickensplash.bookrooms.ZoneBiomeSource;
@@ -31,6 +32,7 @@ public final class FabricMod implements ModInitializer {
         Registry.register(BuiltInRegistries.BLOCK_ENTITY_TYPE, Bookrooms.NEST, mod.createNestType());
         Registry.register(BuiltInRegistries.DATA_COMPONENT_TYPE, Bookrooms.BOOKS, mod.createBooksComponent());
         Registry.register(BuiltInRegistries.LOOT_FUNCTION_TYPE, Bookrooms.GIBBERISH, GibberishFunction.CODEC);
+        Registry.register(BuiltInRegistries.ENCHANTMENT_ENTITY_EFFECT_TYPE, Bookrooms.FREEZE, FreezeEffect.CODEC);
         ServerLevelEvents.LOAD.register((server, level) -> mod.levelLoaded(level));
         ServerChunkEvents.CHUNK_LOAD.register((level, chunk, generated) -> mod.chunkLoaded(level, chunk));
         ServerTickEvents.END_SERVER_TICK.register(mod::tick);

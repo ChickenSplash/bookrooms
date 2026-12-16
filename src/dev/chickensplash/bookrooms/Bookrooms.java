@@ -81,6 +81,11 @@ public final class Bookrooms {
 
     /** The loot function that writes a book of gibberish (see {@link GibberishFunction}) and the chests' loot table that uses it. */
     public static final Identifier GIBBERISH = Identifier.fromNamespaceAndPath(ID, "gibberish");
+    /** The enchantment effect that freezes what was hit (see {@link FreezeEffect}); Frostbite uses it. */
+    public static final Identifier FREEZE = Identifier.fromNamespaceAndPath(ID, "freeze");
+    /** The enchantment that only an enchanted book can hold, and that turns the book into a flying one when used (see {@link #awaken}). */
+    public static final ResourceKey<net.minecraft.world.item.enchantment.Enchantment> AWAKENING =
+        ResourceKey.create(Registries.ENCHANTMENT, Identifier.fromNamespaceAndPath(ID, "awakening"));
     public static final ResourceKey<net.minecraft.world.level.storage.loot.LootTable> CHEST_LOOT =
         ResourceKey.create(Registries.LOOT_TABLE, Identifier.fromNamespaceAndPath(ID, "chests/library"));
 
@@ -355,6 +360,27 @@ public final class Bookrooms {
             }
         }
         return out;
+    }
+
+    /**
+     * An enchanted book holding Awakening, used on a block, becomes a flying book there (and is used
+     * up, except in creative), as a spawn egg would. Called for every item used on a block (ItemMixin),
+     * on both sides: null for anything else, so the click goes on as it would.
+     */
+    public static net.minecraft.world.InteractionResult awaken(net.minecraft.world.item.context.UseOnContext context) {
+        net.minecraft.world.item.ItemStack stack = context.getItemInHand();
+        if (stack.getItem() != net.minecraft.world.item.Items.ENCHANTED_BOOK) return null;
+        net.minecraft.world.item.enchantment.ItemEnchantments stored = stack.get(net.minecraft.core.component.DataComponents.STORED_ENCHANTMENTS);
+        if (stored == null || stored.keySet().stream().noneMatch(enchantment -> enchantment.is(AWAKENING))) return null;
+        if (!(context.getLevel() instanceof ServerLevel level)) return net.minecraft.world.InteractionResult.SUCCESS;
+        BlockPos clicked = context.getClickedPos();
+        // In the block's own space when it has no shape to stand on (grass, snow), else against the face clicked.
+        BlockPos at = level.getBlockState(clicked).getCollisionShape(level, clicked).isEmpty() ? clicked : clicked.relative(context.getClickedFace());
+        if (bookType().spawn(level, at, EntitySpawnReason.SPAWN_ITEM_USE) == null) return net.minecraft.world.InteractionResult.FAIL;
+        stack.consume(1, context.getPlayer());
+        level.playSound(null, at, net.minecraft.sounds.SoundEvents.BOOK_PAGE_TURN.value(), net.minecraft.sounds.SoundSource.NEUTRAL, 1f, 1f);
+        level.gameEvent(context.getPlayer(), net.minecraft.world.level.gameevent.GameEvent.ENTITY_PLACE, at);
+        return net.minecraft.world.InteractionResult.SUCCESS;
     }
 
     /** A player used a block with an item in hand (before the item does anything). */

@@ -244,9 +244,13 @@ final class Portals {
             if (lit(level, f)) return f;
             forget(f);
         }
-        Frame made = dim == Bookrooms.DIMENSION ? buildInBookrooms(level, from) : buildInOverworld(level, from);
-        light(level, made);
-        return made;
+        // The shelves a new portal carves out of the maze are the mod's doing, not anyone's vandalism: no Archivists for them.
+        Frame[] made = new Frame[1];
+        dev.chickensplash.bookrooms.mob.Archivists.uncounted(() -> {
+            made[0] = dim == Bookrooms.DIMENSION ? buildInBookrooms(level, from) : buildInOverworld(level, from);
+            light(level, made[0]);
+        });
+        return made[0];
     }
 
     private static long sq(long v) {

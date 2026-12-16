@@ -36,8 +36,25 @@ public final class Archivists {
 
     private Archivists() {}
 
+    /** More than 0 while the mod itself is changing blocks (see {@link #uncounted}). */
+    private static int uncounted;
+
+    /**
+     * Runs the mod's own building, such as a portal carving its far side out of the maze, without the
+     * shelves it removes counting: only what players and the world do to the library brings an Archivist.
+     */
+    public static void uncounted(Runnable building) {
+        uncounted++;
+        try {
+            building.run();
+        } finally {
+            uncounted--;
+        }
+    }
+
     /** Every block change on the server passes through here (from ServerLevelMixin). */
     public static void changed(ServerLevel level, BlockPos pos, BlockState from, BlockState to) {
+        if (uncounted > 0) return;
         if (level.dimension() != Bookrooms.DIMENSION || !Bookrooms.isShelf(from) || Bookrooms.isShelf(to)) return;
         if (level.getDifficulty() == Difficulty.PEACEFUL || !generated(pos)) return;
         // Counted at the end of the tick: this is called from the middle of whatever is breaking the block.

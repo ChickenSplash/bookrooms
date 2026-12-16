@@ -30,18 +30,25 @@ import net.minecraft.world.entity.ai.goal.WaterAvoidingRandomStrollGoal;
 import net.minecraft.world.entity.ai.goal.target.HurtByTargetGoal;
 import net.minecraft.world.entity.ai.goal.target.NearestAttackableTargetGoal;
 import net.minecraft.world.entity.ai.navigation.GroundPathNavigation;
+import net.minecraft.world.entity.ai.targeting.TargetingConditions;
 import net.minecraft.world.entity.ai.navigation.PathNavigation;
 import net.minecraft.world.entity.decoration.ArmorStand;
 import net.minecraft.world.entity.monster.Creeper;
 import net.minecraft.world.entity.monster.Enderman;
 import net.minecraft.world.entity.monster.Monster;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.PathNavigationRegion;
+import net.minecraft.world.level.block.BaseFireBlock;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.LevelEvent;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.pathfinder.Path;
 import net.minecraft.world.level.pathfinder.PathFinder;
+import net.minecraft.world.level.pathfinder.PathType;
 import net.minecraft.world.level.pathfinder.WalkNodeEvaluator;
 import net.minecraft.world.entity.Mob;
+import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
@@ -51,7 +58,14 @@ import net.minecraft.world.phys.Vec3;
  * It kills everything it sees except its own kind, flying books and endermen. About 3 blocks tall, it
  * drops onto all fours wherever there is less headroom, so a 2-high gap doesn't stop it (its hitbox
  * keeps its width and only gets lower). With nothing to kill for IDLE_TICKS it walks back into a
- * bookshelf; with none in reach it wanders until it finds one.
+ * bookshelf; with none in reach it wanders until it finds one. Until then it looks after the library:
+ * it walks to any fire it finds and puts it out by hand.
+ *
+ * <p>It always knows where a player within its follow range is, seen or not, and remembers other prey
+ * for a while after losing sight of it. While it has prey it calls the books on it now and then (see
+ * {@link Nests#call}). Prey it can't get to (no way there, and out of its arms' reach) gets the
+ * Archivist itself, which goes into the nearest shelf and comes out of the one nearest its prey a few
+ * seconds later, after RELOCATE_AFTER; and after GIVE_UP_AFTER it is left alone for FORGET_TICKS.
  */
 public final class ArchivistEntity extends Monster {
     public static final AttributeSupplier ATTRIBUTES = Monster.createMonsterAttributes()
@@ -68,11 +82,26 @@ public final class ArchivistEntity extends Monster {
     private static final EntityDimensions CRAWL = EntityDimensions.scalable(WIDTH, CRAWL_HEIGHT).withEyeHeight(1.3f);
 
     /** What it is doing besides living: coming out of a shelf, or going back into one. */
-    public static final byte NORMAL = 0, EMERGING = 1, LEAVING = 2;
+    public static final byte NORMAL = 0, EMERGING = 1, LEAVING = 2, HIDDEN = 3;
     public static final int EMERGE_TICKS = 70, LEAVE_TICKS = 40;
-    /** The entity event that starts the strike on the client. */
-    private static final byte STRIKE_EVENT = 4;
-    public static final int STRIKE_TICKS = 12;
+    /** How long it stays inside the shelves between going in and coming out nearer its prey. */
+    private static final int HIDDEN_TICKS = 60;
+    /** The entity events that start the strike and the call to the books on the client. */
+    private static final byte STRIKE_EVENT = 4, SUMMON_EVENT = 61;
+    public static final int STRIKE_TICKS = 12, SUMMON_TICKS = 40;
+    /** Ticks without a way to its prey before it goes through the shelves, and before it gives up. */
+    private static final int RELOCATE_AFTER = 100, GIVE_UP_AFTER = 400;
+    /**
+     * It calls the books this many ticks into a fight, then every SUMMON_WAIT to twice that (20 to 40 seconds);
+     * and the ticks before it can go through the shelves again, and go for prey it gave up on again.
+     */
+    private static final int SUMMON_FIRST = 100, SUMMON_WAIT = 400, RELOCATE_WAIT = 600, FORGET_TICKS = 400;
+    /** How many shelves near its prey a call fills with books (2 or 3 each). */
+    private static final int SUMMON_SHELVES = 2;
+    /** How far it looks for a shelf to come out of near its prey, and for fire to put out. */
+    private static final int ARRIVE_RANGE = 12, FIRE_RANGE = 16;
+    /** How far its arms reach above its head. */
+    private static final double REACH_UP = 1.5;
     /** Nothing to kill for this long (30 seconds) and it goes back into a shelf. */
     private static final int IDLE_TICKS = 600;
     private static final int SHELF_RANGE = 16;
@@ -84,16 +113,31 @@ public final class ArchivistEntity extends Monster {
     public int stateAge;
     /** For the renderer: how far down on all fours it is, how far open the cover is (each 0 to 1, with last tick's value), and the strike's ticks left. */
     public float crawlAnim, crawlAnimO, openAnim, openAnimO;
-    public int strikeTicks;
+    public int strikeTicks, summonTicks;
+    /**
+     * For the renderer: how far its legs trail behind it on all fours, 0 (tucked under, as it comes out of a
+     * shelf, so they stay inside the shelf) to 1 (the full crawl, once it has moved off), with last tick's value.
+     */
+    public float trailAnim = 1, trailAnimO = 1;
 
     private int idle, standWait, searchWait;
     private Archivists.Spot shelf;
+    /** Ticks its prey has been out of reach with no way to it, and the waits before each answer to that can be used again. */
+    private int stuck, summonWait, relocateWait, forgetTicks;
+    /** Prey it gave up on, left alone while forgetTicks runs. */
+    private java.util.UUID forgotten;
+    /** On its way into a shelf to come out of another nearer its prey (not to leave). */
+    private boolean relocating;
+    /** The shelf it is in or passing through is under 3 blocks high: it stays on all fours. */
+    private boolean lowShelf;
     private final boolean ready;
 
     public ArchivistEntity(EntityType<? extends ArchivistEntity> type, Level level) {
         super(type, level);
         xpReward = 20;
         ready = true;
+        // It never plans a route through fire: it stops beside one and puts it out.
+        setPathfindingMalus(PathType.FIRE, -1);
     }
 
     @Override
@@ -150,16 +194,29 @@ public final class ArchivistEntity extends Monster {
     protected void registerGoals() {
         goalSelector.addGoal(0, new Busy());
         goalSelector.addGoal(1, new FloatGoal(this));
-        goalSelector.addGoal(2, new MeleeAttackGoal(this, 1.0, true));
-        goalSelector.addGoal(3, new GoIn());
-        goalSelector.addGoal(4, new WaterAvoidingRandomStrollGoal(this, 0.6));
-        goalSelector.addGoal(5, new RandomLookAroundGoal(this));
+        goalSelector.addGoal(2, new GoIn(true));
+        goalSelector.addGoal(3, new MeleeAttackGoal(this, 1.0, true));
+        goalSelector.addGoal(4, new FightFire());
+        goalSelector.addGoal(5, new GoIn(false));
+        goalSelector.addGoal(6, new WaterAvoidingRandomStrollGoal(this, 0.6));
+        goalSelector.addGoal(7, new RandomLookAroundGoal(this));
         targetSelector.addGoal(1, new HurtByTargetGoal(this, ArchivistEntity.class, BookEntity.class, Enderman.class, Creeper.class));
-        targetSelector.addGoal(2, new NearestAttackableTargetGoal<>(this, LivingEntity.class, 10, true, false, (entity, level) -> prey(entity)));
+        // Players anywhere in range, seen or not; anything else once seen, and remembered for 20 seconds out of sight.
+        targetSelector.addGoal(2, new NearestAttackableTargetGoal<>(this, Player.class, 10, false, false, (entity, level) -> prey(entity)) {
+            private final TargetingConditions unseen = TargetingConditions.forCombat().ignoreLineOfSight().selector((entity, level) -> prey(entity));
+
+            @Override
+            protected void findTarget() {
+                target = ((ServerLevel) mob.level()).getNearestPlayer(unseen.range(getFollowDistance()), mob, mob.getX(), mob.getEyeY(), mob.getZ());
+            }
+        });
+        targetSelector.addGoal(3, new NearestAttackableTargetGoal<>(this, LivingEntity.class, 10, true, false, (entity, level) -> prey(entity))
+            .setUnseenMemoryTicks(400));
     }
 
-    /** Everything alive, except its own kind, flying books and endermen. */
-    private static boolean prey(LivingEntity entity) {
+    /** Everything alive, except its own kind, flying books, endermen and creepers, and whatever it has just given up on. */
+    private boolean prey(LivingEntity entity) {
+        if (forgetTicks > 0 && entity.getUUID().equals(forgotten)) return false;
         return !(entity instanceof ArchivistEntity || entity instanceof BookEntity || entity instanceof Enderman || entity instanceof Creeper || entity instanceof ArmorStand);
     }
 
@@ -173,30 +230,121 @@ public final class ArchivistEntity extends Monster {
             crawlAnim += ((isCrawling() ? 1 : 0) - crawlAnim) * 0.25f;
             openAnim += ((isAggressive() ? 1 : 0) - openAnim) * 0.3f;
             if (strikeTicks > 0) strikeTicks--;
+            if (summonTicks > 0) summonTicks--;
+            trailAnimO = trailAnim;
+            // Its legs stay tucked while it is in a shelf, and stretch out behind it once it moves off.
+            if (state() != NORMAL) trailAnim += (0 - trailAnim) * 0.4f;
+            else if (walkAnimation.speed() > 0.15f) trailAnim = Math.min(1, trailAnim + 0.08f);
+            if (state() == EMERGING && stateAge <= 2) {
+                // Just come out: no easing into the pose it comes out in.
+                crawlAnim = crawlAnimO = isCrawling() ? 1 : 0;
+                trailAnim = trailAnimO = 0;
+            }
             return;
         }
         ServerLevel level = (ServerLevel) level();
         headroom(level);
+        if (summonWait > 0) summonWait--;
+        if (relocateWait > 0) relocateWait--;
+        if (forgetTicks > 0) forgetTicks--;
         byte state = state();
+        LivingEntity target = getTarget();
         if (state == EMERGING) {
             if (stateAge % 5 == 0) pages(level, 6);
             if (stateAge >= EMERGE_TICKS) setState(NORMAL);
         } else if (state == LEAVING) {
             if (stateAge % 5 == 0) pages(level, 6);
-            if (stateAge >= LEAVE_TICKS) discard();
-        } else if (getTarget() != null) {
+            if (stateAge < LEAVE_TICKS) return;
+            if (!relocating) {
+                discard();
+                return;
+            }
+            setInvisible(true);
+            setState(HIDDEN);
+        } else if (state == HIDDEN) {
+            if (stateAge >= HIDDEN_TICKS) reappear(level);
+        } else if (target != null) {
             idle = 0;
-            shelf = null;
+            if (!relocating) {
+                shelf = null;
+                if (summonWait <= 0) summon(level, target);
+                unreachable(level, target);
+            }
         } else {
             idle++;
+            // Not the moment it next finds something to kill: a few seconds into the fight.
+            summonWait = Math.max(summonWait, SUMMON_FIRST);
+            stuck = 0;
+            relocating = false;
         }
+    }
+
+    /** Calls the books on its prey (see {@link Nests#call}), which it does now and then for as long as it has any. */
+    private void summon(ServerLevel level, LivingEntity target) {
+        summonWait = SUMMON_WAIT + random.nextInt(SUMMON_WAIT);
+        level.broadcastEntityEvent(this, SUMMON_EVENT);
+        playSound(SoundEvents.EVOKER_PREPARE_SUMMON, 1.5f, 0.6f);
+        pages(level, 30);
+        Nests.call(level, target, SUMMON_SHELVES);
+    }
+
+    /**
+     * Counts how long its prey has been out of reach with no way to it, and answers in turn: going
+     * through the shelves, giving up.
+     */
+    private void unreachable(ServerLevel level, LivingEntity target) {
+        Path path = navigation.getPath();
+        // In reach means in sight too: against the other side of a wall its arms are long enough, and no use.
+        // A way there is a route that ends at its prey (not one to wherever it is wandering meanwhile).
+        boolean way = path != null && path.canReach() && path.getTarget().distSqr(target.blockPosition()) <= 9;
+        if (way || isWithinMeleeAttackRange(target) && getSensing().hasLineOfSight(target)) {
+            stuck = Math.max(0, stuck - 2);
+            return;
+        }
+        stuck++;
+        if (stuck == RELOCATE_AFTER && relocateWait <= 0) {
+            // Only if there is a shelf to come out of that is nearer its prey than it is now, and one here to go into.
+            Archivists.Spot there = Archivists.findSpot(level, target.blockPosition(), ARRIVE_RANGE, 2);
+            if (there == null || there.front().distSqr(target.blockPosition()) + 9 >= blockPosition().distSqr(target.blockPosition())) return;
+            shelf = Archivists.findSpot(level, blockPosition(), SHELF_RANGE, isCrawling() ? 2 : 3);
+            if (shelf == null) return;
+            relocating = true;
+            relocateWait = RELOCATE_WAIT;
+        } else if (stuck >= GIVE_UP_AFTER) {
+            forgotten = target.getUUID();
+            forgetTicks = FORGET_TICKS;
+            stuck = 0;
+            setTarget(null);
+        }
+    }
+
+    /** Out of the shelf nearest its prey (or, with nothing to go for any more, the one it went into). */
+    private void reappear(ServerLevel level) {
+        LivingEntity target = getTarget();
+        Archivists.Spot spot = target != null && target.isAlive() && target.level() == level
+            ? Archivists.findSpot(level, target.blockPosition(), ARRIVE_RANGE, 2) : null;
+        if (spot == null) spot = shelf;
+        if (spot == null) spot = Archivists.findSpot(level, blockPosition(), SHELF_RANGE, 2);
+        relocating = false;
+        shelf = null;
+        stuck = 0;
+        setInvisible(false);
+        if (spot == null) {
+            setState(NORMAL);
+            return;
+        }
+        place(spot);
+        setState(EMERGING);
+        level.playSound(null, spot.front(), SoundEvents.CHISELED_BOOKSHELF_PICKUP, SoundSource.HOSTILE, 1.5f, 0.5f);
+        pages(level, 30);
     }
 
     /** Down on all fours where it can't stand, or where the way ahead is too low to walk into; up again once there has been room for a moment. */
     private void headroom(ServerLevel level) {
         Vec3 at = position();
         AABB standing = STANDING.makeBoundingBox(at).deflate(0.05, 0, 0.05).setMinY(at.y + 0.1);
-        boolean low = !level.noCollision(this, standing);
+        // In a shelf under 3 blocks high it is on all fours whatever the room in front of it.
+        boolean low = state() != NORMAL && lowShelf || !level.noCollision(this, standing);
         if (!low) {
             Vec3 move = getDeltaMovement().multiply(1, 0, 1);
             Vec3 ahead = (move.lengthSqr() > 1.0e-4 ? move.normalize() : Vec3.directionFromRotation(0, getYRot())).scale(0.8);
@@ -232,6 +380,8 @@ public final class ArchivistEntity extends Monster {
         snapTo(spot.front().getX() + 0.5, spot.front().getY(), spot.front().getZ() + 0.5, yaw, 0);
         setYBodyRot(yaw);
         setYHeadRot(yaw);
+        lowShelf = !spot.tall();
+        if (lowShelf && !isCrawling()) entityData.set(CRAWLING, true);
     }
 
     @Override
@@ -243,13 +393,30 @@ public final class ArchivistEntity extends Monster {
     @Override
     public void handleEntityEvent(byte id) {
         if (id == STRIKE_EVENT) strikeTicks = STRIKE_TICKS;
+        else if (id == SUMMON_EVENT) summonTicks = SUMMON_TICKS;
         else super.handleEntityEvent(id);
     }
 
-    /** Its arms are long, and on all fours its hands are well ahead of its body: it reaches as far as they do. */
+    /**
+     * Its arms are long, and on all fours its hands are well ahead of its body: it reaches as far as they
+     * do, and over its head (a spider on the top row of a wall is within reach).
+     */
     @Override
     protected AABB getAttackBoundingBox(double reach) {
-        return super.getAttackBoundingBox(reach).inflate(0.6, 0, 0.6);
+        return super.getAttackBoundingBox(reach).inflate(0.6, 0, 0.6).expandTowards(0, REACH_UP, 0);
+    }
+
+    /** Inside the shelves there is nothing to hit. */
+    @Override
+    public boolean isPickable() {
+        return state() != HIDDEN && super.isPickable();
+    }
+
+    /** What it was in the middle of isn't saved: it loads as an Archivist standing there. */
+    @Override
+    protected void readAdditionalSaveData(ValueInput in) {
+        super.readAdditionalSaveData(in);
+        setInvisible(false);
     }
 
     /** Half in the shelf, it can't be hurt or shoved (as a warden digging in or out). */
@@ -321,23 +488,35 @@ public final class ArchivistEntity extends Monster {
         }
     }
 
-    /** Nothing to kill for a while: walk to a bookshelf and back into it. */
+    /**
+     * Walks to a bookshelf and back into it: to leave, with nothing to kill for a while, or (above the
+     * fight) to come out of another shelf nearer prey it can't get to.
+     */
     private final class GoIn extends Goal {
+        private final boolean toRelocate;
         private int walking;
 
-        GoIn() {
+        GoIn(boolean toRelocate) {
+            this.toRelocate = toRelocate;
             setFlags(EnumSet.of(Flag.MOVE));
         }
 
         @Override
         public boolean canUse() {
-            if (state() != NORMAL || idle < IDLE_TICKS || !(level() instanceof ServerLevel level)) return false;
+            if (state() != NORMAL || relocating != toRelocate || !(level() instanceof ServerLevel level)) return false;
+            if (toRelocate) return shelf != null;
+            if (idle < IDLE_TICKS) return false;
             if (shelf == null && searchWait-- <= 0) {
                 searchWait = 100;
                 shelf = Archivists.findSpot(level, blockPosition(), SHELF_RANGE, isCrawling() ? 2 : 3);
                 walking = 0;
             }
             return shelf != null;
+        }
+
+        @Override
+        public void start() {
+            walking = 0;
         }
 
         @Override
@@ -356,12 +535,92 @@ public final class ArchivistEntity extends Monster {
                 playSound(SoundEvents.CHISELED_BOOKSHELF_INSERT, 1.5f, 0.5f);
                 return;
             }
-            // Can't get there: forget it and look again later, wandering meanwhile.
-            if (++walking > 400) {
+            // Can't get there: forget it (and look again later, wandering meanwhile, if it was leaving).
+            if (++walking > (toRelocate ? 200 : 400)) {
                 shelf = null;
+                relocating = false;
                 return;
             }
-            if (walking % 20 == 1 || navigation.isDone()) navigation.moveTo(at.x, at.y, at.z, 0.8);
+            double speed = toRelocate ? 1.0 : 0.8;
+            if (distanceToSqr(at) < 1.5 * 1.5) {
+                // The last step is taken straight: a route counts as finished a little short of the middle of the block.
+                navigation.stop();
+                getMoveControl().setWantedPosition(at.x, at.y, at.z, speed);
+            } else if (walking % 20 == 1 || navigation.isDone()) {
+                navigation.moveTo(at.x, at.y, at.z, speed);
+            }
+        }
+    }
+
+    /**
+     * Nothing to kill: it looks after the library. It walks to the nearest fire and puts it out by hand,
+     * one block a punch, as a player does. Fire it can't get to is left alone for a while.
+     */
+    private final class FightFire extends Goal {
+        private BlockPos fire;
+        private int lookWait, punchWait, walking;
+
+        FightFire() {
+            setFlags(EnumSet.of(Flag.MOVE, Flag.LOOK));
+        }
+
+        @Override
+        public boolean canUse() {
+            if (state() != NORMAL || getTarget() != null || !(level() instanceof ServerLevel level)) return false;
+            if (fire == null && lookWait-- <= 0) {
+                lookWait = 40;
+                fire = nearestFire(level);
+                walking = 0;
+            }
+            return fire != null;
+        }
+
+        @Override
+        public boolean requiresUpdateEveryTick() {
+            return true;
+        }
+
+        @Override
+        public void tick() {
+            if (fire == null || !(level() instanceof ServerLevel level)) return;
+            idle = 0;
+            if (punchWait > 0) punchWait--;
+            if (!(level.getBlockState(fire).getBlock() instanceof BaseFireBlock)) {
+                // Out (or burnt out): on to the next one straight away.
+                fire = nearestFire(level);
+                walking = 0;
+                if (fire == null) return;
+            }
+            Vec3 at = Vec3.atCenterOf(fire);
+            getLookControl().setLookAt(at.x, at.y, at.z);
+            double dx = at.x - getX(), dz = at.z - getZ(), dy = at.y - getY();
+            if (dx * dx + dz * dz < 2.3 * 2.3 && dy > -1.5 && dy < getBbHeight() + REACH_UP) {
+                navigation.stop();
+                if (punchWait > 0) return;
+                punchWait = 12;
+                level.broadcastEntityEvent(ArchivistEntity.this, STRIKE_EVENT);
+                level.levelEvent(null, LevelEvent.SOUND_EXTINGUISH_FIRE, fire, 0);
+                level.removeBlock(fire, false);
+                return;
+            }
+            if (++walking > 300) {
+                fire = null;
+                lookWait = 200;
+                return;
+            }
+            if (walking % 20 == 1 || navigation.isDone()) navigation.moveTo(at.x, at.y, at.z, 1.0);
+        }
+
+        private BlockPos nearestFire(ServerLevel level) {
+            BlockPos around = blockPosition(), best = null;
+            double bestDistance = Double.MAX_VALUE;
+            for (BlockPos pos : BlockPos.betweenClosed(around.offset(-FIRE_RANGE, -3, -FIRE_RANGE), around.offset(FIRE_RANGE, 6, FIRE_RANGE))) {
+                double d = pos.distSqr(around);
+                if (d >= bestDistance || !level.isLoaded(pos) || !(level.getBlockState(pos).getBlock() instanceof BaseFireBlock)) continue;
+                bestDistance = d;
+                best = pos.immutable();
+            }
+            return best;
         }
     }
 }

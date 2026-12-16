@@ -16,7 +16,16 @@
             { "uv": [0, 0], "from": [-5, -0.5, -6], "size": [10, 0.5, 6] },
             { "uv": [0, 8], "from": [-4, 0, -5.5], "size": [8, 1, 5] }
           ],
-          "children": []
+          "children": [
+            {
+              "name": "leaf_upper",
+              "pivot": [0, 1, -0.5],
+              "boxes": [
+                { "uv": [26, 8], "from": [-4, 0, -5], "size": [8, 0, 5], "faces": ["down"] }
+              ],
+              "children": []
+            }
+          ]
         },
         {
           "name": "lower",
@@ -25,7 +34,16 @@
             { "uv": [0, 0], "from": [-5, 0, -6], "size": [10, 0.5, 6] },
             { "uv": [0, 16], "from": [-4, -1, -5.5], "size": [8, 1, 5] }
           ],
-          "children": []
+          "children": [
+            {
+              "name": "leaf_lower",
+              "pivot": [0, -1, -0.5],
+              "boxes": [
+                { "uv": [26, 16], "from": [-4, 0, -5], "size": [8, 0, 5], "faces": ["down"] }
+              ],
+              "children": []
+            }
+          ]
         }
       ]
     }

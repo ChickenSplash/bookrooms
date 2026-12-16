@@ -27,8 +27,12 @@ public final class Archivists {
     static final int SHELVES_EACH = 8;
     private static final int SPAWN_RANGE = 16;
 
-    /** Where one can come out or go in: the floor-level air block in front of a shelf, and the way out of the shelf. */
-    record Spot(BlockPos front, Direction out) {}
+    /**
+     * Where one can come out or go in: the floor-level air block in front of a shelf, the way out of the
+     * shelf, and whether the wall there is at least 3 blocks high (enough to hide it standing; otherwise
+     * it comes and goes on all fours).
+     */
+    record Spot(BlockPos front, Direction out, boolean tall) {}
 
     private static final List<BlockPos> broken = new ArrayList<>();
     private static Path file;
@@ -111,7 +115,7 @@ public final class Archivists {
                 boolean clear = true;
                 for (int i = 0; i < headroom && clear; i++) clear = level.getBlockState(front.above(i)).isAir();
                 if (!clear) continue;
-                best = new Spot(front.immutable(), out);
+                best = new Spot(front.immutable(), out, level.getBlockState(pos.above(2)).canOcclude());
                 bestDistance = d;
                 break;
             }

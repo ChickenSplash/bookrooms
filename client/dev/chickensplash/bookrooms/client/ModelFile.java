@@ -7,7 +7,10 @@ import dev.chickensplash.bookrooms.Bookrooms;
 import java.io.IOException;
 import java.io.Reader;
 import java.io.UncheckedIOException;
+import java.util.EnumSet;
+import java.util.Set;
 import net.minecraft.client.model.geom.PartPose;
+import net.minecraft.core.Direction;
 import net.minecraft.client.model.geom.builders.CubeListBuilder;
 import net.minecraft.client.model.geom.builders.LayerDefinition;
 import net.minecraft.client.model.geom.builders.MeshDefinition;
@@ -21,7 +24,8 @@ import net.minecraft.util.GsonHelper;
  * boxes, which the showcase page draws from too (tools/models.py copies it there). The file is in the
  * game's own terms: pixels, y down with the feet at 24, the front towards -z. A part has a name, a
  * pivot (relative to its parent's), boxes (where on the texture, the corner nearest the origin, the
- * size) and child parts that move with it.
+ * size, and optionally "faces": which of its faces to draw, by the game's names for them, down being the
+ * one at the lowest y) and child parts that move with it.
  */
 final class ModelFile {
     private ModelFile() {
@@ -45,7 +49,15 @@ final class ModelFile {
         for (JsonElement element : part.getAsJsonArray("boxes")) {
             JsonObject box = element.getAsJsonObject();
             JsonArray uv = box.getAsJsonArray("uv"), from = box.getAsJsonArray("from"), size = box.getAsJsonArray("size");
-            boxes.texOffs(uv.get(0).getAsInt(), uv.get(1).getAsInt()).addBox(f(from, 0), f(from, 1), f(from, 2), f(size, 0), f(size, 1), f(size, 2));
+            boxes.texOffs(uv.get(0).getAsInt(), uv.get(1).getAsInt());
+            if (box.has("faces")) {
+                // A flat sheet names the one face to draw: both faces of a box with no thickness are in the same place and would flicker.
+                Set<Direction> faces = EnumSet.noneOf(Direction.class);
+                for (JsonElement face : box.getAsJsonArray("faces")) faces.add(Direction.byName(face.getAsString()));
+                boxes.addBox(f(from, 0), f(from, 1), f(from, 2), f(size, 0), f(size, 1), f(size, 2), faces);
+            } else {
+                boxes.addBox(f(from, 0), f(from, 1), f(from, 2), f(size, 0), f(size, 1), f(size, 2));
+            }
         }
         JsonArray pivot = part.getAsJsonArray("pivot");
         PartDefinition made = parent.addOrReplaceChild(part.get("name").getAsString(), boxes, PartPose.offset(f(pivot, 0), f(pivot, 1), f(pivot, 2)));

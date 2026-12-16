@@ -29,6 +29,9 @@
   const flap = (speed, from, to) => (p, t) => {
     const a = from + (to - from) * (0.5 + 0.5 * Math.sin(t * speed));
     p.upper.rot = [-a, 0, 0]; p.lower.rot = [a, 0, 0];
+    // The loose pages: nearer the middle than their halves, and a little behind them.
+    const lift = a - Math.min(0.45 * (from + (to - from) * (0.5 + 0.5 * Math.sin(t * speed - 0.6))), a - 0.05);
+    p.leaf_upper.rot = [lift, 0, 0]; p.leaf_lower.rot = [-lift, 0, 0];
     p.book.pivot = [0, 20 - Math.sin(t * 2.2) * 1.2, 0]; p.book.rot = [rad(Math.sin(t * 1.3) * 6), 0, rad(Math.sin(t * 0.9) * 5)];
   };
   const mobs = {
@@ -47,6 +50,11 @@
         stand(p, t, 14 + open * 6 + hit * 12); set(p, 'cover', 0, open * 115); set(p, 'head', -8 - hit * 8);
         set(p, 'arm_l', -20 - open * 95 - hit * 30, 0, -3 - open * 8); set(p, 'arm_r', -20 - open * 95 - hit * 30, 0, 3 + open * 8);
         p.all.pivot = [0, 24, -hit * 7];
+      },
+      Summon(p, t) {
+        const q = t % 3.2, cast = ease(q / 0.5) * (1 - ease((q - 1.6) / 0.6));
+        stand(p, t); set(p, 'cover', 0, cast * 115); set(p, 'head', -8 - cast * 18);
+        set(p, 'arm_l', -11 - cast * 154, 0, -3 - cast * 22); set(p, 'arm_r', -11 - cast * 154, 0, 3 + cast * 22);
       },
     } },
     book: { camera: { distance: 42, height: 4 }, poses: { Fly: flap(9, 0.25, 1.35), Angry: flap(18, 0.2, 1.5) } },
@@ -70,7 +78,7 @@
     const [tw, th] = model.size, parts = {};
     function build(part) {
       const v = [];
-      for (const { uv: [u, t], from: [x0, y0, z0], size: [w, h, d] } of part.boxes) {
+      for (const { uv: [u, t], from: [x0, y0, z0], size: [w, h, d], faces: only } of part.boxes) {
         const x1 = x0 + w, y1 = y0 + h, z1 = z0 + d;
         const c = [[x0,y0,z0], [x1,y0,z0], [x1,y1,z0], [x0,y1,z0], [x0,y0,z1], [x1,y0,z1], [x1,y1,z1], [x0,y1,z1]];
         const faces = [
@@ -81,7 +89,10 @@
           [[5, 1, 2, 6], u + d + w, t + d, u + d + w + d, t + d + h, 0.78],     // the other side
           [[4, 5, 6, 7], u + d + w + d, t + d, u + d + w + d + w, t + d + h, 0.62], // the back
         ];
-        for (const [corners, u0, v0, u1, v1, light] of faces) {
+        // The game's names for the six, in this order; a flat sheet names the one it draws.
+        const names = ['down', 'up', 'west', 'north', 'east', 'south'];
+        for (const [n, [corners, u0, v0, u1, v1, light]] of faces.entries()) {
+          if (only && !only.includes(names[n])) continue;
           const at = [[u1, v0], [u0, v0], [u0, v1], [u1, v1]];
           for (const i of [0, 1, 2, 0, 2, 3]) v.push(...c[corners[i]], at[i][0] / tw, at[i][1] / th, light);
         }

@@ -2,7 +2,7 @@
 """Paints the flying book's texture: assets/bookrooms/textures/entity/book.png (64 x 32).
 
 Laid out for the boxes in assets/bookrooms/entity_models/book.json: both covers at (0, 0), the upper
-half's pages at (0, 8), the lower half's at (0, 16), the spine at (32, 0). Run: python3 tools/book.py
+half's pages at (0, 8), the lower half's at (0, 16), the spine at (32, 0), each half's loose page at (26, 8) and (26, 16). Run: python3 tools/book.py
 """
 import random
 from pathlib import Path
@@ -22,15 +22,16 @@ def fill(x0, y0, w, h, base, noise):
             px[x0 + x, y0 + y] = shade(base, 1 - noise + random.random() * noise * 2)
 
 def writing(x0, y0, w, h, alpha):
-    """Lines of pixel writing: words of 1 to 4 pixels with gaps between, every other row."""
-    for y in range(1, h - 1, 2):
-        x = 1
-        while x < w - 1:
-            word = 1 + random.randrange(4)
-            for i in range(min(word, w - 1 - x)):
-                r, g, b, _ = px[x0 + x + i, y0 + y]
-                px[x0 + x + i, y0 + y] = tuple(round(o * (1 - alpha) + n * alpha) for o, n in zip((r, g, b), (70, 52, 30))) + (255,)
-            x += word + 1
+    """Lines of pixel writing: words of 1 to 3 pixels with gaps between, every other column. The lines
+    run down the texture, which on the book is from the spine out to the page's edge, as writing does."""
+    for x in range(1, w - 1, 2):
+        y = 1 if x % 4 == 1 else 0
+        while y < h - 1:
+            word = 1 + random.randrange(3)
+            for i in range(min(word, h - 1 - y)):
+                r, g, b, _ = px[x0 + x, y0 + y + i]
+                px[x0 + x, y0 + y + i] = tuple(round(o * (1 - alpha) + n * alpha) for o, n in zip((r, g, b), (70, 52, 30))) + (255,)
+            y += word + 1
 
 def pages(v, open_on_top):
     """One half's block of pages, 8 x 1 x 5: its two big faces side by side, then a strip of page edges."""
@@ -41,10 +42,17 @@ def pages(v, open_on_top):
     for x in range(26):
         px[x, v + 5] = shade("#e6d9b8", 0.9 if x % 2 else 1)
 
+def leaf(u, v):
+    """A loose page, 8 x 5 and flat: the model draws one face of it only (seen from both sides)."""
+    fill(u + 5, v, 8, 5, "#f4ead0", 0.04)
+    writing(u + 5, v, 8, 5, 0.35)
+
 fill(0, 0, 32, 7, "#5b3320", 0.1)      # the covers: leather on every face
 fill(32, 0, 21, 4, "#5b3320", 0.1)     # the spine
 pages(8, open_on_top=False)            # upper half: the written page faces down, into the book
 pages(16, open_on_top=True)            # lower half: the written page faces up
+leaf(26, 8)                            # the loose page over the upper half's pages
+leaf(26, 16)                           # and the one over the lower half's
 
 out = Path(__file__).resolve().parent.parent / "assets/bookrooms/textures/entity/book.png"
 img.save(out)

@@ -31,7 +31,6 @@ import net.minecraft.world.level.block.entity.LecternBlockEntity;
 import net.minecraft.world.level.block.entity.SpawnerBlockEntity;
 import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.level.block.LecternBlock;
-import net.minecraft.world.level.storage.loot.BuiltInLootTables;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.WorldGenRegion;
@@ -189,12 +188,10 @@ public final class MazeChunkGenerator extends ChunkGenerator {
                             lectern.setBook(Gibberish.book(Layout.random(seed, x, z, y, 15)));
                             chunk.setBlockEntity(lectern);
                         } else if (Layout.isChest(column[y])) {
-                            // A vanilla loot-table chest: it rolls the stronghold library table when first opened
-                            // (the abandoned mineshaft one in The Webs).
+                            // A loot-table chest: it rolls the mod's own table when first opened (the stronghold
+                            // library's books and paper, and written books of gibberish).
                             ChestBlockEntity chest = new ChestBlockEntity(pos.immutable(), state);
-                            boolean webs = Layout.zone(seed, Math.floorDiv(x, Layout.REGION), Math.floorDiv(z, Layout.REGION),
-                                Layout.levelOf(y)) == Layout.Zone.WEBS;
-                            chest.setLootTable(webs ? BuiltInLootTables.ABANDONED_MINESHAFT : BuiltInLootTables.STRONGHOLD_LIBRARY);
+                            chest.setLootTable(Bookrooms.CHEST_LOOT);
                             chest.setLootTableSeed(Layout.random(seed, x, z, y, 13).nextLong());
                             chunk.setBlockEntity(chest);
                         } else if (column[y] == Layout.SPAWNER) {

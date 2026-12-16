@@ -73,9 +73,9 @@ public class Check {
                 if (!s.contains(x, z)) continue;
                 int[] to = null;
                 if (s.kind() == Layout.SPIRAL) {
-                    int[] in = Layout.RING[s.place(0)], out = Layout.RING[s.place(12)];
-                    if (level == s.gap() && x == s.x0() + in[0] && z == s.z0() + in[1]) to = new int[] {s.gap() + 1, s.x0() + out[0], s.z0() + out[1]};
-                    if (level == s.gap() + 1 && x == s.x0() + out[0] && z == s.z0() + out[1]) to = new int[] {s.gap(), s.x0() + in[0], s.z0() + in[1]};
+                    int[] e = Layout.spiralEnds(s);
+                    if (level == s.gap() && x == e[0] && z == e[1]) to = new int[] {s.gap() + 1, e[2], e[3]};
+                    if (level == s.gap() + 1 && x == e[2] && z == e[3]) to = new int[] {s.gap(), e[0], e[1]};
                 } else {
                     int u = s.u(x, z), v = s.v(x, z);
                     int[][] step = {{0, -1}, {1, 0}, {0, 1}, {-1, 0}};

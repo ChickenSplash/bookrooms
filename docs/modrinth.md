@@ -12,11 +12,11 @@
 ## Inside
 
 - **Five levels** in five zones: The Stacks, The Narrows, The Halls, The Reading Rooms and The Webs (cobwebs and cave spider spawners)
-- **Between levels**: spiral staircases, stairs that carry a corridor on up, stairwells, and big openings dropping through up to four floors
+- **Between levels**: stairs that carry a corridor on up, spiral staircases in bookshelf towers, the odd stairwell, and big openings dropping through up to four floors
 - **Loot to find**: chests, lecterns full of nonsense books, chiseled bookshelves, and rare enchanting rooms
 - **Darkness**: the only light is the odd hanging lantern, so bring torches
 - **Flying books** live in book nests, bookshelves that look like any other. They wander out and back like bees and leave you alone, until you break a bookshelf near them or hit one. Take a nest home with Silk Touch
-- **The Archivist** comes out of the shelves when too many of them are broken, and crawls after you through gaps you thought were safe
+- **The Archivist** comes out of the shelves when too many of them are broken, and crawls after you through gaps you thought were safe. It sends the books after you as it fights, and if you hide where it can't reach, it comes through the shelves
 - **Endermen** turn up now and then
 - **`/bookrooms`** tells you which level and zone you're in
 

@@ -118,6 +118,41 @@ public final class Nests {
         }
     }
 
+    /** How far from its prey an Archivist's call reaches the books and nests already there, and how far it looks for shelves to fill. */
+    private static final double CALL_RANGE = 16;
+    private static final int CALL_SHELVES_RANGE = 10;
+
+    /**
+     * An Archivist's call: every book in the air and every nest within CALL_RANGE of its prey goes for them,
+     * and the nearest plain bookshelves to them with an open face become nests of 2 or 3 books, as the
+     * generator makes them, which come out after them too. The books go home to those nests afterwards.
+     * Returns how many shelves it filled.
+     */
+    static int call(ServerLevel level, LivingEntity prey, int shelves) {
+        if (!prey(prey)) return 0;
+        Vec3 at = prey.position();
+        double r = CALL_RANGE;
+        for (BookEntity book : level.getEntitiesOfClass(BookEntity.class, AABB.ofSize(at, 2 * r, 2 * r, 2 * r))) book.anger(prey);
+        for (BookNestBlockEntity nest : nests(level, at, r)) nest.releaseAll(level, prey);
+        BlockPos around = prey.blockPosition();
+        java.util.List<BlockPos> found = new java.util.ArrayList<>();
+        int range = CALL_SHELVES_RANGE;
+        for (BlockPos pos : BlockPos.betweenClosed(around.offset(-range, -2, -range), around.offset(range, 4, range))) {
+            if (level.isLoaded(pos) && level.getBlockState(pos).is(Blocks.BOOKSHELF) && door(level, pos) != null) found.add(pos.immutable());
+        }
+        found.sort(java.util.Comparator.comparingDouble(pos -> pos.distSqr(around)));
+        int filled = 0;
+        for (BlockPos pos : found) {
+            if (filled >= shelves) break;
+            level.setBlockAndUpdate(pos, Bookrooms.nestBlock().defaultBlockState());
+            if (!(level.getBlockEntity(pos) instanceof BookNestBlockEntity nest)) continue;
+            nest.fill(2 + level.getRandom().nextInt(2));
+            nest.releaseAll(level, prey);
+            filled++;
+        }
+        return filled;
+    }
+
     /** The nests within a distance of a point, found from the loaded chunks' block entities (no block scanning). */
     public static java.util.List<BookNestBlockEntity> nests(ServerLevel level, Vec3 at, double range) {
         java.util.List<BookNestBlockEntity> found = new java.util.ArrayList<>();

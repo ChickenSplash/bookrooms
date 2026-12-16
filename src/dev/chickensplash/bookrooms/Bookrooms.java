@@ -79,6 +79,11 @@ public final class Bookrooms {
     /** The portal block's id. */
     public static final Identifier PORTAL = Identifier.fromNamespaceAndPath(ID, "portal");
 
+    /** The loot function that writes a book of gibberish (see {@link GibberishFunction}) and the chests' loot table that uses it. */
+    public static final Identifier GIBBERISH = Identifier.fromNamespaceAndPath(ID, "gibberish");
+    public static final ResourceKey<net.minecraft.world.level.storage.loot.LootTable> CHEST_LOOT =
+        ResourceKey.create(Registries.LOOT_TABLE, Identifier.fromNamespaceAndPath(ID, "chests/library"));
+
     private static PortalBlock portalBlock;
 
     /** The flying book's id (see {@link BookEntity}). */
@@ -306,13 +311,13 @@ public final class Bookrooms {
                 }
             }
             case SPIRAL -> {
-                // Outside the ring, by the way in (the place before the first step), looking at the pillar.
+                // Outside the way in, looking through it at the first flight.
+                float[] yaw = {180, -90, 0, 90};
                 for (Layout.Stair st : Layout.stairs(seed, rx, rz)) {
                     if (st.kind() != Layout.SPIRAL) continue;
-                    int[] in = Layout.RING[st.place(0)];
-                    float yaw = (float) Math.toDegrees(Math.atan2(in[0], -in[1]));
-                    out.add(new Found(st.x0() + 3 * in[0] + 0.5, Layout.floorY(st.gap()) + 1, st.z0() + 3 * in[1] + 0.5, yaw,
-                        feature.title + " (levels " + (st.gap() + 1) + " up to " + (st.gap() + 2) + ")"));
+                    int[] at = st.spiralAt(-1, st.wall() + 2);
+                    out.add(new Found(at[0] + 0.5, Layout.floorY(st.gap()) + 1, at[1] + 0.5, yaw[st.spiralDir(0)],
+                        feature.title + " (levels " + (st.gap() + 1) + " up to " + (st.gap() + 2) + ", flights " + st.flight() + " wide)"));
                 }
             }
             case ENCHANTING -> {

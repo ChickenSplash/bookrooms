@@ -2,13 +2,15 @@
 
 # Bookrooms
 
-A mod for Minecraft 26.4, for Fabric and NeoForge, that adds the Bookrooms: an endless, dark library maze of bookshelves, five levels deep, lit by the odd hanging lantern.
+A mod for Minecraft 26.4, for Fabric, NeoForge and Forge, that adds the Bookrooms: an endless, dark library maze of bookshelves, five levels deep, lit by the odd hanging lantern.
 
 **Vanilla plus.** Install it on the server and on every player's client. Apart from the portal block, everything is built from vanilla blocks, so a world stays vanilla if the mod is removed.
 
-![A lectern in a long corridor](showcase/shots/lectern.webp)
+[![Watch the trailer: the Archivist rearing up among flying books, with the words "Don't break the shelves"](showcase/trailer.webp)](https://www.youtube.com/watch?v=v54zYLFuDqY)
 
-**[See the website and screenshots](https://minecraft-mods.chickensplash.dpdns.org/bookrooms/)**
+**[Watch the trailer on YouTube](https://www.youtube.com/watch?v=v54zYLFuDqY)** · **[See the website and screenshots](https://minecraft-mods.chickensplash.dpdns.org/bookrooms/)**
+
+![A lectern in a long corridor](showcase/shots/lectern.webp)
 
 ## Getting in
 

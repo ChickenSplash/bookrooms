@@ -30,6 +30,11 @@ img{display:block;max-width:100%}
 .in{max-width:1240px;margin:0 auto;padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
 .band{padding-block:clamp(48px,7vw,100px)}
 .band.alt{background:#0f0c08}
+.trailer{display:block;position:relative;aspect-ratio:16/9;margin-top:clamp(18px,3vw,32px);background:#000;border:1px solid var(--edge);overflow:hidden}
+.trailer img,.trailer iframe{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border:0}
+.trailer .btn{position:absolute;left:5%;bottom:8%;white-space:nowrap;font-size:clamp(16px,2.2vw,26px);padding:clamp(8px,1.2vw,14px) clamp(14px,2.2vw,26px);box-shadow:inset 0 -4px 0 rgb(0 0 0/.35),0 10px 40px rgb(0 0 0/.6)}
+.trailer .btn svg{width:.8em;height:.8em;fill:currentColor}
+.trailer:hover .btn{border-color:var(--ink)}
 header{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:rgb(12 10 7/.86);backdrop-filter:blur(8px);border-bottom:1px solid var(--edge)}
 body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);background:var(--bg);z-index:6}
 header .in{display:flex;align-items:center;gap:20px;height:60px}
@@ -136,6 +141,7 @@ footer{border-top:1px solid var(--edge);color:var(--dim);font-size:14px;padding-
   <div class="in">
     <a class="brand" href="#top"><img src="logo.svg" alt="">Bookrooms</a>
     <nav>
+      <a href="#trailer">Trailer</a>
       <a href="#portal">Portal</a>
       <a href="#mobs">Mobs</a>
       <a href="#screenshots">Screenshots</a>
@@ -156,6 +162,16 @@ footer{border-top:1px solid var(--edge);color:var(--dim);font-size:14px;padding-
       <a class="btn" href="https://www.curseforge.com/projects/1875468">CurseForge</a>
     </div>
     <div class="facts"><span><b>Vanilla</b> plus</span><span>Minecraft <b>26.4</b> · Fabric, NeoForge or Forge</span><span>On the server <b>and</b> every player</span></div>
+  </div>
+</section>
+
+<section class="band alt" id="trailer">
+  <div class="in">
+    <h2>Watch the trailer</h2>
+    <a class="trailer" id="trailer-link" href="https://www.youtube.com/watch?v=v54zYLFuDqY" data-video="v54zYLFuDqY">
+      <img src="trailer.webp" width="1280" height="720" alt="The Archivist rearing up in a corridor of bookshelves with books flying at the camera, and the words: Don't break the shelves">
+      <span class="btn main"><svg viewBox="0 0 10 10" aria-hidden="true"><path d="M1 0l9 5-9 5z"/></svg>Play</span>
+    </a>
   </div>
 </section>
 
@@ -231,6 +247,20 @@ footer{border-top:1px solid var(--edge);color:var(--dim);font-size:14px;padding-
 <footer><div class="in">Bookrooms by ChickenSplash · <a href="https://github.com/ChickenSplash/bookrooms">Source</a> · GPL-3.0-or-later · Not affiliated with Mojang or Microsoft. Bookshelf, lantern and block-breaking textures are Mojang's; the portal swirl is the mod's own. Screenshots taken with shaders.</div></footer>
 
 <script>
+// The trailer: a picture and a link to YouTube until it is clicked, then the player in its place
+// (nothing is loaded from YouTube before that).
+document.getElementById('trailer-link').addEventListener('click', e => {
+  const a = e.currentTarget, f = document.createElement('iframe');
+  e.preventDefault();
+  f.src = 'https://www.youtube-nocookie.com/embed/' + a.dataset.video + '?autoplay=1&rel=0';
+  f.title = 'Bookrooms trailer';
+  f.allow = 'autoplay; encrypted-media; picture-in-picture; fullscreen';
+  f.allowFullscreen = true;
+  const box = document.createElement('div');
+  box.className = 'trailer';
+  box.append(f);
+  a.replaceWith(box);
+});
 {
   // Portal: unlit, a lantern goes in, it lights, a bookshelf is broken, it goes out, and again.
   // Block and item textures from Minecraft 26.4 (Mojang's, in textures/), and the mod's own portal swirl.

@@ -248,12 +248,14 @@ footer{border-top:1px solid var(--edge);color:var(--dim);font-size:14px;padding-
 
 <script>
 // The trailer: a picture and a link to YouTube until it is clicked, then the player in its place
-// (nothing is loaded from YouTube before that).
+// (nothing is loaded from YouTube before that). The web server must allow the frame: its
+// Content-Security-Policy needs frame-src https://www.youtube-nocookie.com.
 document.getElementById('trailer-link').addEventListener('click', e => {
   const a = e.currentTarget, f = document.createElement('iframe');
   e.preventDefault();
   f.src = 'https://www.youtube-nocookie.com/embed/' + a.dataset.video + '?autoplay=1&rel=0';
   f.title = 'Bookrooms trailer';
+  f.referrerPolicy = 'strict-origin-when-cross-origin';   // YouTube refuses to play without a referrer (the site sends none by default)
   f.allow = 'autoplay; encrypted-media; picture-in-picture; fullscreen';
   f.allowFullscreen = true;
   const box = document.createElement('div');

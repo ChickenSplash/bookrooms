@@ -20,8 +20,8 @@ import net.minecraft.world.level.block.state.BlockState;
  * stored: each shelf is its own roll.
  */
 public final class Archivists {
-    /** The chance each shelf broken brings one (1 in 8 would match the old count of 8; a little more often). */
-    static final double CHANCE = 0.16;
+    /** The chance each shelf broken brings one: 1 in 8, as common as the old count of 8. */
+    static final double CHANCE = 0.125;
     /** How far from the shelf broken (and from any player) it comes out: no closer than MIN_GAP, no further than NEAR if it can. */
     private static final int MIN_GAP = 3, NEAR = 5;
     /** How far it may look when there is nowhere within NEAR. */

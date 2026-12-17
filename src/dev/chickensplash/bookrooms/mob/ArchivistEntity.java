@@ -3,6 +3,8 @@ package dev.chickensplash.bookrooms.mob;
 import dev.chickensplash.bookrooms.Bookrooms;
 
 import java.util.EnumSet;
+import java.util.HashMap;
+import java.util.Map;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.BlockParticleOption;
 import net.minecraft.core.particles.ParticleTypes;
@@ -558,8 +560,13 @@ public final class ArchivistEntity extends Monster {
      * one block a punch, as a player does. Fire it can't get to is left alone for a while.
      */
     private final class FightFire extends Goal {
+        /** How long without getting any nearer before it leaves a fire, and how long it then leaves it alone. */
+        private static final int STUCK = 60, SKIP = 600;
         private BlockPos fire;
-        private int lookWait, punchWait, walking;
+        private int lookWait, punchWait, stuck;
+        private double nearest;
+        /** Fires it couldn't reach, and the game time until which it leaves each alone. */
+        private final Map<BlockPos, Long> skipped = new HashMap<>();
 
         FightFire() {
             setFlags(EnumSet.of(Flag.MOVE, Flag.LOOK));
@@ -570,8 +577,7 @@ public final class ArchivistEntity extends Monster {
             if (state() != NORMAL || getTarget() != null || !(level() instanceof ServerLevel level)) return false;
             if (fire == null && lookWait-- <= 0) {
                 lookWait = 40;
-                fire = nearestFire(level);
-                walking = 0;
+                pickFire(level);
             }
             return fire != null;
         }
@@ -588,14 +594,12 @@ public final class ArchivistEntity extends Monster {
             if (punchWait > 0) punchWait--;
             if (!(level.getBlockState(fire).getBlock() instanceof BaseFireBlock)) {
                 // Out (or burnt out): on to the next one straight away.
-                fire = nearestFire(level);
-                walking = 0;
+                pickFire(level);
                 if (fire == null) return;
             }
             Vec3 at = Vec3.atCenterOf(fire);
             getLookControl().setLookAt(at.x, at.y, at.z);
-            double dx = at.x - getX(), dz = at.z - getZ(), dy = at.y - getY();
-            if (dx * dx + dz * dz < 2.3 * 2.3 && dy > -1.5 && dy < getBbHeight() + REACH_UP) {
+            if (inReach(position(), at)) {
                 navigation.stop();
                 if (punchWait > 0) return;
                 punchWait = 12;
@@ -604,12 +608,55 @@ public final class ArchivistEntity extends Monster {
                 level.removeBlock(fire, false);
                 return;
             }
-            if (++walking > 300) {
-                fire = null;
-                lookWait = 200;
+            // Getting no nearer (a fire too high, or a route that ran out): leave it and try another.
+            double d = distanceToSqr(at);
+            if (d < nearest - 0.25) {
+                nearest = d;
+                stuck = 0;
+            } else if (++stuck > STUCK) {
+                skip(level, fire);
+                pickFire(level);
                 return;
             }
-            if (walking % 20 == 1 || navigation.isDone()) navigation.moveTo(at.x, at.y, at.z, 1.0);
+            if (stuck % 20 == 1 || navigation.isDone()) navigation.moveTo(at.x, at.y, at.z, 1.0);
+        }
+
+        /** Whether it can punch a fire at this point from standing at that one. */
+        private boolean inReach(Vec3 from, Vec3 at) {
+            double dx = at.x - from.x, dz = at.z - from.z, dy = at.y - from.y;
+            return dx * dx + dz * dz < 2.3 * 2.3 && dy > -1.5 && dy < getBbHeight() + REACH_UP;
+        }
+
+        private void skip(ServerLevel level, BlockPos pos) {
+            skipped.put(pos, level.getGameTime() + SKIP);
+        }
+
+        /**
+         * The nearest fire whose route ends somewhere it can be punched from, setting aside each one that
+         * can't before trying the next (a few at most, so a library ablaze doesn't stall the server).
+         */
+        private void pickFire(ServerLevel level) {
+            long now = level.getGameTime();
+            skipped.values().removeIf(until -> until <= now);
+            fire = null;
+            stuck = 0;
+            nearest = Double.MAX_VALUE;
+            for (int tries = 0; tries < 4; tries++) {
+                BlockPos found = nearestFire(level);
+                if (found == null) return;
+                Vec3 at = Vec3.atCenterOf(found);
+                if (inReach(position(), at)) {
+                    fire = found;
+                    return;
+                }
+                Path path = navigation.createPath(found, 1);
+                if (path != null && path.getEndNode() != null && inReach(Vec3.atBottomCenterOf(path.getEndNode().asBlockPos()), at)) {
+                    fire = found;
+                    navigation.moveTo(path, 1.0);
+                    return;
+                }
+                skip(level, found);
+            }
         }
 
         private BlockPos nearestFire(ServerLevel level) {
@@ -617,7 +664,7 @@ public final class ArchivistEntity extends Monster {
             double bestDistance = Double.MAX_VALUE;
             for (BlockPos pos : BlockPos.betweenClosed(around.offset(-FIRE_RANGE, -3, -FIRE_RANGE), around.offset(FIRE_RANGE, 6, FIRE_RANGE))) {
                 double d = pos.distSqr(around);
-                if (d >= bestDistance || !level.isLoaded(pos) || !(level.getBlockState(pos).getBlock() instanceof BaseFireBlock)) continue;
+                if (d >= bestDistance || !level.isLoaded(pos) || !(level.getBlockState(pos).getBlock() instanceof BaseFireBlock) || skipped.containsKey(pos)) continue;
                 bestDistance = d;
                 best = pos.immutable();
             }

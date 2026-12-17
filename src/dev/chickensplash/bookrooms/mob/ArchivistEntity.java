@@ -58,14 +58,14 @@ import net.minecraft.world.phys.Vec3;
 /**
  * The Archivist: a tall, hunched figure in a robe of pages with a closed book for a face. One comes out
  * of a bookshelf now and then when a generated shelf is broken in the Bookrooms ({@link Archivists#CHANCE}).
- * It kills everything it sees except its own kind, flying books and endermen. About 3 blocks tall, it
+ * It kills everything it sees except its own kind, flying books, endermen, creepers and bats. About 3 blocks tall, it
  * drops onto all fours wherever there is less headroom, so a 2-high gap doesn't stop it (its hitbox
  * keeps its width and only gets lower). With nothing to kill for IDLE_TICKS it walks back into a
  * bookshelf; with none in reach it wanders until it finds one. Until then it looks after the library:
  * it walks to any fire it finds and puts it out by hand.
  *
- * <p>It always knows where a player within its follow range is, seen or not, and remembers other prey
- * for a while after losing sight of it. While it has prey it calls the books on it now and then (see
+ * <p>It goes for the nearest prey it sees, players and mobs alike, and once it has seen it knows where
+ * it is, seen or not, until it is out of its follow range. While it has prey it calls the books on it now and then (see
  * {@link Nests#call}). Prey it can't get to (no way there, and out of its arms' reach) gets the
  * Archivist itself, which goes into the nearest shelf and comes out of the one nearest its prey a few
  * seconds later, after RELOCATE_AFTER; and after GIVE_UP_AFTER it is left alone for FORGET_TICKS.
@@ -204,22 +204,23 @@ public final class ArchivistEntity extends Monster {
         goalSelector.addGoal(6, new WaterAvoidingRandomStrollGoal(this, 0.6));
         goalSelector.addGoal(7, new RandomLookAroundGoal(this));
         targetSelector.addGoal(1, new HurtByTargetGoal(this, ArchivistEntity.class, BookEntity.class, Enderman.class, Creeper.class));
-        // Players anywhere in range, seen or not; anything else once seen, and remembered for 20 seconds out of sight.
-        targetSelector.addGoal(2, new NearestAttackableTargetGoal<>(this, Player.class, 10, false, false, (entity, level) -> prey(entity)) {
-            private final TargetingConditions unseen = TargetingConditions.forCombat().ignoreLineOfSight().selector((entity, level) -> prey(entity));
-
+        // The nearest prey it sees, player or not; once seen, followed seen or not until it is out of range.
+        targetSelector.addGoal(2, new NearestAttackableTargetGoal<>(this, LivingEntity.class, 10, false, false, (entity, level) -> prey(entity)) {
             @Override
-            protected void findTarget() {
-                target = ((ServerLevel) mob.level()).getNearestPlayer(unseen.range(getFollowDistance()), mob, mob.getX(), mob.getEyeY(), mob.getZ());
+            protected AABB getTargetSearchArea(double range) {
+                return mob.getBoundingBox().inflate(range);
             }
         });
-        targetSelector.addGoal(3, new NearestAttackableTargetGoal<>(this, LivingEntity.class, 10, true, false, (entity, level) -> prey(entity))
-            .setUnseenMemoryTicks(400));
     }
 
     /** Everything alive, except its own kind, flying books, endermen, creepers and bats, and whatever it has just given up on. */
     private boolean prey(LivingEntity entity) {
         if (forgetTicks > 0 && entity.getUUID().equals(forgotten)) return false;
+        return isPrey(entity);
+    }
+
+    /** What any Archivist hunts: everything alive except its own kind, flying books, endermen, creepers and bats. */
+    static boolean isPrey(LivingEntity entity) {
         return !(entity instanceof ArchivistEntity || entity instanceof BookEntity || entity instanceof Enderman || entity instanceof Creeper || entity instanceof Bat || entity instanceof ArmorStand);
     }
 
@@ -366,6 +367,17 @@ public final class ArchivistEntity extends Monster {
     private void pages(ServerLevel level, int count) {
         level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, Blocks.BOOKSHELF.defaultBlockState()),
             getX(), getY() + getBbHeight() * 0.5, getZ(), count, 0.3, getBbHeight() * 0.3, 0.3, 0.05);
+    }
+
+    /**
+     * Whether, standing at a spot (before it is in the world), it has a walk of at most so many steps to a
+     * position: used to choose where to come out (see {@link Archivists#spawnSpot}).
+     */
+    boolean canWalk(Archivists.Spot from, BlockPos to, int steps) {
+        setPos(Vec3.atBottomCenterOf(from.front()));
+        setOnGround(true);
+        Path path = navigation.createPath(to, 1);
+        return path != null && path.canReach() && path.getNodeCount() <= steps;
     }
 
     /** Comes out of the shelf behind this spot, facing away from it. */

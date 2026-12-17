@@ -3,15 +3,22 @@ package dev.chickensplash.bookrooms.mob;
 import dev.chickensplash.bookrooms.Bookrooms;
 
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.Random;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.Difficulty;
 import net.minecraft.world.entity.EntitySpawnReason;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
 
 /**
  * When the Archivists come. Every bookshelf the generator placed in the Bookrooms that stops being a
@@ -26,6 +33,10 @@ public final class Archivists {
     private static final int MIN_GAP = 3, NEAR = 5;
     /** How far it may look when there is nowhere within NEAR. */
     private static final int SPAWN_RANGE = 16;
+    /** How near the shelf whoever broke it is looked for, and the longest walk to them that counts as near. */
+    private static final int NEAR_BREAKER = 6, WALK = 20;
+    /** The most routes planned for one Archivist coming out, so a library full of shelves can't stall the server. */
+    private static final int MAX_ROUTES = 24;
 
     /**
      * Where one can come out or go in: the floor-level air block in front of a shelf, the way out of the
@@ -77,31 +88,68 @@ public final class Archivists {
         if (level == null) return;
         for (BlockPos pos : rolls) {
             if (level.getRandom().nextDouble() >= CHANCE) continue;
+            ArchivistEntity archivist = Bookrooms.archivistType().create(level, EntitySpawnReason.TRIGGERED);
+            if (archivist == null) continue;
             // With nowhere to come out near here, this one doesn't come.
-            Spot spot = spawnSpot(level, pos);
-            ArchivistEntity archivist = spot == null ? null : Bookrooms.archivistType().create(level, EntitySpawnReason.TRIGGERED);
-            if (archivist != null) archivist.emerge(level, spot);
+            Spot spot = spawnSpot(level, pos, archivist);
+            if (spot != null) archivist.emerge(level, spot);
         }
     }
 
     /**
      * Where one comes out for a shelf broken here: never within MIN_GAP of it or of a player, so it doesn't
-     * step out of the very next shelf. In order of preference, a random one of: a wall 3 high with room to
-     * stand within NEAR; any wall within NEAR; then the same out to SPAWN_RANGE. Each on the same level of
-     * the Bookrooms first.
+     * step out of the very next shelf. Best is a spot with a short walk (WALK steps) to whoever broke it,
+     * taken to be the nearest prey within NEAR_BREAKER of the shelf (or the shelf itself, for fire and
+     * explosions with nobody there), so it doesn't come out on the far side of a wall. Then, in order, a
+     * random one of: a wall 3 high with room to stand within NEAR; any wall within NEAR; the same out to
+     * SPAWN_RANGE; each on the same level of the Bookrooms first. Only with no walk from anywhere does it
+     * take a spot without one, by the same order.
      */
-    static Spot spawnSpot(ServerLevel level, BlockPos around) {
+    static Spot spawnSpot(ServerLevel level, BlockPos around, ArchivistEntity archivist) {
         List<Player> players = new ArrayList<>(level.players());
-        for (int range : new int[] {NEAR, SPAWN_RANGE}) {
-            for (boolean tall : new boolean[] {true, false}) {
-                for (boolean sameLevel : new boolean[] {true, false}) {
-                    List<Spot> spots = spots(level, around, range, tall ? 3 : 2, sameLevel);
-                    spots.removeIf(s -> (tall && !s.tall()) || horizontal(s.front(), around) > range * range || tooClose(s.front(), around, players));
-                    if (!spots.isEmpty()) return spots.get(level.getRandom().nextInt(spots.size()));
+        BlockPos goal = breaker(level, around);
+        List<Spot> all = spots(level, around, SPAWN_RANGE, 2, false);
+        all.removeIf(s -> tooClose(s.front(), around, players));
+        Map<Spot, Boolean> walks = new HashMap<>();
+        for (boolean walk : new boolean[] {true, false}) {
+            for (int range : new int[] {NEAR, SPAWN_RANGE}) {
+                for (boolean tall : new boolean[] {true, false}) {
+                    for (boolean sameLevel : new boolean[] {true, false}) {
+                        List<Spot> spots = new ArrayList<>();
+                        for (Spot s : all) {
+                            if (horizontal(s.front(), around) > range * range) continue;
+                            if (tall && !(s.tall() && level.getBlockState(s.front().above(2)).isAir())) continue;
+                            if (sameLevel && Bookrooms.levelOf(s.front().getY()) != Bookrooms.levelOf(around.getY())) continue;
+                            spots.add(s);
+                        }
+                        Collections.shuffle(spots, new Random(level.getRandom().nextLong()));
+                        for (Spot s : spots) {
+                            if (!walk) return s;
+                            Boolean known = walks.get(s);
+                            if (known == null) {
+                                // A route planned for each spot tried, but only so many: past that, no walk is found.
+                                if (walks.size() >= MAX_ROUTES) continue;
+                                known = archivist.canWalk(s, goal, WALK);
+                                walks.put(s, known);
+                            }
+                            if (known) return s;
+                        }
+                    }
                 }
             }
         }
         return null;
+    }
+
+    /** The nearest prey within NEAR_BREAKER of a shelf just broken (most likely whoever broke it), or the shelf. */
+    private static BlockPos breaker(ServerLevel level, BlockPos shelf) {
+        Vec3 at = Vec3.atCenterOf(shelf);
+        LivingEntity nearest = null;
+        for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, new AABB(shelf).inflate(NEAR_BREAKER),
+                e -> e.isAlive() && !e.isSpectator() && ArchivistEntity.isPrey(e))) {
+            if (nearest == null || e.distanceToSqr(at) < nearest.distanceToSqr(at)) nearest = e;
+        }
+        return nearest != null ? nearest.blockPosition() : shelf;
     }
 
     private static boolean tooClose(BlockPos front, BlockPos around, List<Player> players) {

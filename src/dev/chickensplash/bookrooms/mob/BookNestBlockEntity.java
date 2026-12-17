@@ -4,6 +4,7 @@ import dev.chickensplash.bookrooms.Bookrooms;
 
 import java.util.ArrayList;
 import java.util.List;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.component.DataComponentGetter;
 import net.minecraft.core.component.DataComponentMap;
@@ -35,6 +36,9 @@ public final class BookNestBlockEntity extends BlockEntity {
     public static final int MAX = 6;
     /** How often, on average, one book leaves for a wander: 5 minutes. */
     private static final int OUTING_TICKS = 6000;
+    /** Books only come out for a wander while fewer than CAP are already out within CAP_RANGE of the nest. */
+    private static final int CAP = 12;
+    private static final double CAP_RANGE = 48;
     /** Left out of a stored book: where it was and who it was, which it gets afresh on the way out. */
     private static final String[] FORGOTTEN = {"Pos", "Motion", "Rotation", "UUID", "fall_distance", "Fire", "OnGround", "HurtTime", "nest"};
 
@@ -61,8 +65,10 @@ public final class BookNestBlockEntity extends BlockEntity {
             level.setBlockAndUpdate(pos, Blocks.BOOKSHELF.defaultBlockState());
             return;
         }
-        // As bees leave a hive: wherever the nest ticks (within simulation distance), seen or not.
-        if (level.getRandom().nextInt(OUTING_TICKS) < nest.books.size() && Nests.door(level, pos) != null) nest.release(server, null);
+        // As bees leave a hive: wherever the nest ticks (within simulation distance), seen or not, but only
+        // while the books already out round here are few, as the game caps mobs (or there would be thousands).
+        if (level.getRandom().nextInt(OUTING_TICKS) < nest.books.size() && Nests.door(level, pos) != null
+            && level.getEntitiesOfClass(BookEntity.class, new AABB(pos).inflate(CAP_RANGE)).size() < CAP) nest.release(server, null);
     }
 
     /** A book flies in. False if the nest is full. */

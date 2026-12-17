@@ -1,0 +1,11 @@
+{
+  "values": [
+    "#minecraft:bats_spawnable_on",
+    "minecraft:sandstone",
+    "minecraft:stone_bricks",
+    "minecraft:mossy_stone_bricks",
+    "minecraft:cracked_stone_bricks",
+    "minecraft:cobblestone",
+    "minecraft:mossy_cobblestone"
+  ]
+}

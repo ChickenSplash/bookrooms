@@ -13,6 +13,7 @@
     "EntityRenderersMixin"
   ],
   "mixins": [
+    "BatMixin",
     "CreativeModeTabMixin",
     "DefaultAttributesMixin",
     "FireBlockMixin",

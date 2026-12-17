@@ -55,7 +55,7 @@ import net.minecraft.world.phys.Vec3;
 
 /**
  * The Archivist: a tall, hunched figure in a robe of pages with a closed book for a face. One comes out
- * of a bookshelf for every {@link Archivists#SHELVES_EACH} generated shelves broken in the Bookrooms.
+ * of a bookshelf now and then when a generated shelf is broken in the Bookrooms ({@link Archivists#CHANCE}).
  * It kills everything it sees except its own kind, flying books and endermen. About 3 blocks tall, it
  * drops onto all fours wherever there is less headroom, so a 2-high gap doesn't stop it (its hitbox
  * keeps its width and only gets lower). With nothing to kill for IDLE_TICKS it walks back into a

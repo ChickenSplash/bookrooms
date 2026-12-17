@@ -2,9 +2,6 @@ package dev.chickensplash.bookrooms.mob;
 
 import dev.chickensplash.bookrooms.Bookrooms;
 
-import java.io.IOException;
-import java.nio.file.Files;
-import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.core.BlockPos;
@@ -13,18 +10,21 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.Difficulty;
 import net.minecraft.world.entity.EntitySpawnReason;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.storage.LevelResource;
 
 /**
  * When the Archivists come. Every bookshelf the generator placed in the Bookrooms that stops being a
- * bookshelf, however it happens (a player, an explosion, fire, a piston), adds one to a count shared by
- * everyone. It never drains, and is kept in {@code bookrooms-shelves-broken.txt} in the world folder.
- * Every SHELVES_EACH, an {@link ArchivistEntity} comes out of the nearest bookshelf it can stand in
- * front of, within SPAWN_RANGE of the last one broken.
+ * bookshelf, however it happens (a player, an explosion, fire, a piston), has a CHANCE of bringing an
+ * {@link ArchivistEntity} out of another shelf a few blocks away (see {@link #spawnSpot}). Nothing is
+ * stored: each shelf is its own roll.
  */
 public final class Archivists {
-    static final int SHELVES_EACH = 8;
+    /** The chance each shelf broken brings one (1 in 8 would match the old count of 8; a little more often). */
+    static final double CHANCE = 0.16;
+    /** How far from the shelf broken (and from any player) it comes out: no closer than MIN_GAP, no further than NEAR if it can. */
+    private static final int MIN_GAP = 3, NEAR = 5;
+    /** How far it may look when there is nowhere within NEAR. */
     private static final int SPAWN_RANGE = 16;
 
     /**
@@ -35,8 +35,6 @@ public final class Archivists {
     record Spot(BlockPos front, Direction out, boolean tall) {}
 
     private static final List<BlockPos> broken = new ArrayList<>();
-    private static Path file;
-    private static int count;
 
     private Archivists() {}
 
@@ -61,7 +59,7 @@ public final class Archivists {
         if (uncounted > 0) return;
         if (level.dimension() != Bookrooms.DIMENSION || !Bookrooms.isShelf(from) || Bookrooms.isShelf(to)) return;
         if (level.getDifficulty() == Difficulty.PEACEFUL || !generated(pos)) return;
-        // Counted at the end of the tick: this is called from the middle of whatever is breaking the block.
+        // Rolled at the end of the tick: this is called from the middle of whatever is breaking the block.
         broken.add(pos.immutable());
     }
 
@@ -73,20 +71,48 @@ public final class Archivists {
     /** The end of every server tick (from Bookrooms.tick). */
     public static void tick(MinecraftServer server) {
         if (broken.isEmpty()) return;
-        load(server);
         ServerLevel level = server.getLevel(Bookrooms.DIMENSION);
-        BlockPos last = broken.get(broken.size() - 1);
-        count += broken.size();
+        List<BlockPos> rolls = List.copyOf(broken);
         broken.clear();
-        // With nowhere to come out near here, the count waits for the next shelf broken.
-        while (level != null && count >= SHELVES_EACH) {
-            Spot spot = findSpot(level, last, SPAWN_RANGE, 2);
+        if (level == null) return;
+        for (BlockPos pos : rolls) {
+            if (level.getRandom().nextDouble() >= CHANCE) continue;
+            // With nowhere to come out near here, this one doesn't come.
+            Spot spot = spawnSpot(level, pos);
             ArchivistEntity archivist = spot == null ? null : Bookrooms.archivistType().create(level, EntitySpawnReason.TRIGGERED);
-            if (archivist == null) break;
-            archivist.emerge(level, spot);
-            count -= SHELVES_EACH;
+            if (archivist != null) archivist.emerge(level, spot);
         }
-        save();
+    }
+
+    /**
+     * Where one comes out for a shelf broken here: never within MIN_GAP of it or of a player, so it doesn't
+     * step out of the very next shelf. In order of preference, a random one of: a wall 3 high with room to
+     * stand within NEAR; any wall within NEAR; then the same out to SPAWN_RANGE. Each on the same level of
+     * the Bookrooms first.
+     */
+    static Spot spawnSpot(ServerLevel level, BlockPos around) {
+        List<Player> players = new ArrayList<>(level.players());
+        for (int range : new int[] {NEAR, SPAWN_RANGE}) {
+            for (boolean tall : new boolean[] {true, false}) {
+                for (boolean sameLevel : new boolean[] {true, false}) {
+                    List<Spot> spots = spots(level, around, range, tall ? 3 : 2, sameLevel);
+                    spots.removeIf(s -> (tall && !s.tall()) || horizontal(s.front(), around) > range * range || tooClose(s.front(), around, players));
+                    if (!spots.isEmpty()) return spots.get(level.getRandom().nextInt(spots.size()));
+                }
+            }
+        }
+        return null;
+    }
+
+    private static boolean tooClose(BlockPos front, BlockPos around, List<Player> players) {
+        if (horizontal(front, around) < MIN_GAP * MIN_GAP) return true;
+        for (Player p : players) if (horizontal(front, p.blockPosition()) < MIN_GAP * MIN_GAP && Math.abs(front.getY() - p.getBlockY()) <= 4) return true;
+        return false;
+    }
+
+    private static int horizontal(BlockPos a, BlockPos b) {
+        int dx = a.getX() - b.getX(), dz = a.getZ() - b.getZ();
+        return dx * dx + dz * dz;
     }
 
     /**
@@ -102,11 +128,26 @@ public final class Archivists {
     private static Spot findSpot(ServerLevel level, BlockPos around, int range, int headroom, boolean sameLevel) {
         Spot best = null;
         double bestDistance = Double.MAX_VALUE;
+        for (Spot spot : spots(level, around, range, headroom, sameLevel)) {
+            double d = spot.front().relative(spot.out().getOpposite()).distSqr(around);
+            if (d < bestDistance) {
+                best = spot;
+                bestDistance = d;
+            }
+        }
+        return best;
+    }
+
+    /**
+     * Every place round a point to come out of a shelf: two bookshelves one on the other, with floor in
+     * front and so many blocks of air above it, one per shelf (its first open side).
+     */
+    private static List<Spot> spots(ServerLevel level, BlockPos around, int range, int headroom, boolean sameLevel) {
+        List<Spot> spots = new ArrayList<>();
         boolean inside = level.dimension() == Bookrooms.DIMENSION;
-        if (sameLevel && !inside) return null;
+        if (sameLevel && !inside) return spots;
         for (BlockPos pos : BlockPos.betweenClosed(around.offset(-range, -4, -range), around.offset(range, 4, range))) {
-            double d = pos.distSqr(around);
-            if (d >= bestDistance || !level.isLoaded(pos)) continue;
+            if (!level.isLoaded(pos)) continue;
             if (sameLevel && Bookrooms.levelOf(pos.getY()) != Bookrooms.levelOf(around.getY())) continue;
             if (!Bookrooms.isShelf(level.getBlockState(pos)) || !Bookrooms.isShelf(level.getBlockState(pos.above()))) continue;
             for (Direction out : Direction.Plane.HORIZONTAL) {
@@ -115,31 +156,10 @@ public final class Archivists {
                 boolean clear = true;
                 for (int i = 0; i < headroom && clear; i++) clear = level.getBlockState(front.above(i)).isAir();
                 if (!clear) continue;
-                best = new Spot(front.immutable(), out, level.getBlockState(pos.above(2)).canOcclude());
-                bestDistance = d;
+                spots.add(new Spot(front.immutable(), out, level.getBlockState(pos.above(2)).canOcclude()));
                 break;
             }
         }
-        return best;
-    }
-
-    private static void load(MinecraftServer server) {
-        Path path = server.getWorldPath(LevelResource.ROOT).resolve("bookrooms-shelves-broken.txt");
-        if (path.equals(file)) return;
-        file = path;
-        count = 0;
-        try {
-            if (Files.exists(file)) count = Integer.parseInt(Files.readString(file).trim());
-        } catch (IOException | NumberFormatException e) {
-            Bookrooms.LOG.warn("Couldn't read {}", file, e);
-        }
-    }
-
-    private static void save() {
-        try {
-            Files.writeString(file, count + "\n");
-        } catch (IOException e) {
-            Bookrooms.LOG.warn("Couldn't write {}", file, e);
-        }
+        return spots;
     }
 }

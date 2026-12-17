@@ -32,8 +32,8 @@ final class Layout {
         OAK_STAIR = 20, BIRCH_STAIR = 24, SANDSTONE_STAIR = 28, BIRCH_STAIR_TOP = 32, SANDSTONE_STAIR_TOP = 36, CHISELED = 40,
         ENCHANTING_TABLE = 44, CHEST = 45, LECTERN = 49, STONE_FLOOR = 53, STONE_BRICK_STAIR = 54,
         STONE_BRICK_STAIR_TOP = 58, SANDSTONE_RAIL = 62, STONE_BRICK_RAIL = 63, OAK_STAIR_TOP = 64,
-        BIRCH_SLAB = 68, BIRCH_SLAB_TOP = 69, COBWEB = 70, SPAWNER = 71;
-    static final int CODES = 72;
+        BIRCH_SLAB = 68, BIRCH_SLAB_TOP = 69, COBWEB = 70, SPAWNER = 71, OAK_FENCE = 72, CHAIN = 73;
+    static final int CODES = 74;
 
     /** Nothing in the way of walking: air, or a cobweb to push through. */
     static boolean isClear(byte b) {
@@ -75,6 +75,12 @@ final class Layout {
     static final int LIBRARY_ONE_IN = 3;
     /** Big openings: each region has this chance of one, through 1 to 4 floors, OPENING_MIN to OPENING_MAX across (railing included). */
     static final int OPENING_ONE_IN = 3, OPENING_MIN = 10, OPENING_MAX = 20;
+    /**
+     * Galleries: each region has this chance of one, 1 to 5 levels high, GALLERY_MIN to GALLERY_MAX
+     * across inside its bookshelf wall (each side on its own), kept GALLERY_EDGE blocks inside the region
+     * and placed before stairs and big openings, which keep GALLERY_CLEAR blocks away or are left out.
+     */
+    static final int GALLERY_ONE_IN = 4, GALLERY_MIN = 21, GALLERY_MAX = 45, GALLERY_EDGE = 6, GALLERY_CLEAR = 6;
     /** Clear floor round an opening's railing on both its levels, so the maze always leads to it. */
     static final int OPENING_WALK = 2;
     /** Chests and lecterns: a 2 in this chance per floor block in a corner (or dead end), or along one wall. */
@@ -154,10 +160,10 @@ final class Layout {
     record Plan(Zone zone, int period, int cells, byte[][] west, byte[][] north, boolean[][] pillarOpen,
             boolean[][] solid, boolean[] westGap, boolean[] northGap, byte[][] lower, boolean[][] oak, boolean[][] room) {}
 
-    /** What a block column on one level looks like: solid wall rows, how far the ceiling is lowered, its material, and a bookshelf lintel where two ceiling heights meet. */
-    record Spot(int mask, int lower, boolean oak, boolean lintel) {
-        static final Spot OPEN = new Spot(0, 0, false, false);
-        static final Spot SOLID = new Spot(0b1111, 0, false, false);
+    /** What a block column on one level looks like: solid wall rows, how far the ceiling is lowered, and its material. */
+    record Spot(int mask, int lower, boolean oak) {
+        static final Spot OPEN = new Spot(0, 0, false);
+        static final Spot SOLID = new Spot(0b1111, 0, false);
     }
 
     /** Kinds of stairs between levels. */
@@ -291,6 +297,65 @@ final class Layout {
             if (x == x0 + size - 1 + ring) return 1;
             return z == z0 - ring ? 0 : 2;
         }
+    }
+
+    /**
+     * A gallery: a room from level {@code gap} up through {@code span} more levels (0 to 4), its bookshelf
+     * wall the outer ring of a {@code w} x {@code d} rectangle from (x0, z0), unbroken from its floor to
+     * its ceiling. On every level above the bottom a balcony {@code balcony} blocks wide runs round
+     * the inside: one layer of oak planks where the floor would be, edged with upside-down oak stairs
+     * under an oak fence. The maze on each level routes round it, and a few of its corridors carry on
+     * through a doorway in the wall ({@link Door}).
+     */
+    record Gallery(int gap, int span, int x0, int z0, int w, int d, int balcony) {
+        int top() {
+            return gap + span;
+        }
+
+        boolean spans(int level) {
+            return level >= gap && level <= gap + span;
+        }
+
+        boolean contains(int x, int z) {
+            return near(x, z, 0);
+        }
+
+        boolean near(int x, int z, int margin) {
+            return x >= x0 - margin && x < x0 + w + margin && z >= z0 - margin && z < z0 + d + margin;
+        }
+
+        boolean inside(int x, int z) {
+            return x > x0 && x < x0 + w - 1 && z > z0 && z < z0 + d - 1;
+        }
+
+        /** The middle, open from the bottom floor to the ceiling: the inside less the balconies. */
+        boolean well(int x, int z) {
+            return x > x0 + balcony && x < x0 + w - 1 - balcony && z > z0 + balcony && z < z0 + d - 1 - balcony;
+        }
+
+        /** A balcony's inner edge, next to the well: upside-down stairs under the fence. */
+        boolean edge(int x, int z) {
+            return !well(x, z) && x >= x0 + balcony && x <= x0 + w - 1 - balcony && z >= z0 + balcony && z <= z0 + d - 1 - balcony;
+        }
+
+        /** Away from the well (0 N, 1 E, 2 S, 3 W), for an edge block (corners face west or east; openingCorner turns them). */
+        int out(int x, int z) {
+            if (x == x0 + balcony) return 3;
+            if (x == x0 + w - 1 - balcony) return 1;
+            return z == z0 + balcony ? 0 : 2;
+        }
+    }
+
+    /** A doorway on one level: the columns from x0, z0 to x1, z1 (inclusive), carved from a maze corridor through the gallery's wall. */
+    record Door(int level, int x0, int z0, int x1, int z1) {
+        boolean contains(int x, int z) {
+            return x >= Math.min(x0, x1) && x <= Math.max(x0, x1) && z >= Math.min(z0, z1) && z <= Math.max(z0, z1);
+        }
+    }
+
+    /** A gallery's doorways, and its lanterns on chains: each {x, z, y of the lantern}. */
+    record GalleryParts(List<Door> doors, List<int[]> chains) {
+        static final GalleryParts NONE = new GalleryParts(List.of(), List.of());
     }
 
     private Layout() {}
@@ -481,14 +546,20 @@ final class Layout {
         List<Stair> stairs = stairs(seed, rx, rz);
         List<Library> libraries = libraries(seed, rx, rz);
         List<Opening> openings = openings(seed, rx, rz);
+        List<Gallery> galleries = galleries(seed, rx, rz);
+        GalleryParts parts = galleryParts(seed, rx, rz);
         for (int level = 0; level < LEVELS; level++) {
             int f = floorY(level);
-            Spot spot = carved(stairs, libraries, openings, level, x, z) ? Spot.OPEN : spot(seed, x, z, level);
+            Spot spot = carved(stairs, libraries, openings, galleries, parts, level, x, z) ? Spot.OPEN : spot(seed, x, z, level);
             c[f] = stoneFloor(seed, rx, rz, level) ? STONE_FLOOR : FLOOR;
             c[f + 5] = spot.oak ? OAK_CEILING : CEILING;
+            // A lowered ceiling is oak, except where its side shows: there it is bookshelf, whatever is
+            // beside it (a higher ceiling, or anything carved out of the maze: stairs, rooms, openings).
+            int exposed = 0;
+            if (spot.lower > 0) for (int[] d : SIDES) exposed |= openRows(seed, x + d[0], z + d[1], level);
             for (int r = 0; r < 4; r++) {
                 byte b = (spot.mask >> r & 1) != 0 ? WALL : AIR;
-                if (b == AIR && r >= 4 - spot.lower) b = spot.lintel ? WALL : OAK_CEILING;
+                if (b == AIR && r >= 4 - spot.lower) b = (exposed >> r & 1) != 0 ? WALL : OAK_CEILING;
                 c[f + 1 + r] = b;
             }
         }
@@ -520,7 +591,53 @@ final class Layout {
                 }
             }
         }
+        for (Gallery g : galleries) {
+            if (g.contains(x, z)) galleryBlocks(c, g, parts, seed, rx, rz, x, z);
+        }
         return c;
+    }
+
+    private static void galleryBlocks(byte[] c, Gallery g, GalleryParts parts, long seed, int rx, int rz, int x, int z) {
+        int bottom = floorY(g.gap), top = floorY(g.top());
+        if (!g.inside(x, z)) {
+            // The wall, through the floors between its levels too, so it shows no seams.
+            for (int y = bottom + 1; y <= top + 4; y++) c[y] = WALL;
+            for (Door d : parts.doors) {
+                if (!d.contains(x, z)) continue;
+                int f = floorY(d.level);
+                for (int y = f + 1; y <= f + 4; y++) c[y] = AIR;
+                c[f] = stoneFloor(seed, rx, rz, d.level) ? STONE_FLOOR : FLOOR;
+            }
+            return;
+        }
+        for (int y = bottom + 1; y <= top + 4; y++) c[y] = AIR;
+        if (!g.well(x, z)) {
+            for (int level = g.gap + 1; level <= g.top(); level++) {
+                int f = floorY(level);
+                if (g.edge(x, z)) {
+                    c[f] = (byte) (OAK_STAIR_TOP + g.out(x, z));
+                    c[f + 1] = OAK_FENCE;
+                } else {
+                    c[f] = OAK_CEILING;
+                }
+            }
+        }
+        for (int[] ch : parts.chains) {
+            if (ch[0] != x || ch[1] != z) continue;
+            c[ch[2]] = LANTERN;
+            for (int y = ch[2] + 1; y <= top + 4; y++) c[y] = CHAIN;
+        }
+    }
+
+    private static final int[][] SIDES = {{0, -1}, {1, 0}, {0, 1}, {-1, 0}};
+
+    /** The wall rows (bit 0 = bottom) left open at (x, z) on a level once the maze is carved, before anything is built in it. */
+    private static int openRows(long seed, int x, int z, int level) {
+        int rx = Math.floorDiv(x, REGION), rz = Math.floorDiv(z, REGION);
+        if (carved(stairs(seed, rx, rz), libraries(seed, rx, rz), openings(seed, rx, rz), galleries(seed, rx, rz), galleryParts(seed, rx, rz),
+                level, x, z)) return 0b1111;
+        Spot s = spot(seed, x, z, level);
+        return ~s.mask & ((1 << (4 - s.lower)) - 1);
     }
 
     /** Where a lantern would hang in this column on this level, or -1: under a ceiling, with at least 2 clear blocks below it. */
@@ -574,7 +691,14 @@ final class Layout {
         return packed & 0xFF;
     }
 
-    private static boolean carved(List<Stair> stairs, List<Library> libraries, List<Opening> openings, int level, int x, int z) {
+    private static boolean carved(List<Stair> stairs, List<Library> libraries, List<Opening> openings, List<Gallery> galleries,
+            GalleryParts parts, int level, int x, int z) {
+        for (Gallery g : galleries) {
+            if (g.spans(level) && g.contains(x, z)) return true;
+        }
+        for (Door d : parts.doors) {
+            if (d.level == level && d.contains(x, z)) return true;
+        }
         for (Library l : libraries) {
             if (l.level == level && l.contains(x, z)) return true;
         }
@@ -588,7 +712,7 @@ final class Layout {
     }
 
     /**
-     * At a corner of a big opening's railing or of the ring outside it: 1 for an inner-left stair,
+     * At a corner of a big opening's railing or of the ring outside it, or of a gallery's balcony edge: 1 for an inner-left stair,
      * 2 for inner-right, so only the quarter towards the hole is open; 0 anywhere else.
      */
     static int openingCorner(long seed, int x, int z) {
@@ -598,13 +722,18 @@ final class Layout {
                 if ((x == lo0 || x == hi0) && (z == lo1 || z == hi1)) return (x == lo0) == (z == lo1) ? 2 : 1;
             }
         }
+        for (Gallery g : galleries(seed, Math.floorDiv(x, REGION), Math.floorDiv(z, REGION))) {
+            int lo0 = g.x0 + g.balcony, hi0 = g.x0 + g.w - 1 - g.balcony, lo1 = g.z0 + g.balcony, hi1 = g.z0 + g.d - 1 - g.balcony;
+            if ((x == lo0 || x == hi0) && (z == lo1 || z == hi1)) return (x == lo0) == (z == lo1) ? 2 : 1;
+        }
         return 0;
     }
 
-    /** In a stairwell, an enchanting room or round a big opening (on any level): no random shelves or chests. */
+    /** In a stairwell, an enchanting room, round a big opening or in a gallery (on any level): no random shelves or chests. */
     static boolean inFeature(long seed, int x, int z) {
         if (noLantern(seed, x, z)) return true;
         for (Opening o : openings(seed, Math.floorDiv(x, REGION), Math.floorDiv(z, REGION))) if (o.contains(x, z)) return true;
+        for (Gallery g : galleries(seed, Math.floorDiv(x, REGION), Math.floorDiv(z, REGION))) if (g.contains(x, z)) return true;
         return false;
     }
 
@@ -654,11 +783,12 @@ final class Layout {
         return LIBRARIES.computeIfAbsent(new Key(seed, rx, rz, -2), k -> buildLibraries(seed, rx, rz));
     }
 
-    /** Rare: a region has a 1 in LIBRARY_ONE_IN chance per level, placed clear of that level's stairwells and big openings. */
+    /** Rare: a region has a 1 in LIBRARY_ONE_IN chance per level, placed clear of that level's stairs, big openings and galleries. */
     private static List<Library> buildLibraries(long seed, int rx, int rz) {
         List<Library> out = new ArrayList<>();
         List<Stair> stairs = stairs(seed, rx, rz);
         List<Opening> openings = openings(seed, rx, rz);
+        List<Gallery> galleries = galleries(seed, rx, rz);
         for (int level = 0; level < LEVELS; level++) {
             SplittableRandom r = random(seed, rx, rz, level, 11);
             if (r.nextInt(LIBRARY_ONE_IN) != 0) continue;
@@ -674,6 +804,9 @@ final class Layout {
                         }
                         for (Opening o : openings) {
                             if (o.spans(level) && o.contains(x, z)) clear = false;
+                        }
+                        for (Gallery g : galleries) {
+                            if (g.spans(level) && g.near(x, z, GALLERY_CLEAR)) clear = false;
                         }
                     }
                 }
@@ -809,26 +942,25 @@ final class Layout {
         int mask;
         if (mx != 0 && mz != 0) {
             if (p.solid[cx][cz]) return Spot.SOLID;
-            return new Spot(0, p.lower[cx][cz], p.oak[cx][cz], false);
+            return new Spot(0, p.lower[cx][cz], p.oak[cx][cz]);
         }
         if (mx == 0 && mz != 0) mask = cx == 0 ? (p.westGap[lz] ? 0 : 0b1111) : SHAPE_MASK[p.west[cx][cz]];
         else if (mx != 0) mask = cz == 0 ? (p.northGap[lx] ? 0 : 0b1111) : SHAPE_MASK[p.north[cx][cz]];
         else mask = cx == 0 || cz == 0 || !p.pillarOpen[cx][cz] ? 0b1111 : 0;
         if (mask == 0b1111) return Spot.SOLID;
-        // An opening takes the lower of the ceilings either side; where they differ, the drop is bookshelf.
+        // An opening takes the lower of the ceilings either side (where they differ, baseColumn makes the drop bookshelf).
         int[][] around = mx == 0 && mz == 0 ? new int[][] {{-1, -1}, {1, -1}, {-1, 1}, {1, 1}}
             : mx == 0 ? new int[][] {{-1, 0}, {1, 0}} : new int[][] {{0, -1}, {0, 1}};
-        int lo = 2, hi = 0;
+        int hi = 0;
         boolean oak = false;
         for (int[] d : around) {
             int ax = x + d[0], az = z + d[1];
             Plan q = plan(seed, Math.floorDiv(ax, REGION), Math.floorDiv(az, REGION), level);
             int qx = Math.floorMod(ax, REGION) / q.period, qz = Math.floorMod(az, REGION) / q.period;
-            lo = Math.min(lo, q.lower[qx][qz]);
             hi = Math.max(hi, q.lower[qx][qz]);
             oak |= q.oak[qx][qz];
         }
-        return new Spot(mask, hi, oak, lo != hi);
+        return new Spot(mask, hi, oak);
     }
 
     private record Key(long seed, int a, int b, int c) {}
@@ -953,6 +1085,16 @@ final class Layout {
                             if (st.blocks(level, rx * REGION + x * period + i, rz * REGION + z * period + k)) blocked[x][z] = anyBlocked = true;
                         }
                     }
+                }
+            }
+        }
+
+        // Cells a gallery stands in: solid too, its doorways are carved through them afterwards.
+        for (Gallery g : galleries(seed, rx, rz)) {
+            if (!g.spans(level)) continue;
+            for (int x = 0; x < n; x++) {
+                for (int z = 0; z < n; z++) {
+                    if (galleryCell(g, rx, rz, period, x, z)) blocked[x][z] = anyBlocked = true;
                 }
             }
         }
@@ -1127,7 +1269,7 @@ final class Layout {
 
     /**
      * Each gap between levels has stairs 2 times in 3, in its own quarter of the region: of 10, 2 are a
-     * spiral, 7 a corridor flight and 1 a stairwell.
+     * spiral, 7 a corridor flight and 1 a stairwell. None near a gallery on their levels.
      */
     private static List<Stair> buildStairs(long seed, int rx, int rz) {
         SplittableRandom r = random(seed, rx, rz, 0, 6);
@@ -1177,7 +1319,23 @@ final class Layout {
             }
             out.add(new Stair(gap, x0, z0, dir, STAIRWELL, 2, 0));
         }
+        // A gallery comes first: stairs that would come within GALLERY_CLEAR of one on its levels are left out.
+        List<Gallery> galleries = galleries(seed, rx, rz);
+        out.removeIf(st -> nearGallery(galleries, st.gap, st.gap + 1, st::contains));
         return out;
+    }
+
+    /** Whether anything on levels lo to hi that {@code at} says covers a column comes within GALLERY_CLEAR of a gallery on those levels. */
+    private static boolean nearGallery(List<Gallery> galleries, int lo, int hi, java.util.function.BiPredicate<Integer, Integer> at) {
+        for (Gallery g : galleries) {
+            if (g.gap > hi || g.top() < lo) continue;
+            for (int x = g.x0 - GALLERY_CLEAR; x < g.x0 + g.w + GALLERY_CLEAR; x++) {
+                for (int z = g.z0 - GALLERY_CLEAR; z < g.z0 + g.d + GALLERY_CLEAR; z++) {
+                    if (at.test(x, z)) return true;
+                }
+            }
+        }
+        return false;
     }
 
     // ---- Big openings ----
@@ -1191,8 +1349,8 @@ final class Layout {
 
     /**
      * A region has a 1 in OPENING_ONE_IN chance of one big opening, through 1 to 4 floors (as likely
-     * as each other), kept inside the region (clear of its border wall) and clear of the stairwells
-     * on the levels it spans.
+     * as each other), kept inside the region (clear of its border wall) and clear of the stairs and
+     * galleries on the levels it spans.
      */
     private static List<Opening> buildOpenings(long seed, int rx, int rz) {
         SplittableRandom r = random(seed, rx, rz, 0, 17);
@@ -1201,6 +1359,7 @@ final class Layout {
         int size = OPENING_MIN + r.nextInt(OPENING_MAX - OPENING_MIN + 1);
         int edge = 1 + OPENING_WALK, room = REGION - 2 * edge - size + 1;
         List<Stair> stairs = stairs(seed, rx, rz);
+        List<Gallery> galleries = galleries(seed, rx, rz);
         for (int attempt = 0; attempt < 8; attempt++) {
             Opening o = new Opening(gap, span, rx * REGION + edge + r.nextInt(room), rz * REGION + edge + r.nextInt(room), size);
             boolean clear = true;
@@ -1211,10 +1370,123 @@ final class Layout {
                     }
                 }
             }
-            if (clear) return List.of(o);
+            if (clear && !nearGallery(galleries, o.gap, o.top(), o::contains)) return List.of(o);
         }
         return List.of();
     }
+
+    // ---- Galleries ----
+
+    private static final ConcurrentHashMap<Key, List<Gallery>> GALLERIES = new ConcurrentHashMap<>();
+    private static final ConcurrentHashMap<Key, GalleryParts> GALLERY_PARTS = new ConcurrentHashMap<>();
+
+    static List<Gallery> galleries(long seed, int rx, int rz) {
+        if (GALLERIES.size() > 4096) GALLERIES.clear();
+        return GALLERIES.computeIfAbsent(new Key(seed, rx, rz, -5), k -> buildGalleries(seed, rx, rz));
+    }
+
+    /** Whether a maze cell's open blocks (1 to period - 1 of it each way) touch a gallery's footprint. */
+    private static boolean galleryCell(Gallery g, int rx, int rz, int period, int cx, int cz) {
+        int x = rx * REGION + cx * period, z = rz * REGION + cz * period;
+        return x + period - 1 >= g.x0 && x + 1 < g.x0 + g.w && z + period - 1 >= g.z0 && z + 1 < g.z0 + g.d;
+    }
+
+    /**
+     * A region has a 1 in GALLERY_ONE_IN chance of a gallery, 1 to 5 levels high (as likely as each
+     * other), kept inside the region. It is placed first: stairs and big openings on its levels keep
+     * GALLERY_CLEAR blocks away from it, or are left out.
+     */
+    private static List<Gallery> buildGalleries(long seed, int rx, int rz) {
+        SplittableRandom r = random(seed, rx, rz, 0, 24);
+        if (r.nextInt(GALLERY_ONE_IN) != 0) return List.of();
+        int span = r.nextInt(LEVELS), gap = r.nextInt(LEVELS - span);
+        int iw = GALLERY_MIN + r.nextInt(GALLERY_MAX - GALLERY_MIN + 1), id = GALLERY_MIN + r.nextInt(GALLERY_MAX - GALLERY_MIN + 1);
+        // Balconies 2 or 3 wide, leaving a well at least 3 across.
+        int balcony = Math.min(iw, id) >= 9 && r.nextBoolean() ? 3 : 2;
+        int w = iw + 2, d = id + 2;
+        return List.of(new Gallery(gap, span, rx * REGION + GALLERY_EDGE + r.nextInt(REGION - 2 * GALLERY_EDGE - w + 1),
+            rz * REGION + GALLERY_EDGE + r.nextInt(REGION - 2 * GALLERY_EDGE - d + 1), w, d, balcony));
+    }
+
+    static GalleryParts galleryParts(long seed, int rx, int rz) {
+        if (GALLERY_PARTS.size() > 4096) GALLERY_PARTS.clear();
+        return GALLERY_PARTS.computeIfAbsent(new Key(seed, rx, rz, -6), k -> {
+            List<Gallery> gs = galleries(seed, rx, rz);
+            return gs.isEmpty() ? GalleryParts.NONE : buildGalleryParts(seed, rx, rz, gs.get(0));
+        });
+    }
+
+    /**
+     * A gallery's doorways: on each of its levels, 2 to 4 of the maze's corridors that run into the
+     * cells it stands in carry straight on, as wide as they are, through its wall (on different sides
+     * where it can). And over the well of one more than a level high, a lantern or a few on chains from
+     * the ceiling, hanging a little above a balcony.
+     */
+    private static GalleryParts buildGalleryParts(long seed, int rx, int rz, Gallery g) {
+        List<Door> doors = new ArrayList<>();
+        int[][] steps = {{0, -1}, {1, 0}, {0, 1}, {-1, 0}};
+        for (int level = g.gap; level <= g.top(); level++) {
+            Plan p = plan(seed, rx, rz, level);
+            int period = p.period, n = p.cells;
+            List<Door> found = new ArrayList<>();
+            List<Integer> sides = new ArrayList<>();
+            for (int cx = 0; cx < n; cx++) {
+                for (int cz = 0; cz < n; cz++) {
+                    if (p.solid[cx][cz]) continue;
+                    int x = rx * REGION + cx * period, z = rz * REGION + cz * period;
+                    for (int dir = 0; dir < 4; dir++) {
+                        int nx = cx + steps[dir][0], nz = cz + steps[dir][1];
+                        if (nx < 0 || nz < 0 || nx >= n || nz >= n || !galleryCell(g, rx, rz, period, nx, nz)) continue;
+                        // The corridor's open blocks across must meet the inside of the wall, not a corner.
+                        Door door;
+                        if (dir == 1 || dir == 3) {
+                            if (z + 1 <= g.z0 || z + period - 1 >= g.z0 + g.d - 1) continue;
+                            door = dir == 1 ? new Door(level, x + period, z + 1, g.x0, z + period - 1)
+                                : new Door(level, x, z + 1, g.x0 + g.w - 1, z + period - 1);
+                        } else {
+                            if (x + 1 <= g.x0 || x + period - 1 >= g.x0 + g.w - 1) continue;
+                            door = dir == 2 ? new Door(level, x + 1, z + period, x + period - 1, g.z0)
+                                : new Door(level, x + 1, z, x + period - 1, g.z0 + g.d - 1);
+                        }
+                        found.add(door);
+                        sides.add(dir);
+                    }
+                }
+            }
+            SplittableRandom r = random(seed, rx, rz, level, 25);
+            for (int i = found.size() - 1; i > 0; i--) {
+                int j = r.nextInt(i + 1);
+                found.set(i, found.set(j, found.get(i)));
+                sides.set(i, sides.set(j, sides.get(i)));
+            }
+            int want = 2 + r.nextInt(3), taken = 0;
+            boolean[] used = new boolean[found.size()], side = new boolean[4];
+            for (int pass = 0; pass < 2; pass++) {
+                for (int i = 0; i < found.size() && taken < want; i++) {
+                    if (used[i] || pass == 0 && side[sides.get(i)]) continue;
+                    used[i] = side[sides.get(i)] = true;
+                    doors.add(found.get(i));
+                    taken++;
+                }
+            }
+        }
+        List<int[]> chains = new ArrayList<>();
+        if (g.span > 0) {
+            SplittableRandom r = random(seed, rx, rz, 0, 26);
+            int b = g.balcony, ww = g.w - 2 - 2 * b, wd = g.d - 2 - 2 * b;
+            int count = Math.min(4, 1 + ww * wd / 100);
+            for (int tries = 0; tries < 40 && chains.size() < count; tries++) {
+                int x = g.x0 + 1 + b + r.nextInt(ww), z = g.z0 + 1 + b + r.nextInt(wd);
+                boolean far = true;
+                for (int[] ch : chains) if (sq(ch[0] - x) + sq(ch[1] - z) < 25) far = false;
+                if (!far) continue;
+                int level = g.gap + 1 + r.nextInt(g.span);
+                chains.add(new int[] {x, z, floorY(level) + 2 + r.nextInt(2)});
+            }
+        }
+        return new GalleryParts(doors, chains);
+    }
+
 
     // ---- Randomness ----
 

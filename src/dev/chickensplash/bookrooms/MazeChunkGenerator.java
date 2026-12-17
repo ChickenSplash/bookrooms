@@ -96,6 +96,8 @@ public final class MazeChunkGenerator extends ChunkGenerator {
         s[Layout.BIRCH_SLAB_TOP] = Blocks.BIRCH_SLAB.defaultBlockState().setValue(SlabBlock.TYPE, SlabType.TOP);
         s[Layout.SANDSTONE_RAIL] = Blocks.SANDSTONE_WALL.defaultBlockState();
         s[Layout.STONE_BRICK_RAIL] = Blocks.STONE_BRICK_WALL.defaultBlockState();
+        s[Layout.OAK_FENCE] = Blocks.OAK_FENCE.defaultBlockState();
+        s[Layout.CHAIN] = copper("iron_chain").defaultBlockState();
         s[Layout.LANTERN] = lantern(Blocks.LANTERN);
         s[Layout.SOUL_LANTERN] = lantern(Blocks.SOUL_LANTERN);
         s[Layout.COPPER_LANTERN] = lantern(copper("copper_lantern"));
@@ -178,7 +180,7 @@ public final class MazeChunkGenerator extends ChunkGenerator {
                         if (corner != 0 && Layout.isTopStair(column[y])) {
                             // The stairs round a hole turn its corners as inner corners: only the quarter towards the hole is open.
                             chunk.setBlockState(pos, state.setValue(StairBlock.SHAPE, corner == 1 ? StairsShape.INNER_LEFT : StairsShape.INNER_RIGHT));
-                        } else if (Layout.isRail(column[y])) {
+                        } else if (Layout.isRail(column[y]) || column[y] == Layout.OAK_FENCE) {
                             // Walls join up with their neighbours once the chunk is finished, as placed ones would.
                             chunk.markPosForPostProcessing(pos.immutable());
                         } else if (column[y] == Layout.ENCHANTING_TABLE) {

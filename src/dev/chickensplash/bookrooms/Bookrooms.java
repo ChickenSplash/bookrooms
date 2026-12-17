@@ -8,6 +8,7 @@ import dev.chickensplash.bookrooms.mob.BookNestBlockEntity;
 import dev.chickensplash.bookrooms.mob.BookNestItem;
 import dev.chickensplash.bookrooms.mob.Nests;
 import com.mojang.brigadier.CommandDispatcher;
+import net.minecraft.commands.arguments.IntegerArgument;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -250,7 +251,11 @@ public final class Bookrooms {
     public void commands(CommandDispatcher<CommandSourceStack> dispatcher) {
         var find = Commands.literal("find").requires(Commands.hasPermission(new PermissionCheck.Require(Permissions.COMMANDS_GAMEMASTER)));
         for (Feature f : Feature.values()) {
-            find.then(Commands.literal(f.name().toLowerCase(Locale.ROOT)).executes(c -> find(c.getSource(), f)));
+            var literal = Commands.literal(f.name().toLowerCase(Locale.ROOT)).executes(c -> find(c.getSource(), f, 0));
+            // /bookrooms find gallery <levels>: only galleries that many levels high.
+            if (f == Feature.GALLERY) literal.then(Commands.argument("levels", IntegerArgument.integer(1, Layout.LEVELS))
+                .executes(c -> find(c.getSource(), f, IntegerArgument.getInteger(c, "levels"))));
+            find.then(literal);
         }
         find.then(Commands.literal("nest").executes(c -> findNest(c.getSource())));
         dispatcher.register(Commands.literal("bookrooms").executes(c -> where(c.getSource())).then(find));
@@ -258,7 +263,7 @@ public final class Bookrooms {
 
     /** What /bookrooms find looks for. */
     private enum Feature {
-        OPENING("big opening"), STAIRS("stairwell"), CORRIDOR("corridor stairs"), SPIRAL("spiral staircase"), ENCHANTING("enchanting room"), SPAWNER("cave spider spawner");
+        OPENING("big opening"), GALLERY("gallery"), STAIRS("stairwell"), CORRIDOR("corridor stairs"), SPIRAL("spiral staircase"), ENCHANTING("enchanting room"), SPAWNER("cave spider spawner");
 
         final String title;
 
@@ -273,7 +278,8 @@ public final class Bookrooms {
     /** Searches regions outward from the player, from the seed alone (no chunks loaded), out to this many regions. */
     private static final int FIND_RADIUS = 25;
 
-    private static int find(CommandSourceStack source, Feature feature) {
+    /** The nearest feature to the player; {@code levels} (galleries only) asks for one that many levels high, 0 for any. */
+    private static int find(CommandSourceStack source, Feature feature, int levels) {
         double px = source.getPosition().x, pz = source.getPosition().z;
         int prx = Math.floorDiv((int) Math.floor(px), Layout.REGION), prz = Math.floorDiv((int) Math.floor(pz), Layout.REGION);
         Found best = null;
@@ -284,7 +290,7 @@ public final class Bookrooms {
             for (int rx = prx - ring; rx <= prx + ring; rx++) {
                 for (int rz = prz - ring; rz <= prz + ring; rz++) {
                     if (Math.max(Math.abs(rx - prx), Math.abs(rz - prz)) != ring) continue;
-                    for (Found f : found(feature, rx, rz)) {
+                    for (Found f : found(feature, rx, rz, levels)) {
                         double d = Math.hypot(f.x - px, f.z - pz);
                         if (d < bestDistance) {
                             bestDistance = d;
@@ -295,7 +301,7 @@ public final class Bookrooms {
             }
         }
         if (best == null) {
-            source.sendFailure(Component.literal("No " + feature.title + " within " + FIND_RADIUS * Layout.REGION + " blocks."));
+            source.sendFailure(Component.literal("No " + feature.title + (levels == 0 ? "" : " " + levels + (levels == 1 ? " level" : " levels") + " high") + " within " + FIND_RADIUS * Layout.REGION + " blocks."));
             return 0;
         }
         Found f = best;
@@ -308,7 +314,7 @@ public final class Bookrooms {
         return 1;
     }
 
-    private static List<Found> found(Feature feature, int rx, int rz) {
+    private static List<Found> found(Feature feature, int rx, int rz, int wantLevels) {
         List<Found> out = new ArrayList<>();
         switch (feature) {
             case OPENING -> {
@@ -317,6 +323,16 @@ public final class Bookrooms {
                     out.add(new Found(o.x0() - 0.5, Layout.floorY(o.top()) + 1, o.z0() + o.size() / 2.0, -90,
                         Feature.OPENING.title + " (levels " + (o.top() + 1) + " down to " + (o.gap() + 1) + ", " + o.span()
                             + (o.span() == 1 ? " floor, " : " floors, ") + o.size() + " across)"));
+                }
+            }
+            case GALLERY -> {
+                // On the top level, by the west wall (on its balcony, if it has levels), looking east across it.
+                for (Layout.Gallery g : Layout.galleries(seed, rx, rz)) {
+                    int levels = g.span() + 1;
+                    if (wantLevels != 0 && levels != wantLevels) continue;
+                    out.add(new Found(g.x0() + 1.5, Layout.floorY(g.top()) + 1, g.z0() + g.d() / 2.0, -90,
+                        Feature.GALLERY.title + (levels == 1 ? " (level " : " (levels ") + (g.gap() + 1) + (levels == 1 ? "" : " to " + (g.top() + 1)) + ", "
+                            + (g.w() - 2) + " x " + (g.d() - 2) + (levels == 1 ? "" : ", balconies " + g.balcony() + " wide") + ")"));
                 }
             }
             case STAIRS, CORRIDOR -> {

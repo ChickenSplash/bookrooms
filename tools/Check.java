@@ -116,6 +116,7 @@ public class Check {
                     byte[] c = col(x, z);
                     for (int y = f + 1; y <= f + 4; y++) {
                         if (!Layout.isLantern(c[y])) continue;
+                        if (c[y + 1] == Layout.CHAIN) continue; // a gallery's lantern on a chain, out over the well
                         lanterns.add(new int[] {x, z});
                         total++;
                         if (y - f - 1 < 2) badHead++;
@@ -185,6 +186,24 @@ public class Check {
         System.out.printf("stone brick floor %.1f%%, stone brick stair blocks %d%n", 100.0 * stoneFloor / columns, stoneStairs);
         System.out.printf("floor blocks: ceiling lowered 1 %.1f%%, lowered 2 %.1f%%, oak at normal height %.1f%%%n",
             100.0 * low1 / floor, 100.0 * low2 / floor, 100.0 * oakNormal / floor);
+        // A lowered ceiling never shows its oak side: wherever it meets open air beside it, it is bookshelf.
+        int exposedOak = 0;
+        for (int x = -180; x < 180; x++) {
+            for (int z = -180; z < 180; z++) {
+                byte[] c = col(x, z);
+                for (int level = 0; level < Layout.LEVELS; level++) {
+                    int f = Layout.floorY(level);
+                    for (int y = f + 3; y <= f + 4; y++) {
+                        if (c[y] != Layout.OAK_CEILING) continue;
+                        if (Layout.isClear(col(x + 1, z)[y]) || Layout.isClear(col(x - 1, z)[y])
+                            || Layout.isClear(col(x, z + 1)[y]) || Layout.isClear(col(x, z - 1)[y])) {
+                            if (exposedOak++ < 5) System.out.println("exposed oak at " + x + " " + y + " " + z);
+                        }
+                    }
+                }
+            }
+        }
+        System.out.println("lowered oak blocks with an open side: " + exposedOak);
 
         // Big openings: each hole open from the lower floor to the upper ceiling, a complete railing,
         // and walkable floor all round the railing on the upper level.
@@ -227,6 +246,57 @@ public class Check {
             }
         }
         System.out.println("big openings in 36 regions: " + openings + ", bad " + badOpenings);
+
+        // Galleries: the well open from the bottom floor to the ceiling (but for its chains and lanterns), the wall
+        // whole but for doorways, every balcony one layer of oak with stairs and a fence along its edge, and on each
+        // level at least one doorway and every spot inside reached from the maze.
+        int galleries = 0, badGalleries = 0;
+        for (int rx = -3; rx < 3; rx++) {
+            for (int rz = -3; rz < 3; rz++) {
+                Layout.GalleryParts parts = Layout.galleryParts(seed, rx, rz);
+                for (Layout.Gallery g : Layout.galleries(seed, rx, rz)) {
+                    galleries++;
+                    List<String> why = new ArrayList<>();
+                    int lo = Layout.floorY(g.gap()), top = Layout.floorY(g.top());
+                    for (int x = g.x0(); x < g.x0() + g.w(); x++) {
+                        for (int z = g.z0(); z < g.z0() + g.d(); z++) {
+                            byte[] c = col(x, z);
+                            if (!g.inside(x, z)) {
+                                for (int y = lo + 1; y <= top + 4; y++) {
+                                    boolean door = false;
+                                    for (Layout.Door d : parts.doors()) door |= d.contains(x, z) && Layout.levelOf(y) == d.level();
+                                    if (!door && c[y] != Layout.WALL && !(Layout.isChiseled(c[y]))) why.add("wall gap at " + x + " " + y + " " + z);
+                                }
+                                continue;
+                            }
+                            if (c[lo] == 0 || c[top + 5] == 0) why.add("no floor or ceiling at " + x + " " + z);
+                            for (int level = g.gap(); level <= g.top(); level++) {
+                                int f = Layout.floorY(level);
+                                if (level > g.gap()) {
+                                    if (g.well(x, z)) {
+                                        if (c[f] != 0 && c[f] != Layout.CHAIN && !Layout.isLantern(c[f])) why.add("well blocked at " + x + " " + f + " " + z);
+                                        if (c[f - 1] != 0 && c[f - 1] != Layout.CHAIN && !Layout.isLantern(c[f - 1])) why.add("well blocked at " + x + " " + (f - 1) + " " + z);
+                                    } else if (g.edge(x, z)) {
+                                        if (c[f] != Layout.OAK_STAIR_TOP + g.out(x, z) || c[f + 1] != Layout.OAK_FENCE || c[f - 1] != 0) why.add("bad edge at " + x + " " + f + " " + z);
+                                    } else if (c[f] != Layout.OAK_CEILING || c[f - 1] != 0) why.add("bad balcony at " + x + " " + f + " " + z);
+                                }
+                                if (open(level, x, z) && !seen[level][x + O][z + O]) why.add("unreached on level " + (level + 1) + " at " + x + " " + z);
+                            }
+                        }
+                    }
+                    for (int level = g.gap(); level <= g.top(); level++) {
+                        int doors = 0;
+                        for (Layout.Door d : parts.doors()) if (d.level() == level) doors++;
+                        if (doors == 0) why.add("no doorway on level " + (level + 1));
+                    }
+                    if (!why.isEmpty()) badGalleries++;
+                    System.out.println("gallery: levels " + (g.gap() + 1) + " to " + (g.top() + 1) + ", " + (g.w() - 2) + " x " + (g.d() - 2)
+                        + ", balcony " + g.balcony() + ", doors " + parts.doors().size() + ", chains " + parts.chains().size() + " at " + g.x0() + ", " + g.z0()
+                        + (why.isEmpty() ? "" : "  BAD " + why.size() + ": " + String.join("; ", why.subList(0, Math.min(4, why.size())))));
+                }
+            }
+        }
+        System.out.println("galleries in 36 regions: " + galleries + ", bad " + badGalleries);
 
         // The Webs: how much of the map it is, and every spawner on open floor, webbed all round and not in the way.
         int[] zones = new int[Layout.Zone.values().length];

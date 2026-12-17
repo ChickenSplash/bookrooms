@@ -211,7 +211,7 @@ public final class MazeChunkGenerator extends ChunkGenerator {
     }
 
     /** 1 in this many bookshelves with an open face is a nest of 3 to 6 flying books (see {@link BookNestBlock}). */
-    static final int NEST_ONE_IN = 450;
+    static final int NEST_ONE_IN = 375;
 
     /** Makes the bookshelf at pos a book nest if the seed says so and it has air (or a cobweb) beside it. */
     private static boolean nest(ChunkAccess chunk, long seed, BlockPos pos) {

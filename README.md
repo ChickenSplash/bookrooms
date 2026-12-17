@@ -52,7 +52,7 @@ Needs Minecraft 26.4 and Java 25.
 
 ## Removing it
 
-Stop the server and delete the jar. The world loads as plain vanilla: the Bookrooms dimension is skipped, and lit portals turn to air, leaving empty bookshelf frames. Players who were inside are moved to the overworld. Book nests turn to air (about 1 bookshelf in 450 in the Bookrooms, and any you placed), and flying books in the air are dropped with a "Skipping Entity" line in the log.
+Stop the server and delete the jar. The world loads as plain vanilla: the Bookrooms dimension is skipped, and lit portals turn to air, leaving empty bookshelf frames. Players who were inside are moved to the overworld. Book nests turn to air (about 1 bookshelf in 375 in the Bookrooms, and any you placed), and flying books in the air are dropped with a "Skipping Entity" line in the log.
 
 ## More
 

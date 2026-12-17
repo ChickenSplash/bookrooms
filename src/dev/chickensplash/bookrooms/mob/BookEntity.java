@@ -55,7 +55,7 @@ public final class BookEntity extends PathfinderMob {
     /** How far from its nest a book wanders. */
     private static final double ROAM_RANGE = 24;
     /** How long a wander lasts, at least, plus up to as long again. */
-    private static final int OUTING_TICKS = 400;
+    private static final int OUTING_TICKS = 800;
     /** A book that hasn't reached its shelf by now wanders again and looks for another. */
     private static final int HOMING_TICKS = 300;
 

@@ -1,0 +1,764 @@
+#!/usr/bin/env python3
+"""Builds the wiki (showcase/wiki/*.html), and the header and footer every page of the site shares.
+
+Each page is an article written by hand in tools/wiki/pages/<slug>.html, with {{name}} where a figure goes
+and {{component:argument}} where a generated piece goes (a drops table, an enchantment's levels...). The
+figures come from the files the jar is built from (enchantments, loot tables, recipes, lang, and constants
+and attributes in the Java), so the wiki says what the mod actually does. The infobox on the right of each
+page is built here from the same files. The site's shared header and footer are written into the main
+page (showcase/index.html) too, between its site-header and site-footer markers, so every page has the same
+top bar. build.sh runs this. Run by hand: python3 tools/wiki.py
+"""
+import html
+import json
+import re
+import shutil
+from pathlib import Path
+
+root = Path(__file__).resolve().parent.parent
+src = root / "tools/wiki"
+site = root / "showcase"
+out = site / "wiki"
+lang = json.loads((root / "assets/bookrooms/lang/en_us.json").read_text())
+GITHUB_URL = "https://github.com/ChickenSplash/bookrooms"
+
+
+def read(path):
+    return json.loads((root / path).read_text())
+
+
+def java_text(cls):
+    return (root / "src/dev/chickensplash/bookrooms" / (cls + ".java")).read_text()
+
+
+def java(cls, name):
+    """A constant (static final), attribute or builder value from the mod's Java, as a number."""
+    text = java_text(cls)
+    for pattern in (rf"static final \w+ (?:\w+ = [0-9.]+f?, )*{name} = ([0-9.]+)f?[,;]", rf"Attributes\.{name}, ([0-9.]+)\)",
+                    rf"\b{name} = ([0-9.]+);", rf"\.{name}\(([0-9.]+)f?[,)]"):
+        m = re.search(pattern, text)
+        if m:
+            v = float(m[1])
+            return int(v) if v == int(v) else v
+    raise SystemExit(f"wiki.py: {name} not found in {cls}.java")
+
+
+def num(v):
+    return str(int(v)) if v == int(v) else f"{v:g}"
+
+
+def pct(p):
+    p *= 100
+    return f"{p:.0f}%" if p >= 10 or p == int(p) else f"{p:.1f}%"
+
+
+def roman(n):
+    return ["", "I", "II", "III", "IV", "V"][n]
+
+
+def esc(s):
+    return html.escape(str(s))
+
+
+def slugify(text):
+    return re.sub(r"[^a-z0-9]+", "-", re.sub(r"<[^>]+>", "", text).lower()).strip("-")
+
+
+# ---------- names and pictures ----------
+
+T = "../textures/"
+NAMES = {"minecraft:book": "Book", "minecraft:paper": "Paper", "minecraft:written_book": "Written book",
+         "minecraft:enchanted_book": "Enchanted book", "minecraft:fire_aspect": "Fire Aspect",
+         "bookrooms:book_staff": "Book staff", "bookrooms:book_nest": "Book nest"}
+ICONS = {"minecraft:book": T + "book.png", "minecraft:paper": T + "paper.png", "minecraft:written_book": T + "written_book.png",
+         "minecraft:enchanted_book": T + "enchanted_book.png", "bookrooms:book_staff": "img/book_staff.png",
+         "bookrooms:book_nest": T + "bookshelf.png"}
+LINKS = {"bookrooms:book_staff": "book-staff.html", "bookrooms:book_nest": "book-nest.html"}
+EFFECTS = {"minecraft:poison": "Poison", "minecraft:wither": "Wither", "minecraft:freezing": "Freezing"}
+TAGS = {"#minecraft:enchantable/fire_aspect": "Swords, spears and maces"}
+RARITY = {10: "Common", 5: "Uncommon", 2: "Rare", 1: "Very rare"}
+
+
+def name(id):
+    if id in NAMES:
+        return NAMES[id]
+    ns, path = id.split(":")
+    for kind in ("item", "block", "entity", "enchantment"):
+        if f"{kind}.{ns}.{path}" in lang:
+            return lang[f"{kind}.{ns}.{path}"]
+    return path.replace("_", " ").capitalize()
+
+
+def linked(id):
+    return f'<a href="{LINKS[id]}">{esc(name(id))}</a>' if id in LINKS else esc(name(id))
+
+
+def icon(id):
+    return f'<img class="ic" src="{ICONS[id]}" alt="">' if id in ICONS else ""
+
+
+def hearts(points):
+    """Health or damage as the game shows it: a heart for every 2 points."""
+    h = points / 2
+    words = "half a heart" if points == 1 else f"{num(h)} heart{'s' if h != 1 else ''}"
+    return f'<span class="hearts"><img src="{T}{"heart_half" if points < 2 else "heart"}.png" alt="">{num(points)} ({words})</span>'
+
+
+def code(s):
+    return f"<code>{esc(s)}</code>"
+
+
+# ---------- loot ----------
+
+def as_list(x):
+    return x if isinstance(x, list) else [x] if x else []
+
+
+def rolls_of(pool):
+    r = pool["rolls"]
+    return list(range(r["min"], r["max"] + 1)) if isinstance(r, dict) else [r]
+
+
+def chance_in_chest(pool, p):
+    """The chance a chest holds at least one of an entry drawn with chance p on each roll."""
+    rs = rolls_of(pool)
+    return sum(1 - (1 - p) ** n for n in rs) / len(rs)
+
+
+def pool_chance(pool):
+    c = pool.get("condition")
+    return c["chance"] if c and c.get("type") == "minecraft:random_chance" else 1
+
+
+def count_of(entry):
+    for m in as_list(entry.get("modifier")):
+        if m["type"] == "minecraft:set_count":
+            c = m["count"]
+            return f'{c["min"]} to {c["max"]}' if isinstance(c, dict) else str(c)
+    return "1"
+
+
+def note_of(entry):
+    notes = []
+    for m in as_list(entry.get("modifier")):
+        t = m["type"]
+        if t == "minecraft:enchant_with_levels":
+            notes.append(f'enchanted as at level {m["levels"]}')
+        elif t == "minecraft:enchant_randomly":
+            notes.append("with one of the library's own enchantments" if "library_loot" in m.get("options", "") else "with a random enchantment")
+        elif t == "bookrooms:gibberish":
+            notes.append("of made-up words")
+        elif t == "minecraft:copy_components":
+            notes.append("with its books inside")
+    return ", ".join(notes)
+
+
+def shown_id(entry):
+    return "minecraft:enchanted_book" if "enchant" in json.dumps(entry.get("modifier", "")) else entry["name"]
+
+
+def item_label(entry):
+    note = note_of(entry)
+    return f'<div class="item">{icon(shown_id(entry))}<span>{linked(entry["name"])}{f"<small>{esc(note)}</small>" if note else ""}</span></div>'
+
+
+def drop_rows(path):
+    """(entry, count, chance or condition) for every line of a mob's or block's loot table."""
+    rows = []
+    for pool in read(f"data/bookrooms/loot_table/{path}.json")["pools"]:
+        entries = pool["entries"]
+        if entries[0]["type"] == "minecraft:alternatives":
+            for e in entries[0]["children"]:
+                rows.append((e, count_of(e), "With Silk Touch" if "silk_touch" in json.dumps(e.get("condition", "")) else "Otherwise"))
+            continue
+        w = sum(e.get("weight", 1) for e in entries)
+        for e in entries:
+            rows.append((e, count_of(e), pct(pool_chance(pool) * e.get("weight", 1) / w)))
+    return rows
+
+
+# ---------- enchantments ----------
+
+library_loot = read("data/bookrooms/tags/enchantment/library_loot.json")["values"]
+trades = read("data/bookrooms/tags/enchantment/library_trades.json")["values"]
+chest = read("data/bookrooms/loot_table/chests/library.json")
+main_pool = chest["pools"][0]
+chest_total = sum(e.get("weight", 1) for e in main_pool["entries"])
+lib_roll = next(e for e in main_pool["entries"] if "library_loot" in json.dumps(e.get("modifier", "")))["weight"] / chest_total
+ENCH = sorted((f.stem for f in (root / "data/bookrooms/enchantment").glob("*.json")),
+              key=lambda s: (library_loot.index("bookrooms:" + s) if "bookrooms:" + s in library_loot else 99, s))
+
+
+def ench(e):
+    return read(f"data/bookrooms/enchantment/{e}.json")
+
+
+def effects(e, level):
+    """(icon, text) for what a hit does at a level."""
+    lines = []
+    for hook in ench(e).get("effects", {}).get("minecraft:post_attack", []):
+        eff = hook["effect"]
+        for part in eff.get("effects", [eff]):
+            if part["type"] == "bookrooms:freeze":
+                lines.append(("freezing", "Frozen through at once"))
+            elif part["type"] == "minecraft:apply_mob_effect":
+                amp = part["min_amplifier"] + 1
+                d = part["min_duration"]
+                secs = d["base"] + d["per_level_above_first"] * (level - 1)
+                label = EFFECTS.get(part["to_apply"], name(part["to_apply"])) + (f" {roman(amp)}" if amp > 1 else "")
+                lines.append((part["to_apply"].split(":")[1], f"{label} for {num(secs)} s"))
+    return lines
+
+
+def ench_applies(e):
+    items = ench(e).get("supported_items")
+    return TAGS.get(items, items) if items else "No item: it stays a book"
+
+
+def ench_clashes(e):
+    ex = ench(e).get("exclusive_set")
+    if not ex:
+        return []
+    return [v for v in read("data/" + ex[1:].replace(":", "/tags/enchantment/", 1) + ".json")["values"] if v != "bookrooms:" + e]
+
+
+def ench_sources(e):
+    """(short, long) ways to get it."""
+    id, found = "bookrooms:" + e, []
+    if id in library_loot:
+        found.append(('<a href="library-chests.html">Library chests</a>',
+                      f'<a href="library-chests.html">Library chests</a>: in about {pct(chance_in_chest(main_pool, lib_roll / len(library_loot)))} of chests, at a random level'))
+        if "#bookrooms:library_loot" in trades:
+            found.append(("Librarians", "Librarians who take their job in the Bookrooms, in place of the usual enchanted books"))
+    for r in sorted((root / "data/bookrooms/recipe").glob("*.json")):
+        if id in json.dumps(json.loads(r.read_text())["result"]):
+            found.append(("Crafting", 'Crafting: a book and a <a href="book-staff.html">book staff</a>, anywhere in the grid (costs the staff 1 use)'))
+    return found
+
+
+def ench_link(v):
+    return f'<a href="{v.split(":")[1]}.html">{esc(name(v))}</a>' if v.startswith("bookrooms:") else esc(name(v))
+
+
+# ---------- components: {{name:argument}} in a page ----------
+
+def table(head, rows):
+    return f'<div class="wrap"><table class="data"><thead><tr>{"".join(f"<th>{h}</th>" for h in head)}</tr></thead><tbody>{"".join(rows)}</tbody></table></div>'
+
+
+def c_drops(path):
+    return table(["Drop", "Count", "Chance"], [f"<tr><td>{item_label(e)}</td><td class=n>{c}</td><td class=n>{p}</td></tr>" for e, c, p in drop_rows(path)])
+
+
+def c_chest(_):
+    rows = []
+    for e in main_pool["entries"]:
+        p = e.get("weight", 1) / chest_total
+        rows.append(f"<tr><td>{item_label(e)}</td><td class=n>{count_of(e)}</td><td class=n>{e.get('weight', 1)}</td><td class=n>{pct(p)}</td><td class=n>{pct(chance_in_chest(main_pool, p))}</td></tr>")
+    for pool in chest["pools"][1:]:
+        for e in pool["entries"]:
+            rows.append(f"<tr><td>{item_label(e)}</td><td class=n>{count_of(e)}</td><td class=n>own roll</td><td class=n>{pct(pool_chance(pool))}</td><td class=n>{pct(pool_chance(pool))}</td></tr>")
+    return table(["Item", "Count", "Weight", "Each draw", "Chests with one"], rows)
+
+
+def c_levels(e):
+    rows = []
+    for lv in range(1, ench(e)["max_level"] + 1):
+        fx = effects(e, lv)
+        if fx:
+            cells = "".join(f'<span class="fx"><img class="ic" src="{T}{k}.png" alt="">{esc(t)}</span>' for k, t in fx)
+            rows.append(f"<tr><th>{esc(name('bookrooms:' + e))} {roman(lv)}</th><td>{cells}</td></tr>")
+    return table(["Level", "Each direct hit"], rows) if rows else "<p>Nothing on a hit: it works by being used on a block, as above.</p>"
+
+
+def c_sources(e):
+    return "<ul>" + "".join(f"<li>{long}</li>" for _, long in ench_sources(e)) + "</ul>"
+
+
+def c_enchantments(_):
+    rows = []
+    for e in ENCH:
+        fx, top = effects(e, 1), ench(e)["max_level"]
+        what = ("; ".join(t for _, t in fx) + (f" at level I, longer at {roman(top)}" if top > 1 else "")) if fx else "Used on a block, it turns into a flying book"
+        rows.append(f'<tr><td><div class="item"><img class="ic" src="{T}enchanted_book.png" alt=""><a href="{e}.html">{esc(name("bookrooms:" + e))}</a></div></td>'
+                    f"<td class=n>{roman(top)}</td><td>{esc(ench_applies(e))}</td><td>{esc(what)}</td></tr>")
+    return table(["Enchantment", "Max", "Goes on", "What it does"], rows)
+
+
+def c_tiles(_):
+    tiles = []
+    for group, pages in groups():
+        if group:
+            tiles.append(f'<a class="tile" href="{pages[0]["slug"]}.html"><img src="{pages[0]["icon"]}" alt=""><h3>{group}</h3>'
+                         f'<p>{esc(", ".join(p["title"] for p in pages))}</p></a>')
+    return f'<div class="tiles">{"".join(tiles)}</div>'
+
+
+def c_clash(e):
+    clash = ench_clashes(e)
+    return f"<li>Can't be on the same item as {', '.join(ench_link(v) for v in clash)}.</li>" if clash else ""
+
+
+COMPONENTS = {"drops": c_drops, "chest": c_chest, "levels": c_levels, "sources": c_sources,
+              "enchantments": c_enchantments, "tiles": c_tiles, "clash": c_clash}  # more added below
+
+
+# ---------- infoboxes ----------
+
+def infobox(title, media, rows, caption=""):
+    def row(r):
+        if r[0] == "head":
+            return f'<tr class="ib-head"><th colspan="2">{r[1]}</th></tr>'
+        if r[1].startswith("<code>"):   # ids run long: a row of their own, label above
+            return f'<tr><td class="ib-code" colspan="2"><span>{r[0]}</span>{r[1]}</td></tr>'
+        return f"<tr><th>{r[0]}</th><td>{r[1]}</td></tr>"
+    body = "".join(row(r) for r in rows)
+    return (f'<aside class="infobox"><div class="ib-title">{esc(title)}</div>{media}'
+            f'{f"<div class=ib-caption>{caption}</div>" if caption else ""}<table>{body}</table></aside>')
+
+
+def mob_media(mob, poses, label):
+    buttons = "".join(f'<button type="button" data-pose="{p}" aria-pressed="{str(i == 0).lower()}">{p}</button>' for i, p in enumerate(poses))
+    return (f'<div data-mob="{mob}"><div class="ib-media"><canvas role="img" aria-label="{esc(label)}"></canvas>'
+            '<div class="zoom"><button type="button" data-zoom="1.25" aria-label="Zoom in">+</button><button type="button" data-zoom="0.8" aria-label="Zoom out">-</button></div></div>'
+            f'<div class="poses" role="group" aria-label="Pose">{buttons}</div></div>')
+
+
+def img_media(path, alt, shot=False):
+    return f'<div class="ib-media"><img{" class=shot" if shot else ""} src="{path}" alt="{esc(alt)}"></div>'
+
+
+def drops_cell(path):
+    items = "".join(f"<li>{icon(shown_id(e))}<span>{esc(name(e['name']))}{f' ×{c}' if c != '1' else ''} · {p}</span></li>" for e, c, p in drop_rows(path))
+    return f'<ul class="ib-list">{items}</ul>'
+
+
+def book_size():
+    m = re.search(r"BookEntity::new.*?\.sized\(([0-9.]+)f, ([0-9.]+)f\)", java_text("Bookrooms"), re.S)
+    return f"{num(float(m[1]))} × {num(float(m[2]))} blocks"
+
+
+def ib_flying_book():
+    return infobox("Flying book", mob_media("book", ["Fly", "Angry"], "A 3D model of a flying book flapping its two halves like wings"), [
+        ("head", "Statistics"),
+        ("Behaviour", "Neutral"),
+        ("Health", hearts(D["book_health"])),
+        ("Attack", hearts(D["book_damage"])),
+        ("Size", book_size()),
+        ("Experience", num(D["book_xp"])),
+        ("head", "Spawning"),
+        ("Lives in", f'<a href="book-nest.html">Book nests</a>, {D["nest_books"]} each'),
+        ("Also from", '<a href="awakening.html">Awakening</a> books'),
+        ("head", "Drops"),
+        ("Killed", drops_cell("entities/book")),
+        ("head", "Technical"),
+        ("ID", code("bookrooms:book")),
+    ], "Drag to turn it round")
+
+
+def ib_archivist():
+    return infobox("Archivist", mob_media("archivist", ["Idle", "Walk", "Crawl", "Attack", "Summon"], "A 3D model of the Archivist: a tall, thin, hunched figure in a robe of written pages, with a closed book for a face"), [
+        ("head", "Statistics"),
+        ("Behaviour", "Hostile"),
+        ("Health", hearts(D["archivist_health"])),
+        ("Attack", hearts(D["archivist_damage"])),
+        ("Size", f'{num(java("mob/ArchivistEntity", "WIDTH"))} × {num(java("mob/ArchivistEntity", "HEIGHT"))} blocks ({num(java("mob/ArchivistEntity", "CRAWL_HEIGHT"))} high crawling)'),
+        ("Follows", f'Up to {D["archivist_follow"]} blocks'),
+        ("Experience", num(D["archivist_xp"])),
+        ("head", "Spawning"),
+        ("From", f'The library\'s bookshelves: {D["archivist_chance"]} broken brings one'),
+        ("head", "Drops"),
+        ("Killed", drops_cell("entities/archivist")),
+        ("head", "Technical"),
+        ("ID", code("bookrooms:archivist")),
+    ], "Drag to turn it round")
+
+
+def ib_book_staff():
+    return infobox("Book staff", img_media("img/book_staff.png", "The book staff: a wooden wand with a gold tip and a red bookmark ribbon"), [
+        ("head", "Item"),
+        ("Type", "Tool"),
+        ("Durability", f'{D["staff_uses"]} uses, never breaks'),
+        ("Stacks", "No"),
+        ("Takes", "Unbreaking, Mending"),
+        ("head", "Obtaining"),
+        ("Found in", f'<a href="library-chests.html">Library chests</a> ({D["staff_chance"]})'),
+        ("Used in", '<a href="awakening.html">Awakening</a> books (crafting)'),
+        ("head", "Technical"),
+        ("ID", code("bookrooms:book_staff")),
+    ])
+
+
+def ib_book_nest():
+    return infobox("Book nest", img_media(T + "bookshelf.png", "A book nest: it looks just like a bookshelf"), [
+        ("head", "Block"),
+        ("Looks like", "A bookshelf"),
+        ("Holds", f'Up to {D["nest_max"]} <a href="flying-book.html">flying books</a>'),
+        ("Tool", "Axe"),
+        ("Generates", f'1 in {D["nest_one_in"]} library bookshelves, with {D["nest_books"]} books'),
+        ("head", "Drops"),
+        ("Broken", drops_cell("blocks/book_nest")),
+        ("head", "Technical"),
+        ("ID", code("bookrooms:book_nest")),
+    ])
+
+
+def ib_library_chests():
+    rs = rolls_of(main_pool)
+    return infobox("Library chest", img_media("../shots/chest.webp", "A chest in a corner of the library, lit by a soul lantern", shot=True), [
+        ("head", "Loot"),
+        ("Where", "Corners and dead ends, all over the Bookrooms"),
+        ("Draws", f"{rs[0]} to {rs[-1]} per chest"),
+        ("Book staff", D["staff_chance"] + " of chests"),
+        ("Filled", "When first opened"),
+        ("head", "Technical"),
+        ("Loot table", code("bookrooms:chests/library")),
+    ])
+
+
+def ib_enchantment(e):
+    x = ench(e)
+    return infobox(name("bookrooms:" + e), img_media(T + "enchanted_book.png", "An enchanted book"), [
+        ("head", "Enchantment"),
+        ("Max level", roman(x["max_level"])),
+        ("Goes on", esc(ench_applies(e))),
+        ("Rarity", RARITY.get(x["weight"], str(x["weight"]))),
+        ("Can't go with", ", ".join(ench_link(v) for v in ench_clashes(e)) or "None"),
+        ("head", "Obtaining"),
+        ("Found", "<br>".join(s for s, _ in ench_sources(e))),
+        ("head", "Technical"),
+        ("ID", code("bookrooms:" + e)),
+    ])
+
+
+def ib_enchantments():
+    return infobox("Enchanted books", img_media(T + "enchanted_book.png", "An enchanted book"), [
+        ("head", "The library's own"),
+        *[(ench_link("bookrooms:" + e), "Max level " + roman(ench(e)["max_level"])) for e in ENCH],
+    ])
+
+
+
+# ---------- generation: zones and structures, from Layout.java ----------
+
+def layout(name):
+    return java("Layout", name)
+
+
+def zones():
+    """Each zone from Layout's Zone enum: id, title, corridor width weights (1 to 4), loops, rooms, ceilings, lanterns."""
+    text = java_text("Layout")
+    found = []
+    for m in re.finditer(r'(\w+)\("(\w+)", "([^"]+)", new int\[\] \{([^}]*)\}, ([0-9.]+), (\d+), (\d+), new int\[\] \{([^}]*)\}, ([0-9.]+), ([0-9.]+), ([0-9.]+)\)', text):
+        found.append({"key": m[1], "id": m[2], "title": m[3], "widths": [int(x) for x in m[4].split(",")], "loops": float(m[5]),
+                      "rooms": (int(m[6]), int(m[7])), "room_mix": [int(x) for x in m[8].split(",")],
+                      "lower": float(m[9]), "oak": float(m[10]), "lantern": float(m[11])})
+    weights = [int(x) for x in re.search(r"static final int\[\] WEIGHTS = \{([^}]*)\}", text)[1].split(",")]
+    for z, w in zip(found, weights):
+        z["share"] = w / sum(weights)
+    if len(found) != 5 or not (root / f"data/bookrooms/worldgen/biome/{found[0]['id']}.json").exists():
+        raise SystemExit("wiki.py: couldn't read the zones from Layout.java")
+    return found
+
+
+ZONES = zones()
+ROOM_NAMES = ["plain rooms", "pillared halls", "rings round a solid core", "crosses", "L shapes"]
+# The stair roll in Layout.stairs: 2 in 3 per gap, then of 10, 2 spirals, 7 corridor stairs, 1 stairwell.
+if not all(t in java_text("Layout") for t in ("boolean present = r.nextInt(3) != 0;", "if (roll < 2) {", "if (roll < 9) {")):
+    raise SystemExit("wiki.py: the stair odds changed in Layout.stairs: update the stairs page")
+# A screenshot for a page: showcase/shots/<name>.webp if it's there, else a placeholder saying what to take.
+SHOTS = {
+    "room": "A Reading Room under a lantern", "stairwell": "Stairs up to the next level", "opening": "An opening, four floors deep",
+    "enchanting": "An enchanting room, ringed with bookshelves", "window": "A wall low enough to climb", "lectern": "A lectern halfway down a corridor",
+    "stone-floor": "A stone brick district, and a portal home", "chest": "A chest in a corner, by soul lantern light",
+    "the-stacks": "The Stacks: ordinary corridors, a few rooms", "the-narrows": "The Narrows: a tight, dark 1-wide corridor",
+    "the-halls": "The Halls: a wide pillared hall", "the-webs": "The Webs: cobwebs round a spawner, under a low oak ceiling",
+    "spiral": "A spiral staircase tower, from inside", "corridor-stairs": "Corridor stairs carrying a wide corridor up",
+    "gallery": "A gallery, looking down from a balcony", "rooms": "A ring room round its solid core",
+    "portal": "A lit portal in the overworld", "spawner": "A cave spider spawner in The Webs",
+}
+
+
+def shot(name, big=False):
+    """A screenshot, or a placeholder naming the file to save."""
+    caption = SHOTS[name]
+    if (site / "shots" / (name + ".webp")).exists():
+        return f'<img class="shot" src="../shots/{name}.webp" alt="{esc(caption)}">'
+    return (f'<div class="placeholder" role="img" aria-label="Screenshot to come: {esc(caption)}"><span>Screenshot to come</span>'
+            f'<small>{esc(caption)}</small><code>shots/{name}.webp</code></div>')
+
+
+def shot_media(name):
+    return f'<div class="ib-media wide">{shot(name)}</div>'
+
+
+def c_figure(name):
+    return f'<figure class="fig">{shot(name)}<figcaption>{esc(SHOTS[name])}</figcaption></figure>'
+
+
+def zone_by(zid):
+    return next(z for z in ZONES if z["id"] == zid)
+
+
+def widths_text(z):
+    ws = [i + 1 for i, w in enumerate(z["widths"]) if w]
+    top = max(range(4), key=lambda i: z["widths"][i]) + 1
+    return f"{ws[0]} to {ws[-1]}, mostly {top}"
+
+
+def rooms_text(z):
+    lo, hi = z["rooms"]
+    return "Few or none" if hi <= 1 else f"{lo} to {hi} per region"
+
+
+def c_zones(_):
+    rows = []
+    for z in ZONES:
+        slug = z["id"].replace("_", "-")
+        share = "Overlay" if z["key"] == "WEBS" else pct(z["share"])
+        lo, hi = z["rooms"]
+        rows.append(f'<tr><td><a href="{slug}.html">{esc(z["title"])}</a></td><td class=n>{share}</td><td>{widths_text(z)}</td>'
+                    f'<td class=n>{lo} to {hi}</td><td class=n>{pct(z["lantern"])}</td></tr>')
+    return table(["Zone", "Share", "Corridor width", "Rooms a region", "Lanterns"], rows)
+
+
+def c_room_mix(zid):
+    z = zone_by(zid)
+    total = sum(z["room_mix"])
+    return "<ul>" + "".join(f"<li>{pct(w / total)} {n}</li>" for w, n in zip(z["room_mix"], ROOM_NAMES) if w) + "</ul>"
+
+
+def ib_zone(zid):
+    z = zone_by(zid)
+    slug = z["id"].replace("_", "-")
+    return infobox(z["title"], shot_media(slug if slug != "the-reading-rooms" else "room"), [
+        ("head", "Zone"),
+        ("Share", "Laid over the other zones in lumps, through 1 to 5 levels" if z["key"] == "WEBS" else f'{pct(z["share"])} of the library\'s zones'),
+        ("Corridors", widths_text(z)),
+        ("Rooms", rooms_text(z)),
+        ("Lanterns", f'In {pct(z["lantern"])} of 8 × 8 squares'),
+        ("Low ceilings", f'{pct(z["lower"])} of corridor patches'),
+        ("head", "Technical"),
+        ("Biome", code("bookrooms:" + z["id"])),
+    ])
+
+
+def ib_dimension():
+    return infobox("The Bookrooms", shot_media("room"), [
+        ("head", "Dimension"),
+        ("Levels", f'{layout("LEVELS")}, 6 blocks each'),
+        ("Height", f'{layout("HEIGHT")} blocks, bedrock above and below'),
+        ("Reached by", '<a href="portal.html">Bookrooms portal</a>'),
+        ("Light", "None but lanterns"),
+        ("Zones", ", ".join(f'<a href="{z["id"].replace("_", "-")}.html">{esc(z["title"])}</a>' for z in ZONES)),
+        ("head", "Technical"),
+        ("Dimension", code("bookrooms:bookrooms")),
+    ])
+
+
+def ib_struct(title, shot_name, rows, find=None):
+    rows = [("head", "Structure"), *rows]
+    if find:
+        rows += [("head", "Finding it"), ("Command", code(f"/bookrooms find {find}")), ("Who", "Operators")]
+    return infobox(title, shot_media(shot_name), rows)
+
+# ---------- the pages ----------
+
+COMPONENTS.update({"zones": c_zones, "room_mix": c_room_mix, "figure": c_figure})
+SHELF = T + "bookshelf.png"
+
+
+PAGES = [
+    {"slug": "index", "title": "Wiki home", "group": None, "icon": "../logo.svg"},
+    {"slug": "bookrooms", "title": "The Bookrooms", "group": "Generation", "icon": "../logo.svg", "infobox": ib_dimension},
+    *[{"slug": z["id"].replace("_", "-"), "title": z["title"], "group": "Generation", "icon": SHELF, "infobox": (lambda z=z: ib_zone(z["id"])),
+       "source": "zone", "zone": z["id"]} for z in ZONES],
+    {"slug": "portal", "title": "Bookrooms portal", "group": "Structures", "icon": T + "lantern.png", "infobox": lambda: ib_struct("Bookrooms portal", "stone-floor", [
+        ("Frame", "Bookshelves, round a 1 to 3 wide, 2 to 3 high opening"), ("Lit with", "A lantern: plain, soul or copper"), ("Links", "Overworld and Bookrooms, 1:1"), ("Arrive on", "Level 3")])},
+    {"slug": "stairs", "title": "Stairs", "group": "Structures", "icon": SHELF, "infobox": lambda: ib_struct("Stairs", "stairwell", [
+        ("Where", "Between every two levels, 2 in 3 regions"), ("Kinds", "Corridor stairs 70%, spirals 20%, stairwells 10%")], "stairs")},
+    {"slug": "big-openings", "title": "Big openings", "group": "Structures", "icon": SHELF, "infobox": lambda: ib_struct("Big opening", "opening", [
+        ("Chance", f'1 in {layout("OPENING_ONE_IN")} regions'), ("Size", f'{layout("OPENING_MIN")} to {layout("OPENING_MAX")} blocks across'), ("Depth", "1 to 4 floors")], "opening")},
+    {"slug": "galleries", "title": "Galleries", "group": "Structures", "icon": SHELF, "infobox": lambda: ib_struct("Gallery", "gallery", [
+        ("Chance", f'1 in {layout("GALLERY_ONE_IN")} regions'), ("Size", f'{layout("GALLERY_MIN")} to {layout("GALLERY_MAX")} blocks across'), ("Height", "1 to 5 levels")], "gallery")},
+    {"slug": "enchanting-rooms", "title": "Enchanting rooms", "group": "Structures", "icon": SHELF, "infobox": lambda: ib_struct("Enchanting room", "enchanting", [
+        ("Chance", f'1 in {layout("LIBRARY_ONE_IN")} regions, per level'), ("Bookshelves", "28 in a ring, enough for level 30")], "enchanting")},
+    {"slug": "rooms", "title": "Rooms", "group": "Structures", "icon": SHELF, "infobox": lambda: ib_struct("Rooms", "room", [
+        ("Shapes", "Plain, pillared hall, ring, cross, L"), ("Per region", "0 to 6, by zone"), ("Corridors", "1 to 4 blocks wide")], "corridor")},
+    {"slug": "furnishings", "title": "Furnishings", "group": "Structures", "icon": T + "lantern.png", "infobox": lambda: ib_struct("Furnishings", "lectern", [
+        ("Lanterns", "Plain, soul and copper"), ("Lecterns", "Corners and dead ends"), ("Chiseled shelves", f'1 in {layout("CHISELED_ONE_IN")} wall columns'), ("Spawners", "The Webs only")], "spawner")},
+    {"slug": "flying-book", "title": "Flying book", "group": "Mobs", "icon": "img/book_spawn_egg.png", "infobox": ib_flying_book},
+    {"slug": "archivist", "title": "Archivist", "group": "Mobs", "icon": "img/archivist_spawn_egg.png", "infobox": ib_archivist},
+    {"slug": "book-staff", "title": "Book staff", "group": "Items and blocks", "icon": "img/book_staff.png", "infobox": ib_book_staff},
+    {"slug": "book-nest", "title": "Book nest", "group": "Items and blocks", "icon": T + "bookshelf.png", "infobox": ib_book_nest},
+    {"slug": "enchantments", "title": "All enchantments", "group": "Enchantments", "icon": T + "enchanted_book.png", "infobox": ib_enchantments},
+    *[{"slug": e, "title": name("bookrooms:" + e), "group": "Enchantments", "icon": T + "enchanted_book.png",
+       "infobox": (lambda e=e: ib_enchantment(e)), "source": "enchantment", "ench": e} for e in ENCH],
+    {"slug": "library-chests", "title": "Library chests", "group": "Loot", "icon": T + "book.png", "infobox": ib_library_chests},
+]
+
+
+def groups():
+    seen = []
+    for p in PAGES:
+        if not seen or seen[-1][0] != p["group"]:
+            seen.append((p["group"], []))
+        seen[-1][1].append(p)
+    return seen
+
+
+D = {
+    "staff_chance": pct(pool_chance(chest["pools"][1])),
+    "staff_uses": num(java("Bookrooms", "durability")),
+    "book_health": java("mob/BookEntity", "MAX_HEALTH"),
+    "book_damage": java("mob/BookEntity", "ATTACK_DAMAGE"),
+    "book_xp": java("mob/BookEntity", "xpReward"),
+    "archivist_health": java("mob/ArchivistEntity", "MAX_HEALTH"),
+    "archivist_damage": java("mob/ArchivistEntity", "ATTACK_DAMAGE"),
+    "archivist_xp": java("mob/ArchivistEntity", "xpReward"),
+    "archivist_follow": num(java("mob/ArchivistEntity", "FOLLOW_RANGE")),
+    "archivist_chance": "1 in " + num(round(1 / java("mob/Archivists", "CHANCE"))),
+    "nest_max": num(java("mob/BookNestBlockEntity", "MAX")),
+    "nest_books": "3 to 6",
+    "nest_one_in": num(java("MazeChunkGenerator", "NEST_ONE_IN")),
+    "nest_cap": num(java("mob/BookNestBlockEntity", "CAP")),
+    "alarm_range": num(java("mob/Nests", "ALARM_RANGE")),
+    "call_range": num(java("mob/Nests", "CALL_RANGE")),
+    "give_up_range": num(java("mob/BookEntity", "GIVE_UP_RANGE")),
+    "roam_range": num(java("mob/BookEntity", "ROAM_RANGE")),
+    "guard_range": num(java("mob/BookEntity", "GUARD_RANGE")),
+    "teleport_range": num(java("mob/BookEntity", "TELEPORT_RANGE")),
+    "travel_range": num(java("mob/BookEntity", "TRAVEL_RANGE")),
+    "follow_fight_range": num(java("mob/BookEntity", "FOLLOW_FIGHT_RANGE")),
+    "charge_range": num(java("mob/BookStaffItem", "CHARGE_RANGE")),
+    "charge_seconds": num(java("mob/BookStaffItem", "CHARGE_TICKS") / 20),
+    "reveal_range": num(java("mob/BookStaffItem", "REVEAL_RANGE")),
+    "height": num(java("Layout", "HEIGHT")), "region": num(java("Layout", "REGION")), "stone_one_in": num(java("Layout", "STONE_FLOOR_ONE_IN")),
+    "opening_one_in": num(java("Layout", "OPENING_ONE_IN")), "opening_min": num(java("Layout", "OPENING_MIN")), "opening_max": num(java("Layout", "OPENING_MAX")),
+    "gallery_one_in": num(java("Layout", "GALLERY_ONE_IN")), "gallery_min": num(java("Layout", "GALLERY_MIN")), "gallery_max": num(java("Layout", "GALLERY_MAX")),
+    "library_one_in": num(java("Layout", "LIBRARY_ONE_IN")), "corner_one_in": num(java("Layout", "CORNER_ONE_IN")), "chiseled_one_in": num(java("Layout", "CHISELED_ONE_IN")),
+}
+# The nest's book count is 3 + nextInt(4) in the generator: stop if that changes, so the wiki can't drift.
+if "nest.fill(3 + r.nextInt(4))" not in java_text("MazeChunkGenerator"):
+    raise SystemExit("wiki.py: the nest's book count changed in MazeChunkGenerator: update nest_books")
+
+GITHUB_SVG = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>'
+WIKI_SVG = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M1 2h5a2 2 0 0 1 2 2v10a1.5 1.5 0 0 0-1.5-1.5H1zm14 0h-5a2 2 0 0 0-2 2v10a1.5 1.5 0 0 1 1.5-1.5H15z"/></svg>'
+
+
+def site_header(up, wiki):
+    """The top bar of every page. up: the way back to the site's root ('' or '../')."""
+    return (f'<header class="site-top"><div class="in">'
+            f'<a class="brand" href="{up}index.html"><img src="{up}logo.svg" alt="">Bookrooms</a>'
+            f'<nav class="site-nav" aria-label="Site">'
+            f'<a href="{up}wiki/index.html"{" aria-current=page" if wiki else ""}>{WIKI_SVG}Wiki</a>'
+            f'<a href="{GITHUB_URL}">{GITHUB_SVG}GitHub</a></nav></div></header>')
+
+
+def site_footer(up):
+    return (f'<footer class="site-foot"><div class="in">Bookrooms by ChickenSplash · <a href="{up}wiki/index.html">Wiki</a> · '
+            f'<a href="{GITHUB_URL}">Source</a> · GPL-3.0-or-later · Not affiliated with Mojang or Microsoft. '
+            "Block, item and effect pictures are Mojang's textures; the mobs, the staff and the portal swirl are the mod's own. "
+            "Screenshots taken with shaders.</div></footer>")
+
+
+def fill(text, context):
+    def sub(m):
+        key, arg = m[1], m[2]
+        if arg is not None:
+            return COMPONENTS[key](context.get(arg, arg))
+        v = context.get(key, D.get(key))
+        if v is None:
+            raise SystemExit(f"wiki.py: no value for {{{{{key}}}}}")
+        return num(v) if isinstance(v, (int, float)) else v
+    return re.sub(r"\{\{(\w+)(?::([\w/.-]+))?\}\}", sub, text)
+
+
+def page(p):
+    context = {}
+    if "ench" in p:
+        e = p["ench"]
+        blurb = src / "enchantments" / (e + ".html")
+        context = {"ench": e, "ench_name": name("bookrooms:" + e), "blurb": blurb.read_text().strip() if blurb.exists() else ""}
+    if "zone" in p:
+        blurb = src / "zones" / (p["zone"] + ".html")
+        z = zone_by(p["zone"])
+        lo, hi = z["rooms"]
+        context = {"zone": p["zone"], "blurb": fill(blurb.read_text().strip(), {}),
+                   "zone_rooms": f"{lo} to {hi} rooms in each region, of these shapes:" if hi > 1 else "Hardly any rooms: at most one a region, of these shapes:"}
+    source = p.get("source", p["slug"])
+    body = fill((src / "pages" / (source + ".html")).read_text(), context)
+
+    # Every section heading gets an id, for the page list's "on this page" links.
+    toc = []
+
+    def anchor(m):
+        hid = slugify(m[1])
+        toc.append((hid, re.sub(r"<[^>]+>", "", m[1])))
+        return f'<h2 id="{hid}">{m[1]}</h2>'
+    body = re.sub(r"<h2>(.*?)</h2>", anchor, body)
+
+    side = []
+    for group, pages in groups():
+        if group:
+            side.append(f"<h4>{group}</h4>")
+        for q in pages:
+            here = q is p
+            side.append(f'<a href="{q["slug"]}.html"{" aria-current=page" if here else ""}><img src="{q["icon"]}" alt="">{esc("Home" if q["slug"] == "index" else q["title"])}</a>')
+            if here and toc:
+                side.append('<div class="toc">' + "".join(f'<a href="#{i}">{esc(t)}</a>' for i, t in toc) + "</div>")
+    home = p["slug"] == "index"
+    crumbs = "" if home else f'<div class="crumbs"><a href="index.html">Wiki</a> › {esc(p["group"])}</div>'
+    title = "Bookrooms wiki" if home else f'{p["title"]} · Bookrooms wiki'
+    about = "its mobs, items, enchantments and loot" if home else p["title"].lower()
+    box = p["infobox"]() if "infobox" in p else ""
+    viewer = '<script src="../models.js"></script>\n<script src="../mobs.js"></script>\n' if "data-mob" in box else ""
+    return f"""<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>{esc(title)}</title>
+<meta name="description" content="The Bookrooms mod for Minecraft: {esc(about)}.">
+<meta name="color-scheme" content="dark">
+<link rel="icon" type="image/svg+xml" href="../logo.svg">
+<link rel="icon" type="image/png" href="../favicon.png">
+<link rel="stylesheet" href="../site.css">
+<link rel="stylesheet" href="wiki.css">
+</head>
+<body>
+<!-- Made by tools/wiki.py from tools/wiki/pages/{source}.html and the mod's files: don't edit. -->
+{site_header("../", True)}
+<div class="wiki{" has-box" if box else ""}">
+<nav class="side" aria-label="Wiki pages">{"".join(side)}</nav>
+<div class="title">{crumbs}<h1>{esc("Bookrooms wiki" if home else p["title"])}</h1></div>
+<article>
+{body}
+</article>
+{box}
+</div>
+{site_footer("../")}
+{viewer}</body>
+</html>
+"""
+
+
+def splice(text, marker, content):
+    a, b = f"<!-- {marker}: written by tools/wiki.py -->", f"<!-- /{marker} -->"
+    i, j = text.index(a) + len(a), text.index(b)
+    return text[:i] + "\n" + content + "\n" + text[j:]
+
+
+(out / "img").mkdir(parents=True, exist_ok=True)
+for item in ("book_staff", "book_spawn_egg", "archivist_spawn_egg"):
+    shutil.copy(root / f"assets/bookrooms/textures/item/{item}.png", out / f"img/{item}.png")
+written = set()
+for p in PAGES:
+    (out / (p["slug"] + ".html")).write_text(page(p))
+    written.add(p["slug"] + ".html")
+for old in out.glob("*.html"):
+    if old.name not in written:
+        old.unlink()
+main = site / "index.html"
+main.write_text(splice(splice(main.read_text(), "site-header", site_header("", False)), "site-footer", site_footer("")))
+print("Wrote", out, "and the main page's header and footer")

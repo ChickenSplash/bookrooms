@@ -1,0 +1,18 @@
+<p class="lead">An endless, dark library in a dimension of its own: five levels of bookshelf corridors, stacked one on another, lit only by the odd lantern.</p>
+<h2>Layout</h2>
+<p>The dimension is {{height}} blocks high, with bedrock above and below and five levels of 6 blocks between: a sandstone floor, four rows of bookshelf wall and a birch plank ceiling. Each level is a maze cut into regions {{region}} blocks square, each with its own corridor width, so a 1-wide passage can open into a corridor 4 wide. The regions join up, so each level is one connected maze, and <a href="stairs.html">stairs</a> and <a href="big-openings.html">big openings</a> link the levels.</p>
+<h2>Zones</h2>
+<p>Groups of regions a few hundred blocks across share a zone, chosen separately on each level. Each zone is a real biome, so <code>/locate biome</code> finds them. Share is how often a zone is picked; The Webs is laid over the others in lumps. Lanterns is the share of 8 × 8 squares with one.</p>
+{{zones:all}}
+<h2>Floors and ceilings</h2>
+<ul>
+  <li>Floors are sandstone, with whole districts of stone bricks (about 1 in {{stone_one_in}} areas). There, 2 blocks in 10 are worn: cobblestone, mossy or cracked.</li>
+  <li>Ceilings drop by a block or two in patches, oak where they do, and some patches have an oak ceiling at full height.</li>
+</ul>
+<h2>Light and mobs</h2>
+<p>There's no light but hanging lanterns, so bring torches. Bats flutter about in the dark, endermen turn up now and then, and cave spiders come from The Webs' spawners. <a href="flying-book.html">Flying books</a> live in the shelves and the <a href="archivist.html">Archivist</a> comes out of them. Nothing else spawns.</p>
+<h2>Commands</h2>
+<ul>
+  <li><code>/bookrooms</code> tells anyone the level, zone, corridor width and floor where they stand.</li>
+  <li>Operators can use <code>/bookrooms find</code> with <code>opening</code>, <code>gallery</code>, <code>stairs</code>, <code>corridor</code>, <code>spiral</code>, <code>enchanting</code>, <code>spawner</code> or <code>nest</code> for a clickable teleport to the nearest one.</li>
+</ul>

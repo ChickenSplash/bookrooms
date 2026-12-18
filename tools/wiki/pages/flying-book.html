@@ -1,0 +1,22 @@
+<p class="lead">A small leather-bound book that flaps its covers like wings. Neutral, like a bee: it leaves you alone until you disturb the shelves.</p>
+<h2>Nests and outings</h2>
+<p>Books live in <a href="book-nest.html">book nests</a>: bookshelves that look like any other, each holding up to {{nest_max}} books. Now and then one comes out, wanders up to {{roam_range}} blocks from its nest for a minute or so, and flies back in. A book that can't get home moves into another bookshelf nearby, which becomes a nest.</p>
+<p>At most {{nest_cap}} wild books are out at once round each nest, so a big library stays calm.</p>
+<h2>What makes them angry</h2>
+<ul>
+  <li>Breaking a bookshelf or a nest within {{alarm_range}} blocks of a nest or a flying book.</li>
+  <li>Hitting a book. Every wild book and nest within {{alarm_range}} blocks joins in, unless it's already in a fight.</li>
+  <li>An <a href="archivist.html">Archivist</a> calling them.</li>
+</ul>
+<p>They give up once you're {{give_up_range}} blocks away for 5 seconds, or can't find a way to you. Players in creative never anger them.</p>
+<h2>Claimed books</h2>
+<p>A <a href="book-staff.html">book staff</a> claims a wild book for good, as a bone tames a wolf. A claimed book wears a bookmark ribbon in its owner's colour and has a mode: <b>Follow</b>, <b>Guard</b> or <b>Retreat</b>. See <a href="book-staff.html#modes">Modes</a>.</p>
+<h2>Drops</h2>
+<p>Exactly one item, never both. Claimed books drop the same, and give {{book_xp}} experience when a player kills them.</p>
+{{drops:entities/book}}
+<h2>Good to know</h2>
+<ul>
+  <li>Silk Touch takes a nest with its books inside, and angers nobody.</li>
+  <li>An enchanted book of <a href="awakening.html">Awakening</a> works as a spawn egg for them. The book that comes out is wild.</li>
+  <li>The Archivist leaves flying books alone, unless they attack it.</li>
+</ul>

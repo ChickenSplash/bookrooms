@@ -115,3 +115,5 @@ rm -rf "$b/api" "$b/lib" "$b/out" "$b/pack"
 
 # The showcase page draws the mobs from the same model files as the jar.
 python3 "$here/tools/models.py"
+# And the wiki reads its figures from the same files (tools/wiki/ holds its pages).
+python3 "$here/tools/wiki.py"

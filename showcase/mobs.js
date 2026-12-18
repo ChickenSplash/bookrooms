@@ -153,13 +153,16 @@
   for (const box of document.querySelectorAll('[data-mob]')) {
     const name = box.dataset.mob, model = window.MODELS && window.MODELS[name], image = new Image();
     if (!model) { box.classList.add('no-gl'); continue; }
-    box.querySelector('.egg').src = model.egg;
+    const egg = box.querySelector('.egg');
+    if (egg) egg.src = model.egg;
     image.onload = () => viewer(box, mobs[name], model, image);
     image.src = model.image;
   }
 
   // One mob at a time, with arrows either side and a dot each, going round at the ends.
+  // (The wiki shows them all at once, with no dots: nothing to do there.)
   const all = [...document.querySelectorAll('[data-mob]')], dots = document.getElementById('mob-dots');
+  if (!dots) return;
   let at = 0;
   const go = i => { at = (i + all.length) % all.length; all.forEach((m, n) => { m.hidden = n !== at; }); [...dots.children].forEach((d, n) => d.setAttribute('aria-current', n === at)); };
   all.forEach((m, n) => { const d = document.createElement('button'); d.type = 'button'; d.setAttribute('aria-label', m.querySelector('h2').textContent); d.onclick = () => go(n); dots.append(d); });

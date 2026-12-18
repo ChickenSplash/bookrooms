@@ -2,7 +2,7 @@
 
 ![A lantern-lit room of bookshelves with a dark corridor beyond](https://raw.githubusercontent.com/ChickenSplash/bookrooms/main/showcase/shots/room.webp)
 
-### 🌐 [See the website and screenshots](https://minecraft-mods.chickensplash.dpdns.org/bookrooms/)
+### 🌐 [Website and screenshots](https://minecraft-mods.chickensplash.dpdns.org/bookrooms/) · 📖 [Wiki](https://minecraft-mods.chickensplash.dpdns.org/bookrooms/wiki/)
 
 ## Getting in
 
@@ -11,18 +11,17 @@
 
 ## Inside
 
-- **Five levels** in five zones: The Stacks, The Narrows, The Halls, The Reading Rooms and The Webs (cobwebs and cave spider spawners)
-- **Between levels**: stairs that carry a corridor on up, spiral staircases in bookshelf towers, the odd stairwell, and big openings dropping through up to four floors
-- **Loot to find**: chests, lecterns full of nonsense books, chiseled bookshelves, and rare enchanting rooms
-- **Darkness**: the only light is the odd hanging lantern, so bring torches
-- **Flying books** live in book nests, bookshelves that look like any other. They wander out and back like bees and leave you alone, until you break a bookshelf near them or hit one. Take a nest home with Silk Touch
-- **The Archivist** comes out of the shelves when too many of them are broken, and crawls after you through gaps you thought were safe. It sends the books after you as it fights, and if you hide where it can't reach, it comes through the shelves
-- **Endermen** turn up now and then
-- **`/bookrooms`** tells you which level and zone you're in
+- **Five levels** in five zones, linked by stairs, spiral towers, galleries and big openings. The only light is the odd lantern, so bring torches
+- **Loot to find**: chests, lecterns, chiseled bookshelves and rare enchanting rooms
+- **Flying books** nest in bookshelves and leave you alone, like bees, until you break a shelf near them. Claim them with a **book staff** and they follow you, guard your base or stay home
+- **The Archivist** comes out of the shelves when you break them, and crawls after you through gaps you thought were safe
+- **Four enchantments** found only in the library: Withering, Venom, Frostbite and Awakening
+
+Every mob, enchantment and drop, with the odds, is on the **[wiki](https://minecraft-mods.chickensplash.dpdns.org/bookrooms/wiki/)**.
 
 ## Vanilla plus
 
-Bookrooms is vanilla plus: install it on the server and on every player's game. Apart from the portal and the flying books, everything is vanilla blocks, and the books are never saved, so taking the mod out leaves your world plain vanilla.
+Bookrooms is vanilla plus: install it on the server and on every player's game. Apart from the portal, the book nests and the flying books, everything is vanilla blocks, so taking the mod out leaves your world plain vanilla.
 
 ## In beta
 
@@ -38,10 +37,6 @@ Put it in the `mods` folder of your server and of every player's game, and resta
 
 ## Screenshots
 
-**A lectern halfway down a corridor**
-
-![A lectern halfway down a corridor](https://raw.githubusercontent.com/ChickenSplash/bookrooms/main/showcase/shots/lectern.webp)
-
 **A flock of books, woken by a jump**
 
 ![A flock of books, woken by a jump](https://raw.githubusercontent.com/ChickenSplash/bookrooms/main/showcase/shots/books.webp)
@@ -50,31 +45,14 @@ Put it in the `mods` folder of your server and of every player's game, and resta
 
 ![An opening, four floors deep](https://raw.githubusercontent.com/ChickenSplash/bookrooms/main/showcase/shots/opening.webp)
 
-**Stairs up to the next level**
-
-![Stairs up to the next level](https://raw.githubusercontent.com/ChickenSplash/bookrooms/main/showcase/shots/stairwell.webp)
-
 **A chest in a corner, by soul lantern light**
 
 ![A chest in a corner, by soul lantern light](https://raw.githubusercontent.com/ChickenSplash/bookrooms/main/showcase/shots/chest.webp)
 
-**Something tall between the shelves**
-
-![Something tall between the shelves](https://raw.githubusercontent.com/ChickenSplash/bookrooms/main/showcase/shots/enderman.webp)
-
-**A stone brick district, and a portal home**
-
-![A stone brick district, and a portal home](https://raw.githubusercontent.com/ChickenSplash/bookrooms/main/showcase/shots/stone-floor.webp)
-
-**A wall low enough to climb**
-
-![A wall low enough to climb](https://raw.githubusercontent.com/ChickenSplash/bookrooms/main/showcase/shots/window.webp)
-
-**An enchanting room, ringed with bookshelves**
-
-![An enchanting room, ringed with bookshelves](https://raw.githubusercontent.com/ChickenSplash/bookrooms/main/showcase/shots/enchanting.webp)
+More on the [website](https://minecraft-mods.chickensplash.dpdns.org/bookrooms/).
 
 ## Links
 
 - [Website and screenshots](https://minecraft-mods.chickensplash.dpdns.org/bookrooms/)
+- [Wiki](https://minecraft-mods.chickensplash.dpdns.org/bookrooms/wiki/)
 - [Source code](https://github.com/ChickenSplash/bookrooms) (GPL-3.0-or-later)

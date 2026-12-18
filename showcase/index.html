@@ -8,6 +8,7 @@
 <meta name="color-scheme" content="dark">
 <link rel="icon" type="image/svg+xml" href="logo.svg">
 <link rel="icon" type="image/png" href="favicon.png">
+<link rel="stylesheet" href="site.css">
 <style>
 /* VOICE occasion, hushed: a game mod's landing page, dark and lantern-lit
    IDEA a library after closing time, lit by a few lanterns
@@ -15,19 +16,10 @@
    COLOUR near-black warm ground, parchment ink, lantern amber, portal brown
    TYPE Monocraft (as the Live Stats showcase) + Inter
    LAYOUT hero; portal animation beside one line; full-width carousel; three plain install steps */
-@font-face{font-family:'Monocraft';src:url('fonts/monocraft-400.woff2') format('woff2');font-weight:400;font-display:swap}
-@font-face{font-family:'Monocraft';src:url('fonts/monocraft-700.woff2') format('woff2');font-weight:700;font-display:swap}
-@font-face{font-family:'Inter';src:url('fonts/inter.woff2') format('woff2');font-weight:100 900;font-display:swap}
-:root{color-scheme:dark;--bg:#0c0a07;--panel:#16120c;--edge:#2c241a;--ink:#efe6d3;--dim:#b2a58d;--amber:#f4b448;--brown:#8b5a2b;--px:'Monocraft',ui-monospace,monospace}
-*{box-sizing:border-box;min-width:0}
-html{background:var(--bg);scroll-behavior:smooth}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Inter,ui-sans-serif,system-ui,sans-serif;overflow-x:clip}
-a{color:var(--amber)}
-h1,h2,h3{font-family:var(--px);font-weight:700;line-height:1.05;letter-spacing:-.01em;margin:0}
+/* Colours, type, page width, top bar, buttons and footer: site.css (shared with the wiki). */
+h1,h2,h3{line-height:1.05}
 h2{font-size:clamp(32px,4.4vw,52px)}
-p{margin:0 0 12px;max-width:62ch}
-img{display:block;max-width:100%}
-.in{max-width:1240px;margin:0 auto;padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+p{max-width:62ch}
 .band{padding-block:clamp(48px,7vw,100px)}
 .band.alt{background:#0f0c08}
 .trailer{display:block;position:relative;aspect-ratio:16/9;margin-top:clamp(18px,3vw,32px);background:#000;border:1px solid var(--edge);overflow:hidden}
@@ -35,25 +27,14 @@ img{display:block;max-width:100%}
 .trailer .btn{position:absolute;left:5%;bottom:8%;white-space:nowrap;font-size:clamp(16px,2.2vw,26px);padding:clamp(8px,1.2vw,14px) clamp(14px,2.2vw,26px);box-shadow:inset 0 -4px 0 rgb(0 0 0/.35),0 10px 40px rgb(0 0 0/.6)}
 .trailer .btn svg{width:.8em;height:.8em;fill:currentColor}
 .trailer:hover .btn{border-color:var(--ink)}
-header{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:rgb(12 10 7/.86);backdrop-filter:blur(8px);border-bottom:1px solid var(--edge)}
-body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);background:var(--bg);z-index:6}
-header .in{display:flex;align-items:center;gap:20px;height:60px}
-.brand{font-family:var(--px);font-size:22px;font-weight:700;color:var(--ink);text-decoration:none;display:flex;align-items:center;gap:10px}
-.brand img{width:32px;height:32px;image-rendering:pixelated;filter:drop-shadow(0 0 10px rgb(244 180 72/.45))}
-nav{margin-left:auto;display:flex;gap:20px;flex-wrap:wrap}
-nav a{color:var(--dim);text-decoration:none;font-size:15px}
-nav a:hover{color:var(--ink)}
-.btn{display:inline-flex;align-items:center;gap:10px;padding:12px 20px;font-family:var(--px);font-size:18px;color:var(--ink);background:#241d14;border:2px solid #4a3c2a;box-shadow:inset 0 -4px 0 rgb(0 0 0/.35);text-decoration:none}
-.btn:hover{border-color:var(--dim)}
-.btn.main{background:#6b4521;border-color:var(--amber)}
-.btns{display:flex;flex-wrap:wrap;gap:12px}
+.hero h1 img{flex:none}
 
 /* Hero */
 .hero{position:relative;min-height:min(86svh,820px);display:grid;align-items:end;overflow:hidden}
 .hero .bgshot{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .hero::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgb(12 10 7/0) 35%,rgb(12 10 7/.92) 88%,var(--bg))}
 .hero .in{position:relative;z-index:1;width:100%;padding-bottom:clamp(28px,5vw,64px)}
-.hero h1{font-size:clamp(56px,10vw,120px);text-shadow:0 4px 30px rgb(0 0 0/.6);display:flex;align-items:center;gap:.2em}
+.hero h1{font-size:clamp(40px,10vw,120px);text-shadow:0 4px 30px rgb(0 0 0/.6);display:flex;align-items:center;gap:.2em}
 .hero h1 img{width:.9em;height:.9em;image-rendering:pixelated;filter:drop-shadow(0 0 28px rgb(244 180 72/.55))}
 .hero p{font-size:clamp(17px,2vw,21px);color:#e8dcc4;margin:12px 0 22px}
 .facts{display:flex;flex-wrap:wrap;gap:8px 18px;margin-top:20px;color:var(--dim);font-size:14px}
@@ -130,26 +111,15 @@ nav a:hover{color:var(--ink)}
 .step h3{font-size:22px;margin-bottom:8px}
 .step p{color:var(--dim);margin:0}
 .note{color:var(--dim)}
-footer{border-top:1px solid var(--edge);color:var(--dim);font-size:14px;padding-block:28px}
 @media(max-width:860px){.mob{grid-template-columns:minmax(0,1fr)}.mob>div:last-child{padding-right:0}.mobs .nav{top:calc(50vw - max(5vw,16px))}.portal{grid-template-columns:minmax(0,1fr)}.portal h2{order:-1}.steps{grid-template-columns:minmax(0,1fr)}}
-@media(max-width:560px){nav a:not(.keep){display:none}.stage{min-height:340px}.nav{width:42px;height:42px;font-size:22px}}
+@media(max-width:560px){.stage{min-height:340px}.nav{width:42px;height:42px;font-size:22px}}
 </style>
 </head>
 <body>
 
-<header>
-  <div class="in">
-    <a class="brand" href="#top"><img src="logo.svg" alt="">Bookrooms</a>
-    <nav>
-      <a href="#trailer">Trailer</a>
-      <a href="#portal">Portal</a>
-      <a href="#mobs">Mobs</a>
-      <a href="#screenshots">Screenshots</a>
-      <a class="keep" href="#install">Install</a>
-      <a class="keep" href="https://github.com/ChickenSplash/bookrooms">GitHub</a>
-    </nav>
-  </div>
-</header>
+<!-- site-header: written by tools/wiki.py -->
+<header class="site-top"><div class="in"><a class="brand" href="index.html"><img src="logo.svg" alt="">Bookrooms</a><nav class="site-nav" aria-label="Site"><a href="wiki/index.html"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M1 2h5a2 2 0 0 1 2 2v10a1.5 1.5 0 0 0-1.5-1.5H1zm14 0h-5a2 2 0 0 0-2 2v10a1.5 1.5 0 0 1 1.5-1.5H15z"/></svg>Wiki</a><a href="https://github.com/ChickenSplash/bookrooms"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>GitHub</a></nav></div></header>
+<!-- /site-header -->
 
 <section class="hero" id="top">
   <img class="bgshot" src="shots/room.webp" alt="A lantern-lit room of bookshelves with a dark corridor beyond">
@@ -191,7 +161,7 @@ footer{border-top:1px solid var(--edge);color:var(--dim);font-size:14px;padding-
       <div class="mob-stage"><canvas role="img" aria-label="A 3D model of the Archivist: a tall, thin, hunched figure in a robe of written pages, with a closed leather book where its face should be"></canvas><img class="egg" alt="Its spawn egg" title="Spawn egg"><div class="zoom"><button type="button" data-zoom="1.25" aria-label="Zoom in">+</button><button type="button" data-zoom="0.8" aria-label="Zoom out">-</button></div></div>
       <div>
         <h2>The Archivist</h2>
-        <p>Break 8 bookshelves and one breaks out of the shelves to kill anything it sees.</p>
+        <p>Every bookshelf you break has a 1 in 8 chance of bringing one out of the shelves, to kill anything it sees. <a href="wiki/archivist.html">More on the wiki</a>.</p>
         <div class="poses" role="group" aria-label="Pose">
           <button type="button" data-pose="Idle" aria-pressed="true">Idle</button>
           <button type="button" data-pose="Walk" aria-pressed="false">Walk</button>
@@ -205,7 +175,7 @@ footer{border-top:1px solid var(--edge);color:var(--dim);font-size:14px;padding-
       <div class="mob-stage"><canvas role="img" aria-label="A 3D model of a flying book: a small leather-bound book in the air, flapping its two halves like wings"></canvas><img class="egg" alt="Its spawn egg" title="Spawn egg"><div class="zoom"><button type="button" data-zoom="1.25" aria-label="Zoom in">+</button><button type="button" data-zoom="0.8" aria-label="Zoom out">-</button></div></div>
       <div>
         <h2>Flying Book</h2>
-        <p>Neutral, like a bee. Break a bookshelf near its nest and every book nearby comes for you.</p>
+        <p>Neutral, like a bee. Break a bookshelf near its nest and every book nearby comes for you. <a href="wiki/flying-book.html">More on the wiki</a>.</p>
         <div class="poses" role="group" aria-label="Pose">
           <button type="button" data-pose="Fly" aria-pressed="true">Fly</button>
           <button type="button" data-pose="Angry" aria-pressed="false">Angry</button>
@@ -244,7 +214,9 @@ footer{border-top:1px solid var(--edge);color:var(--dim);font-size:14px;padding-
   </div>
 </section>
 
-<footer><div class="in">Bookrooms by ChickenSplash · <a href="https://github.com/ChickenSplash/bookrooms">Source</a> · GPL-3.0-or-later · Not affiliated with Mojang or Microsoft. Bookshelf, lantern and block-breaking textures are Mojang's; the portal swirl is the mod's own. Screenshots taken with shaders.</div></footer>
+<!-- site-footer: written by tools/wiki.py -->
+<footer class="site-foot"><div class="in">Bookrooms by ChickenSplash · <a href="wiki/index.html">Wiki</a> · <a href="https://github.com/ChickenSplash/bookrooms">Source</a> · GPL-3.0-or-later · Not affiliated with Mojang or Microsoft. Block, item and effect pictures are Mojang's textures; the mobs, the staff and the portal swirl are the mod's own. Screenshots taken with shaders.</div></footer>
+<!-- /site-footer -->
 
 <script>
 // The trailer: a picture and a link to YouTube until it is clicked, then the player in its place

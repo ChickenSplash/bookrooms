@@ -8,7 +8,7 @@ A mod for Minecraft 26.4, for Fabric, NeoForge and Forge, that adds the Bookroom
 
 [![Watch the trailer: the Archivist rearing up among flying books, with the words "Don't break the shelves"](showcase/trailer.webp)](https://www.youtube.com/watch?v=v54zYLFuDqY)
 
-**[Watch the trailer on YouTube](https://www.youtube.com/watch?v=v54zYLFuDqY)** · **[See the website and screenshots](https://minecraft-mods.chickensplash.dpdns.org/bookrooms/)**
+**[Watch the trailer on YouTube](https://www.youtube.com/watch?v=v54zYLFuDqY)** · **[See the website and screenshots](https://minecraft-mods.chickensplash.dpdns.org/bookrooms/)** · **[Read the wiki](https://minecraft-mods.chickensplash.dpdns.org/bookrooms/wiki/)**
 
 ![A lectern in a long corridor](showcase/shots/lectern.webp)
 
@@ -24,21 +24,14 @@ Break a frame bookshelf or the portal itself to close it.
 
 ## Inside
 
-- **Five levels**, stacked, with stairs and openings between them.
-- **Five zones:** The Stacks, The Narrows (tight and dark), The Halls (wide and pillared), The Reading Rooms (many rooms, well lit) and The Webs (low, dark and hung with cobwebs, with cave spider spawners buried in them, like an abandoned mineshaft). Corridors run 1 to 4 wide.
-- **Floors** of sandstone, with whole areas of stone bricks. Ceilings sometimes drop by a block or two.
-- **Light** only from hanging lanterns, soul lanterns and copper lanterns. Bring torches.
-- **Things to find:** chests of books, enchanted books, paper and written books of nonsense (and, rarely, a book with one of the library's own enchantments, below), lecterns holding books of nonsense, chiseled bookshelves with (sometimes enchanted) books, and rare enchanting rooms ringed with bookshelves.
-- **Stairs** of three kinds: mostly stairs that carry a corridor of any width up to the next level, spiral staircases 2 or 3 wide in their own bookshelf towers, and the odd stairwell. Beds explode, as in the Nether and the End.
-- **Big openings** in the floor, 10 to 20 blocks across with a wall railing and a slanted ceiling edge, dropping through 1 to 4 floors.
-- **Flying books** live in **book nests**: bookshelves that look like any other, each holding up to 6 books. They are neutral, as bees are. Now and then one comes out, wanders nearby and flies back in, or moves into another bookshelf, which becomes a nest. Break a bookshelf within 8 blocks of a nest or a flying book, or hit a book, and every book and nest in range comes after you (never in creative), until you get 24 blocks away or out of their reach. Break a nest with Silk Touch to take it with its books. They drop paper, and sometimes a book.
-- **The Archivist** guards the shelves: a tall, hunched figure in a robe of pages with a closed book for a face. Each of the library's own bookshelves broken, by anyone and by any means, has a chance of bringing one out of another shelf a few blocks away, on your side of the wall (shelves you placed yourself don't count). It kills everything it sees except other Archivists, flying books, endermen, creepers and bats, and it crawls through 2-block gaps after you. It goes for the nearest thing it sees, player or mob, and once it has seen you it knows where you are within 32 blocks. Now and then in a fight it calls the flying books: the bookshelves nearest its prey become nests, and every book around comes out after them. When it can't get to its prey, it walks into a shelf and comes out of the one nearest them a few seconds later. It reaches the top row of a wall, and puts out fires in the library by hand. With nothing left to do for 30 seconds it walks back into a shelf. It has 60 health, hits for 8 and drops a randomly enchanted book.
-- **The library's own enchantments**, found only on books in its chests and from librarians who learnt their trade here: **Withering** (wither), **Venom** (poison) and **Frostbite** (freezes what you hit, as powder snow does: slowed, shivering and hurt by the cold). Each is made to match Fire Aspect: for swords, spears and maces (not axes), two levels, and about the same damage over a few seconds (3 at level I, 7 at level II; Frostbite 3 and 6, and it slows). A weapon takes only one of the three, and not with Fire Aspect.
-- **Awakening**, a fourth, found the same way: it cannot be put on anything. Use the enchanted book itself on a block, as you would a spawn egg, and it comes to life as a flying book (the book is used up).
-- **Librarians:** a villager that becomes a librarian, or gains a level, while inside the Bookrooms offers the library's enchantments in place of the usual enchanted books. Its other trades, prices and everything else are as ever, and trades it already has never change.
-- **Bats** flutter about in the dark, as they do in caves, and **endermen** turn up now and then. Nothing else spawns.
-- **Sounds:** a deep rumble all the time, the odd page turning and cave noises.
-- **`/bookrooms`** tells you the level, zone, corridor width and floor where you stand. Operators can use **`/bookrooms find opening`** (or `stairs`, `corridor`, `spiral`, `enchanting`, `spawner`) for a clickable teleport to the nearest one, and **`/bookrooms find nest`** for the nearest book nest.
+- **Five levels** of bookshelf corridors in five zones, from the tight, dark Narrows to The Webs, hung with cobwebs and cave spider spawners. Stairs, spiral towers and big openings link the levels. The only light is the odd lantern: bring torches.
+- **Things to find:** chests of books, lecterns, chiseled bookshelves and rare enchanting rooms. See [Loot](https://minecraft-mods.chickensplash.dpdns.org/bookrooms/wiki/loot.html).
+- **Flying books** nest in bookshelves and leave you alone, like bees, until you break a shelf near them. Claim them with a **book staff** and they follow you, guard your base or stay home. See [Mobs](https://minecraft-mods.chickensplash.dpdns.org/bookrooms/wiki/mobs.html#book).
+- **The Archivist** comes out of the shelves when you break them, and hunts everything it sees. See [Mobs](https://minecraft-mods.chickensplash.dpdns.org/bookrooms/wiki/mobs.html#archivist).
+- **Four enchantments** found only in the library: Withering, Venom, Frostbite and Awakening. See [Enchantments](https://minecraft-mods.chickensplash.dpdns.org/bookrooms/wiki/enchantments.html).
+- **`/bookrooms`** tells you the level and zone you're in.
+
+Everything else, with the figures, is on the **[wiki](https://minecraft-mods.chickensplash.dpdns.org/bookrooms/wiki/)**.
 
 ## Install
 
@@ -52,15 +45,16 @@ Needs Minecraft 26.4 and Java 25.
 
 ## Removing it
 
-Stop the server and delete the jar. The world loads as plain vanilla: the Bookrooms dimension is skipped, and lit portals turn to air, leaving empty bookshelf frames. Players who were inside are moved to the overworld. Book nests turn to air (about 1 bookshelf in 375 in the Bookrooms, and any you placed), and flying books in the air are dropped with a "Skipping Entity" line in the log.
+Stop the server and delete the jar. The world loads as plain vanilla: the Bookrooms dimension is skipped, and lit portals turn to air, leaving empty bookshelf frames. Players who were inside are moved to the overworld. Book nests turn to air (about 1 bookshelf in 375 in the Bookrooms, and any you placed), and flying books in the air are dropped with a "Skipping Entity" line in the log. Book staffs disappear from inventories.
 
 ## More
 
-- [How it works](docs/how-it-works.md): generation, zones, loot rates and portal rules in detail.
+- [The wiki](https://minecraft-mods.chickensplash.dpdns.org/bookrooms/wiki/): enchantments, mobs and loot, for players.
+- [How it works](docs/how-it-works.md): how everything is built, in technical detail.
 - [Development](docs/development.md): building, the test server and the offline checker.
 
 ## Licence
 
 GPL-3.0-or-later. See [LICENSE](LICENSE).
 
-The Minecraft textures in `showcase/textures/` (bookshelf, lantern, block-breaking stages) belong to Mojang and are not covered by this licence.
+The Minecraft textures in `showcase/textures/` (blocks, items, effects and block-breaking stages) belong to Mojang and are not covered by this licence.

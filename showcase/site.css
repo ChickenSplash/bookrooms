@@ -1,0 +1,36 @@
+/* Shared by the main page (index.html) and the wiki (wiki/*.html): colours, type, the page width, the top bar,
+   buttons and the footer, so every page lines up. Each page adds its own styles after this. Written by hand;
+   the header and footer markup comes from tools/wiki.py, which writes it into every page. */
+@font-face{font-family:'Monocraft';src:url('fonts/monocraft-400.woff2') format('woff2');font-weight:400;font-display:swap}
+@font-face{font-family:'Monocraft';src:url('fonts/monocraft-700.woff2') format('woff2');font-weight:700;font-display:swap}
+@font-face{font-family:'Inter';src:url('fonts/inter.woff2') format('woff2');font-weight:100 900;font-display:swap}
+:root{color-scheme:dark;--bg:#0c0a07;--panel:#16120c;--panel2:#1c170f;--edge:#2c241a;--edge2:#4a3c2a;--ink:#efe6d3;--text:#e2d7c1;--dim:#b2a58d;--amber:#f4b448;--brown:#8b5a2b;--px:'Monocraft',ui-monospace,monospace;--bar:60px}
+*{box-sizing:border-box;min-width:0}
+html{background:var(--bg);scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Inter,ui-sans-serif,system-ui,sans-serif;overflow-x:clip}
+a{color:var(--amber)}
+h1,h2,h3{font-family:var(--px);font-weight:700;line-height:1.1;letter-spacing:-.01em;margin:0}
+p{margin:0 0 12px;max-width:70ch}
+img{display:block;max-width:100%}
+.in{max-width:1240px;margin:0 auto;padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+
+/* Top bar: Bookrooms (the main page) on the left, Wiki and GitHub on the right */
+.site-top{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:rgb(12 10 7/.88);backdrop-filter:blur(8px);border-bottom:1px solid var(--edge)}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);background:var(--bg);z-index:6}
+.site-top .in{display:flex;align-items:center;gap:20px;height:var(--bar)}
+.brand{font-family:var(--px);font-size:22px;font-weight:700;color:var(--ink);text-decoration:none;display:flex;align-items:center;gap:10px}
+.brand img{width:32px;height:32px;flex:none;image-rendering:pixelated;filter:drop-shadow(0 0 10px rgb(244 180 72/.45))}
+.site-nav{margin-left:auto;display:flex;gap:8px}
+.site-nav a{display:flex;align-items:center;gap:8px;color:var(--dim);text-decoration:none;font-size:15px;padding:6px 12px;border:1px solid transparent}
+.site-nav a:hover{color:var(--ink);border-color:var(--edge)}
+.site-nav a[aria-current]{color:var(--ink);border-color:var(--edge);background:var(--panel)}
+.site-nav svg{width:18px;height:18px;flex:none;fill:currentColor}
+@media(max-width:420px){.site-nav a{padding:6px 8px}.brand{font-size:19px}}
+
+/* Buttons */
+.btn{display:inline-flex;align-items:center;gap:10px;padding:12px 20px;font-family:var(--px);font-size:18px;color:var(--ink);background:#241d14;border:2px solid var(--edge2);box-shadow:inset 0 -4px 0 rgb(0 0 0/.35);text-decoration:none}
+.btn:hover{border-color:var(--dim)}
+.btn.main{background:#6b4521;border-color:var(--amber)}
+.btns{display:flex;flex-wrap:wrap;gap:12px}
+
+.site-foot{border-top:1px solid var(--edge);color:var(--dim);font-size:14px;padding-block:28px}

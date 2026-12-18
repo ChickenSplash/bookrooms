@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "id": "bookrooms",
-  "version": "0.16.0",
+  "version": "0.17.0",
   "name": "Bookrooms",
   "description": "A dark, five-level bookshelf maze dimension with zones, stairwells, lanterns, hidden loot and the odd enderman, reached through lantern-lit bookshelf portals. Needed on the server and every client; the world stays vanilla without it.",
   "authors": [

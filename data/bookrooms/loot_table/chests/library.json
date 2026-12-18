@@ -35,6 +35,11 @@
           "modifier": {"type": "bookrooms:gibberish"}
         }
       ]
+    },
+    {
+      "rolls": 1,
+      "condition": {"type": "minecraft:random_chance", "chance": 0.2},
+      "entries": [{"type": "minecraft:item", "name": "bookrooms:book_staff"}]
     }
   ],
   "random_sequence": "bookrooms:chests/library"

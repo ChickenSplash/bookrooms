@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bookrooms book staff ideas</title>
+<meta name="color-scheme" content="dark">
+<style>
+/* VOICE everyday: a design sheet of options to pick from
+   IDEA each staff shown big, then where it will really live: an inventory slot, a hotbar, enchanted
+   PICTURE original 16 x 16 pixel art in the game's item style (vanilla stick's palette and diagonal)
+   COLOUR the showcase's dark warm ground, parchment ink, lantern amber
+   TYPE Monocraft + Inter
+   LAYOUT two-column grid of cards; one column on phones */
+@font-face{font-family:'Monocraft';src:url('../showcase/fonts/monocraft-400.woff2') format('woff2');font-weight:400;font-display:swap}
+@font-face{font-family:'Monocraft';src:url('../showcase/fonts/monocraft-700.woff2') format('woff2');font-weight:700;font-display:swap}
+@font-face{font-family:'Inter';src:url('../showcase/fonts/inter.woff2') format('woff2');font-weight:100 900;font-display:swap}
+:root{color-scheme:dark;--bg:#0c0a07;--panel:#16120c;--edge:#2c241a;--ink:#efe6d3;--dim:#b2a58d;--amber:#f4b448;--px:'Monocraft',ui-monospace,monospace}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif}
+.in{max-width:1240px;margin:0 auto;padding:clamp(28px,5vw,64px) max(5vw,16px)}
+h1,h2{font-family:var(--px);font-weight:700;line-height:1.05;margin:0}
+h1{font-size:clamp(34px,5vw,54px)}
+.lead{color:var(--dim);max-width:66ch;margin:12px 0 20px}
+.bar{display:flex;gap:18px;flex-wrap:wrap;align-items:center;margin:0 0 28px;color:var(--dim);font-size:15px}
+.bar label{display:flex;gap:8px;align-items:center;cursor:pointer}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}
+.card{background:var(--panel);border:1px solid var(--edge);padding:20px;display:grid;grid-template-columns:auto minmax(0,1fr);gap:20px;align-items:start}
+.big{width:192px;height:192px;background:#060504;border:1px solid var(--edge);display:grid;place-items:center}
+h2{font-size:22px;margin-bottom:6px}
+.card p{color:var(--dim);font-size:15px;margin:0 0 12px}
+.n{font-family:var(--px);color:var(--amber);font-size:18px;margin-right:6px}
+.tag{display:inline-block;font-size:12px;border:1px solid #6c1717;color:#f08a96;padding:0 6px;margin-left:8px;vertical-align:middle}
+.sizes{display:flex;gap:10px;align-items:end;flex-wrap:wrap}
+.sw{display:grid;place-items:center;padding:8px;border:1px solid var(--edge)}
+.sw.light{background:#ece6da}.sw.dark{background:#060504}
+canvas{image-rendering:pixelated;display:block}
+/* An inventory slot and a hotbar, drawn as the game draws them (grey slots with a bevel). */
+.inv{display:inline-grid;grid-template-columns:repeat(9,36px);background:#c6c6c6;padding:6px;border:3px solid;border-color:#fff #555 #555 #fff;margin-top:12px}
+.slot{width:36px;height:36px;background:#8b8b8b;border:2px solid;border-color:#373737 #fff #fff #373737;display:grid;place-items:center}
+.hot{display:inline-grid;grid-template-columns:repeat(9,44px);background:rgba(20,20,20,.55);border:2px solid #111;margin-top:12px}
+.hot .s{width:44px;height:44px;border:2px solid #6e6e6e;display:grid;place-items:center;position:relative}
+.hot .s.sel{outline:3px solid #fff;outline-offset:-2px;z-index:1}
+.strips{grid-column:1/-1;display:flex;gap:16px;flex-wrap:wrap;align-items:center}.strips .inv,.strips .hot{margin-top:0}
+.ref{margin-top:36px;color:var(--dim);font-size:14px}
+@media(max-width:1020px){.grid{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:560px){.card{grid-template-columns:minmax(0,1fr)}.big{width:100%;height:auto;aspect-ratio:1}.inv{grid-template-columns:repeat(9,28px)}.slot{width:28px;height:28px}.slot canvas{width:24px!important;height:24px!important}.hot{grid-template-columns:repeat(9,32px)}.hot .s{width:32px;height:32px}.hot canvas{width:24px!important;height:24px!important}}
+</style>
+</head>
+<body>
+<div class="in">
+  <h1>Book staff ideas</h1>
+  <p class="lead">Eight looks for the staff that claims and commands flying books. All are original 16 × 16 pixel art in the game's item style: the vanilla stick's colours and its bottom-left to top-right diagonal, so each sits next to vanilla tools without looking out of place. Each is shown large, then at 64, 32 and 16 px, in an inventory row and in a hotbar (selected, as you'd hold it).</p>
+  <div class="bar">
+    <label><input type="checkbox" id="glint"> Enchanted (the staff takes Mending and Unbreaking)</label>
+    <label><input type="checkbox" id="vanilla" checked> Vanilla items alongside, for scale</label>
+  </div>
+  <div class="grid" id="grid"></div>
+  <p class="ref">Ideas marked <span class="tag">bookmark</span> carry the red ribbon that also marks a claimed book. The vanilla items next to them (stick, book, sword, trident and so on) load from <code>build/staff-ref/</code>, copied out of the game's client jar and never committed; without that folder the slots are just left empty.</p>
+</div>
+<script id="data" type="application/json">{"palette":{"a":"#493615","b":"#281e0b","c":"#896727","d":"#684e1e","o":"#161005","A":"#312104","B":"#522e10","C":"#654b17","D":"#543e13","E":"#44250a","p":"#d6d6d6","P":"#b7b7b7","Q":"#999999","f":"#5b5b5b","r":"#c51339","R":"#6c1717","S":"#9d1b37","g":"#d3a216","G":"#8a6410","y":"#f2d45c","m":"#2c2e35","M":"#4a4d57","n":"#7d808c","N":"#b9bcc6","l":"#ffd36b","L":"#ffb43b","w":"#fff3c4","W":"#ffffff","x":"#dcdcdc","X":"#a9a9a9","k":"#1d1726","u":"#3a6fc4","U":"#1f3f7a","v":"#4f8f35","V":"#2f5a1f"},"designs":[{"id":"book-on-stick","name":"Book on a stick","rows":["................","........AAAAAAA.","........ApppPQA.","........ABCCCCA.","........ABCggCA.","........ABCGyCA.","........ABCCCCA.","........ABDCCCA.","........AEacbEA.","........adb.....",".......acb......","......adb.......",".....acb........","....adb.........","...acb..........","...bb..........."],"note":"Your idea, as plain as it gets: a closed book with a gold clasp on a stick. Unmistakably a book. At 16 px it can read a little like a sign or a paddle.","tag":""},{"id":"open-book","name":"Open book staff","rows":["................","..AA........AA..",".ACpA......ApCA.",".ACppAA..AAppCA.",".ACpppPAAPpppCA.","..ACQppPPppQCA..","...ACCQpPQCCA...","....AAAcCAAr....","........acbr....",".......adb.r....","......acb...R...",".....adb...rS...","....acb.........","...adb..........","..acb...........","..bb............"],"note":"The book spread open on top, pages fanned, with a red bookmark ribbon hanging from the spine: the same mark your claimed books carry.","tag":"bookmark"},{"id":"bookmark-wand","name":"Bookmark wand","rows":["................","............gy..","...........gGg..","...........acb..","..........rrr...",".........rSacbr.","........R.adb.Sr",".........acb...R","........adb.....",".......acb......","......adb.......",".....acb........","....adb.........","...acb..........","..acb...........","..bb............"],"note":"Just a stick with a gold tip and a red ribbon tied below it. The smallest change from vanilla, and it says \"these books are mine\" through the bookmark alone.","tag":"bookmark"},{"id":"crook","name":"Shepherd's crook","rows":["........aaaa....",".......acccda...","......ad...cb...","......ab...db...","......rb..acb...","......Sr.adb....",".......R.acb....","........adb.....",".......acb......","......adb.......",".....acb........","....adb.........","...acb..........","..acb...........","..bb............","................"],"note":"You herd a flock of books, so a shepherd's crook, with the red ribbon tied round the hook. A strong shape that looks like no vanilla item.","tag":"bookmark"},{"id":"chained-book","name":"Chained book","rows":["............gy..","...........acb..","..........adbn..",".........acb.N..","........adb..n..",".......acb...N..","......adb...AAA.",".....acb...ABCCA","....adb...ABCgCA","...acb....ACCCEP","..acb......APEQo","..bb........ooo.","................","................","................","................"],"note":"Old libraries chained their books to the shelves. Here a book hangs from the tip on an iron chain, like a fishing rod. The most \"library\" story of the eight.","tag":""},{"id":"lantern-crook","name":"Lantern crook","rows":["........aaaa....",".......acccda...","......ad...cb...","......n....db...","......N...acb...",".....MMM.adb....",".....mlm.acb....",".....mwm.adb....",".....mLm.acb....",".....MMMadb.....",".......acb......","......adb.......",".....acb........","....adb.........","...acb..........","..bb............"],"note":"A crook with a lit lantern hanging from it, which ties it to the logo. The catch: the lantern already means \"portal key\" in this mod, so it could confuse.","tag":""},{"id":"quill","name":"Quill staff","rows":["..............W.","............WWX.","...........WWXx.","..........xWXxX.","..........WXx...",".........WXxX...","........WWXx....",".......xWXxX....","......WWXx......","......xXx.......",".....NX.........","....NX..........","...NX...........","..MN............",".kM.............","k..............."],"note":"A giant quill: you write the books' orders. Clearly not a stick, but at 16 px it's close to a sword or a blade.","tag":""},{"id":"bound-books","name":"Bound books","rows":["................",".........AAAA...","......AAAAuUA...","......ArSAuUAAAA","......ArSAuUAvVA","......ArSAuUAvVA","......MNnNnNnNMA","......ArSAuUAvVA","......AAAacbAAAA","........adb.....",".......acb......","......adb.......",".....acb........","....adb.........","...acb..........","...bb..........."],"note":"Three books (red, blue, green) strapped to the top with an iron band, like a torch made of books. Colourful, and the busiest of the eight.","tag":""}]}</script>
+<script>
+{
+  const {palette, designs} = JSON.parse(document.getElementById('data').textContent);
+  const hex = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
+  const P = Object.fromEntries(Object.entries(palette).map(([k, v]) => [k, hex(v)]));
+  const VANILLA = ['stick', 'book', 'iron_sword', 'trident', 'blaze_rod', 'enchanted_book', 'lantern', 'feather'];
+  const vanilla = {};
+  for (const n of VANILLA) { const im = new Image(); im.src = '../build/staff-ref/' + n + '.png'; im.onload = () => { vanilla[n] = im; draw(); }; vanilla[n] = null; }
+  let glint = false, showVanilla = true, t = 0;
+  const canvases = [];
+  // One canvas per place a staff is shown; each is redrawn whenever the glint moves.
+  function canvas(design, size) {
+    const c = document.createElement('canvas');
+    c.width = 16; c.height = 16; c.style.width = c.style.height = size + 'px';
+    canvases.push({c, design});
+    return c;
+  }
+  function vcanvas(name, size) {
+    const c = document.createElement('canvas');
+    c.width = 16; c.height = 16; c.style.width = c.style.height = size + 'px';
+    canvases.push({c, vanilla: name});
+    return c;
+  }
+  // The game's enchantment glint, roughly: a purple band sliding diagonally over the item's pixels.
+  function paint({c, design, vanilla: v}) {
+    const g = c.getContext('2d');
+    g.clearRect(0, 0, 16, 16);
+    if (v) { if (showVanilla && vanilla[v]) g.drawImage(vanilla[v], 0, 0); return; }
+    const img = g.createImageData(16, 16);
+    design.rows.forEach((row, y) => [...row].forEach((ch, x) => {
+      if (ch === '.') return;
+      let [r, gr, b] = P[ch];
+      if (glint) {
+        const band = Math.max(0, 1 - Math.abs(((x + y + t) % 24) - 6) / 6) * 0.55 + 0.12;
+        r = Math.min(255, r + 150 * band); gr = Math.min(255, gr + 60 * band); b = Math.min(255, b + 220 * band);
+      }
+      const i = (y * 16 + x) * 4;
+      img.data.set([r, gr, b, 255], i);
+    }));
+    g.putImageData(img, 0, 0);
+  }
+  function draw() { canvases.forEach(paint); }
+  const grid = document.getElementById('grid');
+  designs.forEach((d, i) => {
+    const card = document.createElement('div');
+    card.className = 'card';
+    card.innerHTML = `<div class="big"></div><div><h2><span class="n">${i + 1}</span>${d.name}${d.tag ? '<span class="tag">' + d.tag + '</span>' : ''}</h2><p>${d.note}</p><div class="sizes"></div></div><div class="strips"><div class="inv"></div><div class="hot"></div></div>`;
+    card.querySelector('.big').append(canvas(d, 160));
+    const sizes = card.querySelector('.sizes');
+    for (const [s, cls] of [[64, 'dark'], [32, 'dark'], [16, 'dark'], [32, 'light'], [16, 'light']]) {
+      const w = document.createElement('div'); w.className = 'sw ' + cls; w.append(canvas(d, s)); sizes.append(w);
+    }
+    // Inventory row: the staff among vanilla items.
+    const inv = card.querySelector('.inv');
+    const row = ['stick', 'book', null, 'iron_sword', 'trident', 'blaze_rod', 'enchanted_book', 'lantern', 'feather'];
+    row.forEach(n => { const s = document.createElement('div'); s.className = 'slot'; s.append(n ? vcanvas(n, 32) : canvas(d, 32)); inv.append(s); });
+    const hot = card.querySelector('.hot');
+    ['iron_sword', 'book', null, 'stick', 'lantern', 'feather', 'blaze_rod', 'trident', 'enchanted_book'].forEach(n => {
+      const s = document.createElement('div'); s.className = 's' + (n ? '' : ' sel'); s.append(n ? vcanvas(n, 32) : canvas(d, 32)); hot.append(s);
+    });
+    grid.append(card);
+  });
+  document.getElementById('glint').onchange = e => { glint = e.target.checked; draw(); };
+  document.getElementById('vanilla').onchange = e => { showVanilla = e.target.checked; draw(); };
+  setInterval(() => { if (glint) { t = (t + 1) % 24; draw(); } }, 90);
+  draw();
+}
+</script>
+</body>
+</html>

@@ -10,7 +10,8 @@
     "ClientPacketListenerMixin",
     "HudMixin",
     "LevelLoadingScreenMixin",
-    "EntityRenderersMixin"
+    "EntityRenderersMixin",
+    "ParticleResourcesMixin"
   ],
   "mixins": [
     "BatMixin",
@@ -18,6 +19,7 @@
     "DefaultAttributesMixin",
     "FireBlockMixin",
     "ItemMixin",
-    "ServerLevelMixin"
+    "ServerLevelMixin",
+    "ServerPlayerMixin"
   ]
 }

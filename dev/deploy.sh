@@ -42,6 +42,6 @@ if [[ -d $instance ]]; then
   cp "$jar" "$instance/.bookrooms.new"
   rm -f "$instance"/bookrooms-*.jar
   mv "$instance/.bookrooms.new" "$instance/$(basename "$jar")"
-  pgrep -f 'instances/26.4 Bookrooms' >/dev/null && echo "The game is open: restart it to load the new jar"
+  pgrep -f 'instances/26.4 Bookrooms' >/dev/null && echo "The game is open: reconnect for server-side changes; restart it if client code, assets or registrations changed"
 fi
 echo "Deployed $(basename "$jar"): join localhost:25596"

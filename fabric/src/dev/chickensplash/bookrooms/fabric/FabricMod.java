@@ -29,6 +29,9 @@ public final class FabricMod implements ModInitializer {
         Registry.register(BuiltInRegistries.ITEM, Bookrooms.ARCHIVIST_EGG, mod.createSpawnEgg(Bookrooms.ARCHIVIST_EGG, Bookrooms.archivistType()));
         Registry.register(BuiltInRegistries.BLOCK, Bookrooms.NEST, mod.createNestBlock());
         Registry.register(BuiltInRegistries.ITEM, Bookrooms.NEST, mod.createNestItem());
+        Registry.register(BuiltInRegistries.ITEM, Bookrooms.BOOK_STAFF, mod.createBookStaff());
+        Registry.register(BuiltInRegistries.PARTICLE_TYPE, Bookrooms.GLYPH, mod.createGlyphType());
+        Registry.register(BuiltInRegistries.RECIPE_SERIALIZER, Bookrooms.STAFF_RECIPE, mod.createStaffRecipeSerializer());
         Registry.register(BuiltInRegistries.BLOCK_ENTITY_TYPE, Bookrooms.NEST, mod.createNestType());
         Registry.register(BuiltInRegistries.DATA_COMPONENT_TYPE, Bookrooms.BOOKS, mod.createBooksComponent());
         Registry.register(BuiltInRegistries.LOOT_FUNCTION_TYPE, Bookrooms.GIBBERISH, GibberishFunction.CODEC);

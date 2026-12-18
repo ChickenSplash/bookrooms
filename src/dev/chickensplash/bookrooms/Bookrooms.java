@@ -139,6 +139,52 @@ public final class Bookrooms {
     public static final Identifier BOOK_EGG = Identifier.fromNamespaceAndPath(ID, "book_spawn_egg");
     public static final Identifier ARCHIVIST_EGG = Identifier.fromNamespaceAndPath(ID, "archivist_spawn_egg");
 
+    /**
+     * A coloured glyph: the enchanting table's glyph particle, tinted (the client draws it with the game's own
+     * glyph particle, then colours it: client/mixin/ParticleResourcesMixin). The staff shows a player's own
+     * books and nests with glyphs in their ribbon colours.
+     */
+    public static final Identifier GLYPH = Identifier.fromNamespaceAndPath(ID, "glyph");
+    private static net.minecraft.core.particles.ParticleType<net.minecraft.core.particles.ColorParticleOption> glyphType;
+
+    /** Each loader calls this once, while particle types are being registered. */
+    public net.minecraft.core.particles.ParticleType<net.minecraft.core.particles.ColorParticleOption> createGlyphType() {
+        return glyphType = new net.minecraft.core.particles.ParticleType<>(false) {
+            @Override
+            public com.mojang.serialization.MapCodec<net.minecraft.core.particles.ColorParticleOption> codec() {
+                return net.minecraft.core.particles.ColorParticleOption.codec(this);
+            }
+
+            @Override
+            public net.minecraft.network.codec.StreamCodec<? super net.minecraft.network.RegistryFriendlyByteBuf, net.minecraft.core.particles.ColorParticleOption> streamCodec() {
+                return net.minecraft.core.particles.ColorParticleOption.streamCodec(this);
+            }
+        };
+    }
+
+    /** A glyph of this colour (RGB). */
+    public static net.minecraft.core.particles.ColorParticleOption glyph(int rgb) {
+        return net.minecraft.core.particles.ColorParticleOption.create(glyphType, 0xFF000000 | rgb);
+    }
+
+    /** The recipe type of a craft with the book staff (see {@link dev.chickensplash.bookrooms.mob.BookStaffRecipe}). */
+    public static final Identifier STAFF_RECIPE = Identifier.fromNamespaceAndPath(ID, "book_staff");
+
+    /** Each loader calls this once, while recipe serializers are being registered. */
+    public net.minecraft.world.item.crafting.RecipeSerializer<dev.chickensplash.bookrooms.mob.BookStaffRecipe> createStaffRecipeSerializer() {
+        return dev.chickensplash.bookrooms.mob.BookStaffRecipe.serializer = new net.minecraft.world.item.crafting.RecipeSerializer<>(
+            dev.chickensplash.bookrooms.mob.BookStaffRecipe.MAP_CODEC, dev.chickensplash.bookrooms.mob.BookStaffRecipe.STREAM_CODEC);
+    }
+
+    /** The book staff's id (see {@link dev.chickensplash.bookrooms.mob.BookStaffItem}). */
+    public static final Identifier BOOK_STAFF = Identifier.fromNamespaceAndPath(ID, "book_staff");
+
+    /** Each loader calls this once, while items are being registered: 250 uses, as an iron tool; enchantable as one too. */
+    public Item createBookStaff() {
+        return new dev.chickensplash.bookrooms.mob.BookStaffItem(new Item.Properties().setId(ResourceKey.create(Registries.ITEM, BOOK_STAFF))
+            .durability(250).enchantable(14));
+    }
+
     /** A mob's spawn egg, made as the game makes its own. Every mob the mod adds has one (docs/development.md). */
     public Item createSpawnEgg(Identifier id, EntityType<?> type) {
         return new net.minecraft.world.item.SpawnEggItem(new Item.Properties().setId(ResourceKey.create(Registries.ITEM, id)).spawns(type));
@@ -146,7 +192,7 @@ public final class Bookrooms {
 
     /**
      * What the mod adds to a tab of the creative inventory (from CreativeModeTabMixin): its spawn eggs to
-     * Spawn Eggs, and to Functional Blocks a book nest holding 3 books (an empty one would turn straight
+     * Spawn Eggs, the book staff to Tools and Utilities, and to Functional Blocks a book nest holding 3 books (an empty one would turn straight
      * back into a bookshelf).
      */
     public static List<net.minecraft.world.item.ItemStack> creativeItems(Identifier tab) {
@@ -155,6 +201,7 @@ public final class Bookrooms {
         if (tab.getPath().equals("spawn_eggs")) {
             return List.of(new net.minecraft.world.item.ItemStack(items.getValue(ARCHIVIST_EGG)), new net.minecraft.world.item.ItemStack(items.getValue(BOOK_EGG)));
         }
+        if (tab.getPath().equals("tools_and_utilities")) return List.of(new net.minecraft.world.item.ItemStack(items.getValue(BOOK_STAFF)));
         if (tab.getPath().equals("functional_blocks") && booksComponent != null) {
             var nest = new net.minecraft.world.item.ItemStack(items.getValue(NEST));
             nest.set(booksComponent, List.of(new net.minecraft.nbt.CompoundTag(), new net.minecraft.nbt.CompoundTag(), new net.minecraft.nbt.CompoundTag()));
@@ -448,6 +495,9 @@ public final class Bookrooms {
     public void tick(MinecraftServer server) {
         portals.tick(server);
         Archivists.tick(server);
+        if (server.getTickCount() % dev.chickensplash.bookrooms.mob.BookStaffItem.REVEAL_EVERY == 0) {
+            for (ServerPlayer player : server.getPlayerList().getPlayers()) dev.chickensplash.bookrooms.mob.BookStaffItem.reveal(player);
+        }
         if (server.getTickCount() % ENDERMAN_EVERY != 0) return;
         for (ServerPlayer player : List.copyOf(server.getPlayerList().getPlayers())) {
             if (player.isSpectator() || player.isRemoved()) continue;

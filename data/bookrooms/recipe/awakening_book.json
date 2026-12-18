@@ -1,0 +1,10 @@
+{
+  "type": "bookrooms:book_staff",
+  "ingredient": "minecraft:book",
+  "result": {
+    "id": "minecraft:enchanted_book",
+    "components": {
+      "minecraft:stored_enchantments": {"bookrooms:awakening": 1}
+    }
+  }
+}

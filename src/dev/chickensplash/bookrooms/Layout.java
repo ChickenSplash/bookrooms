@@ -891,9 +891,9 @@ final class Layout {
         }
         for (int y = f + 1; y <= f + 10; y++) c[y] = AIR;
         if (lz == 0 && lx < 0) {
-            // Flight 0, and the 5th step above it.
+            // Flight 0, and the 5th step above it (oak, as every step of the spiral).
             c[f + 1] = (byte) (OAK_STAIR + s.spiralDir(0));
-            c[f + 5] = (byte) (BIRCH_STAIR + s.spiralDir(0));
+            c[f + 5] = (byte) (OAK_STAIR + s.spiralDir(0));
         } else if (lx < 0 && lz < 0) {
             // Landing b, twice.
             c[f + 1] = WALL;

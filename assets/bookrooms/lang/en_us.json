@@ -9,5 +9,18 @@
   "enchantment.bookrooms.withering": "Withering",
   "enchantment.bookrooms.venom": "Venom",
   "enchantment.bookrooms.frostbite": "Frostbite",
-  "enchantment.bookrooms.awakening": "Awakening"
+  "enchantment.bookrooms.awakening": "Awakening",
+  "item.bookrooms.book_staff": "Book Staff",
+  "bookrooms.book_mode.follow": "Follow",
+  "bookrooms.book_mode.guard": "Guard",
+  "bookrooms.book_mode.retreat": "Retreat",
+  "bookrooms.staff.claimed": "Flying book claimed · %s",
+  "bookrooms.staff.claimed_nest": "%s flying books claimed · %s",
+  "bookrooms.staff.mode": "Flying book · %s",
+  "bookrooms.staff.mode_nest": "Books in this nest · %s",
+  "bookrooms.staff.not_yours": "These books belong to someone else",
+  "bookrooms.staff.charging": "Hold · all to %s · %s books",
+  "bookrooms.staff.no_books": "None of your books within %s blocks",
+  "bookrooms.staff.mode_area": "%s books · %s",
+  "bookrooms.staff.worn_out": "This staff is worn out: mend it to use it again"
 }

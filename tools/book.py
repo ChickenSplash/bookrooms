@@ -2,7 +2,9 @@
 """Paints the flying book's texture: assets/bookrooms/textures/entity/book.png (64 x 32).
 
 Laid out for the boxes in assets/bookrooms/entity_models/book.json: both covers at (0, 0), the upper
-half's pages at (0, 8), the lower half's at (0, 16), the spine at (32, 0), each half's loose page at (26, 8) and (26, 16). Run: python3 tools/book.py
+half's pages at (0, 8), the lower half's at (0, 16), the spine at (32, 0), each half's loose page at (26, 8) and (26, 16), the bookmark ribbon at (40, 24)
+(left clear here: it is drawn from textures/entity/book_ribbon.png, white, tinted with its dye colour, and
+only on a claimed book). Run: python3 tools/book.py
 """
 import random
 from pathlib import Path
@@ -56,4 +58,14 @@ leaf(26, 16)                           # and the one over the lower half's
 
 out = Path(__file__).resolve().parent.parent / "assets/bookrooms/textures/entity/book.png"
 img.save(out)
+print("Wrote", out)
+
+# The ribbon: an 11 x 0 x 1 sheet down the lower half's pages, parallel to the spine, from the pages' top edge to a
+# tail hanging past the bottom of the covers. Its drawn face is at (40 + 1, 24), 11 x 1 (and the other at (52, 24)).
+# White, so the dye tints it.
+ribbon = Image.new("RGBA", (64, 32), (0, 0, 0, 0))
+for x in range(41, 63):
+    ribbon.putpixel((x, 24), (255, 255, 255, 255))
+out = out.with_name("book_ribbon.png")
+ribbon.save(out)
 print("Wrote", out)

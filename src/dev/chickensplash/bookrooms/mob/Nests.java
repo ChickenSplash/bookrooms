@@ -58,23 +58,26 @@ public final class Nests {
         return best;
     }
 
-    /** A shelf a book could move into now: a plain bookshelf, or a nest with room, with an open face. */
-    static boolean vacancy(ServerLevel level, BlockPos pos) {
+    /**
+     * A shelf a book could move into now: a plain bookshelf, or a nest with room, with an open face. Books
+     * never share: a nest holds wild books or one player's books (owner, null for wild), never both.
+     */
+    static boolean vacancy(ServerLevel level, BlockPos pos, java.util.UUID owner) {
         if (!level.isLoaded(pos)) return false;
         BlockState state = level.getBlockState(pos);
         if (state.is(Blocks.BOOKSHELF)) return door(level, pos) != null;
         return state.is(Bookrooms.nestBlock()) && level.getBlockEntity(pos) instanceof BookNestBlockEntity nest
-            && nest.count() < BookNestBlockEntity.MAX && door(level, pos) != null;
+            && nest.count() < BookNestBlockEntity.MAX && java.util.Objects.equals(nest.owner(), owner) && door(level, pos) != null;
     }
 
-    /** The nearest shelf with a vacancy round a point, except one; null if there is none in reach. */
-    static BlockPos findShelf(ServerLevel level, BlockPos around, BlockPos except) {
+    /** The nearest shelf with a vacancy for a book of this owner (null: wild) round a point, except one; null if there is none in reach. */
+    static BlockPos findShelf(ServerLevel level, BlockPos around, BlockPos except, java.util.UUID owner) {
         BlockPos best = null;
         double bestDistance = Double.MAX_VALUE;
         for (BlockPos pos : BlockPos.betweenClosed(around.offset(-HOME_RANGE, -HOME_RANGE / 2, -HOME_RANGE),
                 around.offset(HOME_RANGE, HOME_RANGE / 2, HOME_RANGE))) {
             double d = pos.distSqr(around);
-            if (d >= bestDistance || pos.equals(except) || !vacancy(level, pos)) continue;
+            if (d >= bestDistance || pos.equals(except) || !vacancy(level, pos, owner)) continue;
             bestDistance = d;
             best = pos.immutable();
         }
@@ -83,7 +86,7 @@ public final class Nests {
 
     /** A book flies into the shelf at pos, which becomes a nest if it was a plain bookshelf. False if it can't. */
     static boolean enter(ServerLevel level, BlockPos pos, BookEntity book) {
-        if (!vacancy(level, pos)) return false;
+        if (!vacancy(level, pos, book.getOwnerReference() == null ? null : book.getOwnerReference().getUUID())) return false;
         if (level.getBlockState(pos).is(Blocks.BOOKSHELF)) level.setBlockAndUpdate(pos, Bookrooms.nestBlock().defaultBlockState());
         return level.getBlockEntity(pos) instanceof BookNestBlockEntity nest && nest.enter(level, book);
     }
@@ -103,18 +106,19 @@ public final class Nests {
     }
 
     /**
-     * The alarm: every book in the air within ALARM_RANGE of a point goes for the culprit, and every nest
-     * in range lets all its books out after them (except the nest at one position, which is being broken
+     * The alarm: every wild book in the air within ALARM_RANGE of a point that isn't already in a fight goes
+     * for the culprit, and every nest of wild books in range lets them all out after them (except the nest at one position, which is being broken
      * and sees to its own).
      */
     static void alarm(ServerLevel level, Vec3 at, LivingEntity culprit, BlockPos except) {
         if (!prey(culprit)) return;
         double r = ALARM_RANGE;
         for (BookEntity book : level.getEntitiesOfClass(BookEntity.class, AABB.ofSize(at, 2 * r, 2 * r, 2 * r))) {
-            if (book.distanceToSqr(at) <= r * r) book.anger(culprit);
+            // Books already in a fight stay in it: one chasing a player doesn't drop them for a claimed book that pecked another.
+            if (book.distanceToSqr(at) <= r * r && book.getTarget() == null) book.anger(culprit);
         }
         for (BookNestBlockEntity nest : nests(level, at, r)) {
-            if (!nest.getBlockPos().equals(except)) nest.releaseAll(level, culprit);
+            if (!nest.getBlockPos().equals(except)) nest.releaseWild(level, culprit);
         }
     }
 
@@ -133,7 +137,7 @@ public final class Nests {
         Vec3 at = prey.position();
         double r = CALL_RANGE;
         for (BookEntity book : level.getEntitiesOfClass(BookEntity.class, AABB.ofSize(at, 2 * r, 2 * r, 2 * r))) book.anger(prey);
-        for (BookNestBlockEntity nest : nests(level, at, r)) nest.releaseAll(level, prey);
+        for (BookNestBlockEntity nest : nests(level, at, r)) nest.releaseWild(level, prey);
         BlockPos around = prey.blockPosition();
         java.util.List<BlockPos> found = new java.util.ArrayList<>();
         int range = CALL_SHELVES_RANGE;

@@ -14,7 +14,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 /**
  * Puts the mod's items in the creative inventory, the same way on every loader: the spawn eggs at the
- * end of Spawn Eggs and the book nest at the end of Functional Blocks (see {@link Bookrooms#creativeItems}).
+ * end of Spawn Eggs, the book staff at the end of Tools and Utilities and the book nest at the end of Functional Blocks (see {@link Bookrooms#creativeItems}).
  */
 @Mixin(CreativeModeTab.class)
 abstract class CreativeModeTabMixin {

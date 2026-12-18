@@ -3,12 +3,10 @@
   "pools": [
     {
       "rolls": 1,
-      "entries": [{"type": "minecraft:item", "name": "minecraft:paper"}]
-    },
-    {
-      "rolls": 1,
-      "conditions": [{"condition": "minecraft:random_chance", "chance": 0.15}],
-      "entries": [{"type": "minecraft:item", "name": "minecraft:book"}]
+      "entries": [
+        {"type": "minecraft:item", "name": "minecraft:book", "weight": 7},
+        {"type": "minecraft:item", "name": "minecraft:paper", "weight": 3}
+      ]
     }
   ],
   "random_sequence": "bookrooms:entities/book"

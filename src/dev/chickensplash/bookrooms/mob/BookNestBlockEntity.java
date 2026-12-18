@@ -52,6 +52,65 @@ public final class BookNestBlockEntity extends BlockEntity {
         return books.size();
     }
 
+    /** Whose books these are: null for wild ones. A nest never holds both (see {@link Nests#vacancy}). */
+    public java.util.UUID owner() {
+        for (CompoundTag tag : books) {
+            java.util.UUID who = BookEntity.ownerOf(tag);
+            if (who != null) return who;
+        }
+        return null;
+    }
+
+    /** Each claimed book's ribbon colour, for the staff's motes (none for a nest of wild books). */
+    public List<net.minecraft.world.item.DyeColor> ribbons() {
+        return books.stream().filter(tag -> !wild(tag)).map(BookEntity::ribbonOf).toList();
+    }
+
+    private static boolean wild(CompoundTag tag) {
+        return BookEntity.ownerOf(tag) == null;
+    }
+
+    /**
+     * The book staff used on the nest (see {@link BookStaffItem}): its wild books, as many as uses allows,
+     * come out claimed by the player (in Follow); with none, the player's own books all go to the next mode
+     * after the first one's. Returns how many were claimed (each costs the staff a use), or -1 when the
+     * modes were changed instead, or 0 when there was nothing to do (another player's books).
+     */
+    public int staff(ServerLevel level, net.minecraft.world.entity.player.Player player, int uses) {
+        int wild = (int) books.stream().filter(BookNestBlockEntity::wild).count();
+        if (wild > 0) {
+            int claimed = 0;
+            for (int i = books.size() - 1; i >= 0 && claimed < uses; i--) {
+                if (!wild(books.get(i))) continue;
+                BookEntity book = release(level, i, null);
+                if (book == null) continue;
+                book.claim(player);
+                claimed++;
+            }
+            return claimed;
+        }
+        if (!player.getUUID().equals(owner())) return 0;
+        setModes(level, BookEntity.modeOf(books.get(0)).next());
+        return -1;
+    }
+
+    /** Every book here (all one player's) to a mode; called to Follow, out they come to their owner. */
+    public void setModes(ServerLevel level, BookEntity.Mode to) {
+        for (CompoundTag tag : books) BookEntity.setMode(tag, to, worldPosition);
+        setChanged();
+        if (to == BookEntity.Mode.FOLLOW) while (!books.isEmpty()) release(level, books.size() - 1, null);
+    }
+
+    /** The modes of the player's books resting here (empty for anyone else's nest or wild books). */
+    public List<BookEntity.Mode> modes(java.util.UUID player) {
+        return player.equals(owner()) ? books.stream().map(BookEntity::modeOf).toList() : List.of();
+    }
+
+    /** The mode of the player's books here, after {@link #staff} changed it. */
+    public BookEntity.Mode mode() {
+        return books.isEmpty() ? BookEntity.Mode.FOLLOW : BookEntity.modeOf(books.get(0));
+    }
+
     /** A nest made by the generator: so many books that have never been out. */
     public void fill(int count) {
         books.clear();
@@ -65,10 +124,28 @@ public final class BookNestBlockEntity extends BlockEntity {
             level.setBlockAndUpdate(pos, Blocks.BOOKSHELF.defaultBlockState());
             return;
         }
-        // As bees leave a hive: wherever the nest ticks (within simulation distance), seen or not, but only
-        // while the books already out round here are few, as the game caps mobs (or there would be thousands).
-        if (level.getRandom().nextInt(OUTING_TICKS) < nest.books.size() && Nests.door(level, pos) != null
-            && level.getEntitiesOfClass(BookEntity.class, new AABB(pos).inflate(CAP_RANGE)).size() < CAP) nest.release(server, null);
+        if (Nests.door(level, pos) == null) return;
+        // Claimed books: Follow ones (a nest moved with Silk Touch) go straight to their owner, and Guard
+        // ones come out after whoever their owner is fighting near here.
+        if (server.getGameTime() % 10 == 0) {
+            for (int i = nest.books.size() - 1; i >= 0; i--) {
+                CompoundTag tag = nest.books.get(i);
+                if (wild(tag)) continue;
+                if (BookEntity.modeOf(tag) == BookEntity.Mode.FOLLOW) nest.release(server, i, null);
+                else {
+                    LivingEntity enemy = BookEntity.guardCall(server, tag, pos);
+                    if (enemy != null) nest.release(server, i, enemy);
+                }
+            }
+        }
+        // As bees leave a hive: wherever the nest ticks (within simulation distance), seen or not. A wild book only
+        // while the wild books already out round here are few, as the game caps mobs (or there would be thousands);
+        // a claimed one in Guard whenever it likes; one in Retreat stays in.
+        if (nest.books.isEmpty() || level.getRandom().nextInt(OUTING_TICKS) >= nest.books.size()) return;
+        int i = level.getRandom().nextInt(nest.books.size());
+        CompoundTag tag = nest.books.get(i);
+        if (wild(tag) ? level.getEntitiesOfClass(BookEntity.class, new AABB(pos).inflate(CAP_RANGE), book -> !book.isOwned()).size() < CAP
+            : BookEntity.modeOf(tag) == BookEntity.Mode.GUARD) nest.release(server, i, null);
     }
 
     /** A book flies in. False if the nest is full. */
@@ -84,28 +161,37 @@ public final class BookNestBlockEntity extends BlockEntity {
         return true;
     }
 
-    /** One book comes out of the open face: after someone, or for a wander. */
-    private void release(ServerLevel level, LivingEntity after) {
-        if (books.isEmpty()) return;
-        CompoundTag tag = books.remove(books.size() - 1);
+    /** One book (the one at index) comes out of the open face: after someone, or for a wander. */
+    private BookEntity release(ServerLevel level, int index, LivingEntity after) {
+        if (index < 0 || index >= books.size()) return null;
+        CompoundTag tag = books.remove(index);
         setChanged();
         BlockPos door = after != null ? Nests.door(level, worldPosition, after.position()) : Nests.door(level, worldPosition);
         Vec3 at = Vec3.atCenterOf(door != null ? door : worldPosition);
         BookEntity book = Bookrooms.bookType().create(level, EntitySpawnReason.TRIGGERED);
-        if (book == null) return;
+        if (book == null) return null;
         if (!tag.isEmpty()) book.load(TagValueInput.create(ProblemReporter.DISCARDING, level.registryAccess(), tag));
         book.snapTo(at.x + (level.getRandom().nextDouble() - 0.5) * 0.3, at.y - 0.2 + (level.getRandom().nextDouble() - 0.5) * 0.3,
             at.z + (level.getRandom().nextDouble() - 0.5) * 0.3, level.getRandom().nextFloat() * 360, 0);
         book.left(worldPosition, after);
         level.addFreshEntity(book);
         level.playSound(null, worldPosition, SoundEvents.CHISELED_BOOKSHELF_PICKUP, SoundSource.BLOCKS, 0.6f, 0.8f);
+        return book;
     }
 
-    /** Every book comes out at once: after someone if they can be gone for, otherwise just out. */
+    /** The alarm or an Archivist's call: the wild books come out after someone (claimed books stay in). */
+    void releaseWild(ServerLevel level, LivingEntity after) {
+        if (owner() == null) releaseAll(level, after);
+    }
+
+    /**
+     * Every book comes out at once (the nest is being broken, or the alarm went off in a nest of wild books):
+     * wild ones after someone if they can be gone for, otherwise just out; claimed ones just out.
+     */
     void releaseAll(ServerLevel level, LivingEntity after) {
         if (books.isEmpty()) return;
         LivingEntity target = after != null && Nests.prey(after) ? after : null;
-        while (!books.isEmpty()) release(level, target);
+        while (!books.isEmpty()) release(level, books.size() - 1, wild(books.get(books.size() - 1)) ? target : null);
         level.playSound(null, worldPosition, SoundEvents.BOOK_PAGE_TURN.value(), SoundSource.BLOCKS, 1.2f, 0.7f);
         Vec3 at = Vec3.atCenterOf(worldPosition);
         level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, Blocks.BOOKSHELF.defaultBlockState()), at.x, at.y, at.z,

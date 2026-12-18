@@ -58,7 +58,7 @@ import net.minecraft.world.phys.Vec3;
 /**
  * The Archivist: a tall, hunched figure in a robe of pages with a closed book for a face. One comes out
  * of a bookshelf now and then when a generated shelf is broken in the Bookrooms ({@link Archivists#CHANCE}).
- * It kills everything it sees except its own kind, flying books, endermen, creepers and bats. About 3 blocks tall, it
+ * It kills everything it sees except its own kind, flying books, endermen, creepers and bats (those only when they hurt it). About 3 blocks tall, it
  * drops onto all fours wherever there is less headroom, so a 2-high gap doesn't stop it (its hitbox
  * keeps its width and only gets lower). With nothing to kill for IDLE_TICKS it walks back into a
  * bookshelf; with none in reach it wanders until it finds one. Until then it looks after the library:
@@ -203,7 +203,8 @@ public final class ArchivistEntity extends Monster {
         goalSelector.addGoal(5, new GoIn(false));
         goalSelector.addGoal(6, new WaterAvoidingRandomStrollGoal(this, 0.6));
         goalSelector.addGoal(7, new RandomLookAroundGoal(this));
-        targetSelector.addGoal(1, new HurtByTargetGoal(this, ArchivistEntity.class, BookEntity.class, Enderman.class, Creeper.class));
+        // What it leaves alone (flying books, endermen, creepers, bats) it still fights back when they hurt it, as a claimed book might.
+        targetSelector.addGoal(1, new HurtByTargetGoal(this, ArchivistEntity.class));
         // The nearest prey it sees, player or not; once seen, followed seen or not until it is out of range.
         targetSelector.addGoal(2, new NearestAttackableTargetGoal<>(this, LivingEntity.class, 10, false, false, (entity, level) -> prey(entity)) {
             @Override

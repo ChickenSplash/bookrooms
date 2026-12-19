@@ -172,7 +172,12 @@ public final class Nests {
 
     /** The nests within a distance of a point, found from the loaded chunks' block entities (no block scanning). */
     public static java.util.List<BookNestBlockEntity> nests(ServerLevel level, Vec3 at, double range) {
-        java.util.List<BookNestBlockEntity> found = new java.util.ArrayList<>();
+        return near(level, at, range, BookNestBlockEntity.class);
+    }
+
+    /** The block entities of one kind within a distance of a point (nests, living lanterns), found the same way. */
+    public static <T extends BlockEntity> java.util.List<T> near(ServerLevel level, Vec3 at, double range, Class<T> kind) {
+        java.util.List<T> found = new java.util.ArrayList<>();
         int x0 = (int) Math.floor(at.x - range) >> 4, x1 = (int) Math.floor(at.x + range) >> 4;
         int z0 = (int) Math.floor(at.z - range) >> 4, z1 = (int) Math.floor(at.z + range) >> 4;
         for (int cx = x0; cx <= x1; cx++) {
@@ -180,8 +185,8 @@ public final class Nests {
                 LevelChunk chunk = level.getChunkSource().getChunkNow(cx, cz);
                 if (chunk == null) continue;
                 for (BlockEntity be : chunk.getBlockEntities().values()) {
-                    if (be instanceof BookNestBlockEntity nest && !nest.isRemoved()
-                        && Vec3.atCenterOf(nest.getBlockPos()).distanceToSqr(at) <= range * range) found.add(nest);
+                    if (kind.isInstance(be) && !be.isRemoved()
+                        && Vec3.atCenterOf(be.getBlockPos()).distanceToSqr(at) <= range * range) found.add(kind.cast(be));
                 }
             }
         }

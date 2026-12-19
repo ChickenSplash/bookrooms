@@ -35,7 +35,8 @@ import net.minecraft.world.phys.Vec3;
  * <p>Held in either hand it shows its holder (only) the nests and flying books within REVEAL_RANGE with
  * enchanting glyphs: white ones drifting out of every open face of nests of wild books (as they drift from
  * bookshelves to an enchanting table) and drawn in to wild books, and the same in the books' ribbon colours
- * for the holder's own nests and books (see {@link Bookrooms#GLYPH}). Particles, so walls hide them.
+ * for the holder's own nests and books (see {@link Bookrooms#GLYPH}). Living lanterns show the same way,
+ * with half as many white glyphs. Particles, so walls hide them.
  */
 public final class BookStaffItem extends Item {
     /** How far from its holder the staff shows nests, and how often (ticks). */
@@ -179,6 +180,10 @@ public final class BookStaffItem extends Item {
             if (owner == null) nestGlyphs(level, player, nest, java.util.List.of());
             else if (owner.equals(player.getUUID())) nestGlyphs(level, player, nest, nest.ribbons());
         }
+        // A living lantern gives itself away the same way, more faintly: one white glyph a face.
+        for (LivingLanternBlockEntity lantern : Nests.near(level, player.position(), REVEAL_RANGE, LivingLanternBlockEntity.class)) {
+            blockGlyphs(level, player, lantern.getBlockPos(), java.util.List.of(), 1);
+        }
         for (BookEntity book : level.getEntitiesOfClass(BookEntity.class, player.getBoundingBox().inflate(REVEAL_RANGE),
                 book -> book.distanceToSqr(player) <= REVEAL_RANGE * REVEAL_RANGE)) {
             if (!book.isOwned()) bookGlyph(level, player, book, null);
@@ -208,14 +213,18 @@ public final class BookStaffItem extends Item {
 
     /** Two glyphs out of every face of a nest with air in front of it (the hidden ones would show nothing anyway). */
     private static void nestGlyphs(ServerLevel level, ServerPlayer player, BookNestBlockEntity nest, java.util.List<net.minecraft.world.item.DyeColor> colours) {
+        blockGlyphs(level, player, nest.getBlockPos(), colours, 2);
+    }
+
+    /** So many glyphs out of every face of a block with air in front of it: a nest's, or a living lantern's. */
+    private static void blockGlyphs(ServerLevel level, ServerPlayer player, BlockPos pos, java.util.List<net.minecraft.world.item.DyeColor> colours, int each) {
         var random = level.getRandom();
-        BlockPos pos = nest.getBlockPos();
         for (net.minecraft.core.Direction side : net.minecraft.core.Direction.values()) {
             BlockPos door = pos.relative(side);
             if (!level.getBlockState(door).isAir()) continue;
             Vec3 face = Vec3.atCenterOf(pos).add(Vec3.atCenterOf(door)).scale(0.5);
-            for (int i = 0; i < 2; i++) {
-                // From the shelf's face out into the room.
+            for (int i = 0; i < each; i++) {
+                // From the block's face out into the room.
                 Vec3 to = Vec3.atCenterOf(door).add(random.nextDouble() - 0.5, random.nextDouble() * 0.6, random.nextDouble() - 0.5);
                 Vec3 from = face.add((random.nextDouble() - 0.5) * 0.8, (random.nextDouble() - 0.5) * 0.8, (random.nextDouble() - 0.5) * 0.8);
                 fly(level, player, glyph(colours, random), from, to);

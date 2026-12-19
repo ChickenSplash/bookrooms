@@ -1,0 +1,202 @@
+{
+  "texture": "marionette",
+  "size": [64, 64],
+  "parts": [
+    {
+      "name": "all",
+      "pivot": [0, 24, 0],
+      "boxes": [],
+      "children": [
+        {
+          "name": "rig",
+          "pivot": [0, -48, 0],
+          "boxes": [],
+          "children": [
+            {
+              "name": "lamp",
+              "pivot": [0, 16, 0],
+              "boxes": [],
+              "children": [
+                {
+                  "name": "cross",
+                  "pivot": [0, 0, 0],
+                  "boxes": [
+                    { "uv": [0, 30], "from": [-6.5, -1, -0.5], "size": [13, 1, 1] },
+                    { "uv": [28, 0], "from": [-0.5, -1, -5.5], "size": [1, 1, 6] },
+                    { "uv": [28, 7], "from": [-5, -1, -5.5], "size": [10, 1, 1] }
+                  ],
+                  "children": []
+                },
+                {
+                  "name": "string_arm_l",
+                  "pivot": [6, -0.5, 0],
+                  "boxes": [
+                    { "uv": [32, 9], "from": [-0.5, 0, -0.5], "size": [1, 16, 1] }
+                  ],
+                  "children": []
+                },
+                {
+                  "name": "string_arm_r",
+                  "pivot": [-6, -0.5, 0],
+                  "boxes": [
+                    { "uv": [32, 9], "from": [-0.5, 0, -0.5], "size": [1, 16, 1] }
+                  ],
+                  "children": []
+                },
+                {
+                  "name": "string_leg_l",
+                  "pivot": [4.5, -0.5, -5],
+                  "boxes": [
+                    { "uv": [32, 9], "from": [-0.5, 0, -0.5], "size": [1, 16, 1] }
+                  ],
+                  "children": []
+                },
+                {
+                  "name": "string_leg_r",
+                  "pivot": [-4.5, -0.5, -5],
+                  "boxes": [
+                    { "uv": [32, 9], "from": [-0.5, 0, -0.5], "size": [1, 16, 1] }
+                  ],
+                  "children": []
+                },
+                {
+                  "name": "neck",
+                  "pivot": [0, 0, 0],
+                  "boxes": [
+                    { "uv": [28, 9], "from": [-0.5, 0, -0.5], "size": [1, 2, 1] }
+                  ],
+                  "children": [
+                    {
+                      "name": "head",
+                      "pivot": [0, 5, 0],
+                      "boxes": [
+                        { "uv": [0, 0], "from": [-3, -3, -3], "size": [6, 6, 6] }
+                      ],
+                      "children": [
+                        {
+                          "name": "jaw",
+                          "pivot": [0, 1, -2.5],
+                          "boxes": [
+                            { "uv": [18, 25], "from": [-2, 0, -1], "size": [4, 2, 2] }
+                          ],
+                          "children": []
+                        }
+                      ]
+                    },
+                    {
+                      "name": "torso",
+                      "pivot": [0, 8, 0],
+                      "boxes": [
+                        { "uv": [18, 22], "from": [-1, 0, -1], "size": [2, 1, 2] },
+                        { "uv": [0, 12], "from": [-5, 1, -2], "size": [10, 2, 4] },
+                        { "uv": [0, 18], "from": [-3, 3, -1.5], "size": [6, 4, 3] },
+                        { "uv": [18, 18], "from": [-1.5, 7, -1], "size": [3, 2, 2] },
+                        { "uv": [0, 25], "from": [-3, 9, -1.5], "size": [6, 2, 3] }
+                      ],
+                      "children": [
+                        {
+                          "name": "arm_l",
+                          "pivot": [6, 2, 0],
+                          "boxes": [
+                            { "uv": [44, 9], "from": [-1.5, -1.5, -1.5], "size": [3, 3, 3] },
+                            { "uv": [36, 9], "from": [-1, -1, -1], "size": [2, 7, 2] }
+                          ],
+                          "children": [
+                            {
+                              "name": "fore_l",
+                              "pivot": [0, 6, 0],
+                              "boxes": [
+                                { "uv": [44, 15], "from": [-1.5, -1, -1.5], "size": [3, 2, 3] },
+                                { "uv": [36, 18], "from": [-1, 0, -1], "size": [2, 6, 2] },
+                                { "uv": [44, 20], "from": [-1.5, 6, -1.5], "size": [3, 2, 3] }
+                              ],
+                              "children": []
+                            }
+                          ]
+                        },
+                        {
+                          "name": "arm_r",
+                          "pivot": [-6, 2, 0],
+                          "boxes": [
+                            { "uv": [44, 9], "from": [-1.5, -1.5, -1.5], "size": [3, 3, 3] },
+                            { "uv": [36, 9], "from": [-1, -1, -1], "size": [2, 7, 2] }
+                          ],
+                          "children": [
+                            {
+                              "name": "fore_r",
+                              "pivot": [0, 6, 0],
+                              "boxes": [
+                                { "uv": [44, 15], "from": [-1.5, -1, -1.5], "size": [3, 2, 3] },
+                                { "uv": [36, 18], "from": [-1, 0, -1], "size": [2, 6, 2] },
+                                { "uv": [44, 20], "from": [-1.5, 6, -1.5], "size": [3, 2, 3] }
+                              ],
+                              "children": []
+                            }
+                          ]
+                        },
+                        {
+                          "name": "leg_l",
+                          "pivot": [2, 10, 0],
+                          "boxes": [
+                            { "uv": [0, 32], "from": [-1, 0, -1], "size": [2, 7, 2] }
+                          ],
+                          "children": [
+                            {
+                              "name": "shin_l",
+                              "pivot": [0, 7, 0],
+                              "boxes": [
+                                { "uv": [8, 32], "from": [-1.5, -1, -1.5], "size": [3, 2, 3] },
+                                { "uv": [20, 32], "from": [-1, 0, -1], "size": [2, 5, 2] }
+                              ],
+                              "children": [
+                                {
+                                  "name": "foot_l",
+                                  "pivot": [0, 5, 0],
+                                  "boxes": [
+                                    { "uv": [28, 32], "from": [-1, 0, -3], "size": [2, 1, 4] }
+                                  ],
+                                  "children": []
+                                }
+                              ]
+                            }
+                          ]
+                        },
+                        {
+                          "name": "leg_r",
+                          "pivot": [-2, 10, 0],
+                          "boxes": [
+                            { "uv": [0, 32], "from": [-1, 0, -1], "size": [2, 7, 2] }
+                          ],
+                          "children": [
+                            {
+                              "name": "shin_r",
+                              "pivot": [0, 7, 0],
+                              "boxes": [
+                                { "uv": [8, 32], "from": [-1.5, -1, -1.5], "size": [3, 2, 3] },
+                                { "uv": [20, 32], "from": [-1, 0, -1], "size": [2, 5, 2] }
+                              ],
+                              "children": [
+                                {
+                                  "name": "foot_r",
+                                  "pivot": [0, 5, 0],
+                                  "boxes": [
+                                    { "uv": [28, 32], "from": [-1, 0, -3], "size": [2, 1, 4] }
+                                  ],
+                                  "children": []
+                                }
+                              ]
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

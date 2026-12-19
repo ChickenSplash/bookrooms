@@ -58,6 +58,9 @@ public final class LivingLanternBlockEntity extends BlockEntity {
         LivingEntity prey = Lanterns.preyBelow(server, pos, state);
         // With no room to come out it looks again after a rest, not every half second.
         if (prey != null && Lanterns.wake(server, pos, state, lantern, prey, true) == null) lantern.rest = Lanterns.REST_TICKS;
+        // The Soulwick's comes out now and then by itself, to roam.
+        else if (prey == null && state.getBlock() instanceof SoulLivingLanternBlock soul && soul.wandersOut(server, pos)
+            && Lanterns.wake(server, pos, state, lantern, null, true) == null) lantern.rest = Lanterns.REST_TICKS;
     }
 
     @Override

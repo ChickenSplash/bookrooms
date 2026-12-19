@@ -6,7 +6,7 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.level.block.state.BlockState;
 
 /**
- * A mob that lives as a lantern (see {@link LivingLanternBlock}): the Chainwarden and the Marionette.
+ * A mob that lives as a lantern (see {@link LivingLanternBlock}): the Chainwarden, the Marionette and the Soulwick.
  * {@link Lanterns#wake} makes one in its lantern's place and {@link Lanterns#hang} turns it back into
  * the block, keeping its saved data, so it is the same mob each time it comes out.
  */

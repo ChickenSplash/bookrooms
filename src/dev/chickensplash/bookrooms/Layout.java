@@ -33,9 +33,9 @@ final class Layout {
         ENCHANTING_TABLE = 44, CHEST = 45, LECTERN = 49, STONE_FLOOR = 53, STONE_BRICK_STAIR = 54,
         STONE_BRICK_STAIR_TOP = 58, SANDSTONE_RAIL = 62, STONE_BRICK_RAIL = 63, OAK_STAIR_TOP = 64,
         BIRCH_SLAB = 68, BIRCH_SLAB_TOP = 69, COBWEB = 70, SPAWNER = 71, OAK_FENCE = 72, CHAIN = 73,
-        // The living lanterns: the Chainwarden's, and the Marionette's as a base plus how weathered its copper is (0 to 3).
-        CHAINWARDEN_LANTERN = 74, MARIONETTE_LANTERN = 75;
-    static final int CODES = 79;
+        // The living lanterns: the Chainwarden's, the Marionette's as a base plus how weathered its copper is (0 to 3), and the Soulwick's.
+        CHAINWARDEN_LANTERN = 74, MARIONETTE_LANTERN = 75, SOULWICK_LANTERN = 79;
+    static final int CODES = 80;
 
     /** Nothing in the way of walking: air, or a cobweb to push through. */
     static boolean isClear(byte b) {
@@ -109,18 +109,21 @@ final class Layout {
 
     /**
      * Living lanterns: 1 in this many iron lanterns is a Chainwarden asleep and 1 in this many copper ones a
-     * Marionette (soul lanterns never are), from the seed and the lantern's position.
+     * Marionette, from the seed and the lantern's position.
      */
     static final int LIVING_LANTERN_ONE_IN = 10;
+    /** And 1 in this many soul lanterns is a Soulwick: soul lanterns are rare (1 lantern in 10), and it is the one that roams. */
+    static final int SOULWICK_ONE_IN = 4;
 
     static boolean isLivingLantern(byte b) {
-        return b >= CHAINWARDEN_LANTERN && b < MARIONETTE_LANTERN + 4;
+        return b >= CHAINWARDEN_LANTERN && b <= SOULWICK_LANTERN;
     }
 
     /** The lantern that hangs at (x, y, z): the kind given, or the living lantern that looks the same. */
     private static byte living(long seed, int x, int y, int z, int kind) {
-        if (kind == SOUL_LANTERN || random(seed, x, z, y, 31).nextInt(LIVING_LANTERN_ONE_IN) != 0) return (byte) kind;
-        return (byte) (kind == LANTERN ? CHAINWARDEN_LANTERN : MARIONETTE_LANTERN + kind - COPPER_LANTERN);
+        int odds = kind == SOUL_LANTERN ? SOULWICK_ONE_IN : LIVING_LANTERN_ONE_IN;
+        if (random(seed, x, z, y, 31).nextInt(odds) != 0) return (byte) kind;
+        return (byte) (kind == LANTERN ? CHAINWARDEN_LANTERN : kind == SOUL_LANTERN ? SOULWICK_LANTERN : MARIONETTE_LANTERN + kind - COPPER_LANTERN);
     }
 
     static boolean isStair(byte b) {

@@ -2,8 +2,8 @@
 // The mob viewers. Each mob is drawn from the game's own model file and texture (window.MODELS, made
 // by tools/models.py from assets/bookrooms/entity_models), the way the game draws them: the same
 // boxes, pivots and places on the texture. Only the movement is written again here, to match
-// client/.../ArchivistRenderer.java and BookRenderer.java. The two lantern mobs move by the code of
-// their design pages (window.RIGS, copied into models.js), which is the twin of their renderers.
+// client/.../ArchivistRenderer.java, BookRenderer.java and SoulwickRenderer.java. The Chainwarden and the
+// Marionette move by the code of their design pages (window.RIGS, copied into models.js), which is the twin of their renderers.
 (() => {
   // ---------- matrices (column-major 4x4) ----------
   const M = {
@@ -58,6 +58,27 @@
     p.all.pivot = [0, 24 - f.y * 16, 0];
     p.lamp.links = Math.ceil(Math.max(0, chain - 0.01) / 16); p.lamp.frame = Math.floor(q / 8) % 3;
   };
+  // The Soulwick: SoulwickRenderer.Model.setupAnim, line for line. out is 0 a lantern on the floor to 1 all out; slash 0 to 1 through its claw, or -1.
+  const wraith = at => (p, t) => {
+    const s = { out: 1, walk: 0, walkPos: 0, slash: -1, headYaw: 0, ...at(t * 20) }, out = s.out, walk = s.walk, swing = Math.sin(s.walkPos * 0.4);
+    const bob = -(1.5 + Math.sin(t * 1.5)) * out, lerp = (a, b, k) => a + (b - a) * k;
+    p.body.pivot = [0, bob, 0]; p.body.scale = [Math.max(0.001, out), Math.max(0.001, out), Math.max(0.001, out)]; p.body.visible = out > 0.02;
+    set(p, 'robe', Math.sin(t * 1.5) * 2 + walk * 12, 0, Math.sin(t * 0.9) * 2 + swing * 3 * walk);
+    set(p, 'torso', 6 + walk * 6);
+    set(p, 'hood', -2 - walk * 6, s.headYaw);
+    set(p, 'arm_l', -8 + Math.sin(t * 1.5) * 4 + walk * (10 - swing * 12), 0, -5);
+    set(p, 'arm_r', -8 + Math.sin(t * 1.5 + 1) * 4 + walk * (10 + swing * 12), 0, 5);
+    set(p, 'hand_l', -10); set(p, 'hand_r', -10);
+    if (s.slash >= 0) {
+      const k = s.slash, hit = 6 / 14;
+      const raise = k < hit * 0.6 ? k / (hit * 0.6) : k < hit ? 1 - (k - hit * 0.6) / (hit * 0.4) * 1.6 : -0.6 * (1 - (k - hit) / (1 - hit));
+      set(p, 'arm_l', -20 - 150 * raise, 0, -5 - 20 * Math.max(0, raise)); set(p, 'arm_r', -20 - 150 * raise, 0, 5 + 20 * Math.max(0, raise));
+      set(p, 'hand_l', -30); set(p, 'hand_r', -30); set(p, 'torso', 6 - 10 * raise);
+    }
+    const size = lerp(1, 0.62, out);
+    p.lamp.scale = [size, size, size]; p.lamp.pivot = [0, lerp(0, -24 + bob, out), lerp(0, -1, out)];
+    set(p, 'lamp', 0, s.headYaw * out);
+  };
   const mobs = {
     archivist: { camera: { distance: 125, height: 25 }, poses: {
       Idle: stand,
@@ -98,6 +119,13 @@
         if (c < 80) { s.kind = C.SETTLING; s.kindTime = Math.min(C.SETTLE_TICKS, c - 20); }
         else if (c < 80 + C.UNFOLD_TICKS) { s.kind = C.UNFOLDING; s.kindTime = c - 80; }
       }),
+    } },
+    soulwick: { camera: { distance: 100, height: 16 }, poses: {
+      Idle: wraith(q => ({ headYaw: Math.sin(q / 29) * 35 })),
+      Drift: wraith(q => ({ walk: 1, walkPos: q * 0.5 })),
+      Claw: wraith(q => { const c = q % 36; return { slash: c >= 8 && c < 22 ? (c - 8) / 14 : -1 }; }),
+      // Down into a lantern on the floor, and out of it again as it does when it wakes (30 ticks each way).
+      Fold: wraith(q => { const c = q % 120; return { out: c < 20 ? 1 : c < 50 ? 1 - (c - 20) / 30 : c < 70 ? 0 : c < 100 ? (c - 70) / 30 : 1 }; }),
     } },
     marionette: { camera: { distance: 160, height: 36 }, poses: {
       Idle: puppet(() => ({})),

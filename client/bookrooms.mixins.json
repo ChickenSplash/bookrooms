@@ -19,6 +19,7 @@
     "BatMixin",
     "CreativeModeTabMixin",
     "DefaultAttributesMixin",
+    "EntityCollisionContextMixin",
     "FireBlockMixin",
     "ItemMixin",
     "MinecraftServerMixin",

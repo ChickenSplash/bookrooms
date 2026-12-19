@@ -96,3 +96,19 @@ def marionette(x, y):
 # The link of chain it hangs by, standing clear of the top of the egg.
 link = [(7, 0, M, 1), (8, 0, C, 1)]
 egg("marionette", "marionette-a", marionette, link)
+
+# The cloak's slate, its folds, the dark in the hood, the soul glass, its bright middle, and iron.
+Q, Z, V, X, Y, J = "#343b48", "#262b35", "#0e1116", "#5fd3ec", "#e4fbff", "#1f2a30"
+
+def soulwick(x, y):
+    """Its hood seen from the front: dark inside, and the soul lantern burning where its face should be."""
+    if 3 <= y <= 9 and 5 <= x <= 10:
+        if 4 <= y <= 8 and 6 <= x <= 9:
+            if y == 4 or x in (6, 9) and y != 8: return J
+            return Y if y == 6 and x in (7, 8) else X
+        return V
+    return Z if x % 3 == 1 else Q
+
+# A torn cloak: tatters hanging below the egg, and a bone claw clear of each side.
+tatters = [(5, 15, Q, .55), (8, 15, Q, .5), (10, 15, Q, .55), (1, 11, "#cfc6ad", .9), (14, 11, "#cfc6ad", .85), (1, 12, "#8f876f", 1), (14, 12, "#8f876f", 1)]
+egg("soulwick", "soulwick-a", soulwick, tatters)

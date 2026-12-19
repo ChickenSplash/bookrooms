@@ -13,7 +13,7 @@ import net.minecraft.world.phys.AABB;
 
 /**
  * Who belongs in the library, the one rule its hunters share: the Archivist and the living lanterns
- * (the Chainwarden and the Marionette) kill everything alive that is foreign to it, players and mobs
+ * (the Chainwarden, the Marionette and the Soulwick) kill everything alive that is foreign to it, players and mobs
  * alike, and leave its own alone until one of them hurts them.
  */
 public final class Library {

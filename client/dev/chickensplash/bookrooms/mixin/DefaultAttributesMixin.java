@@ -4,6 +4,7 @@ import dev.chickensplash.bookrooms.mob.ArchivistEntity;
 import dev.chickensplash.bookrooms.mob.BookEntity;
 import dev.chickensplash.bookrooms.mob.ChainwardenEntity;
 import dev.chickensplash.bookrooms.mob.MarionetteEntity;
+import dev.chickensplash.bookrooms.mob.SoulwickEntity;
 import dev.chickensplash.bookrooms.Bookrooms;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
@@ -22,11 +23,12 @@ abstract class DefaultAttributesMixin {
         if (type == Bookrooms.archivistType()) cir.setReturnValue(ArchivistEntity.ATTRIBUTES);
         if (type == Bookrooms.chainwardenType()) cir.setReturnValue(ChainwardenEntity.ATTRIBUTES);
         if (type == Bookrooms.marionetteType()) cir.setReturnValue(MarionetteEntity.ATTRIBUTES);
+        if (type == Bookrooms.soulwickType()) cir.setReturnValue(SoulwickEntity.ATTRIBUTES);
     }
 
     @Inject(method = "hasSupplier", at = @At("HEAD"), cancellable = true)
     private static void bookrooms$has(EntityType<?> type, CallbackInfoReturnable<Boolean> cir) {
         if (type == Bookrooms.bookType() || type == Bookrooms.archivistType() || type == Bookrooms.chainwardenType()
-            || type == Bookrooms.marionetteType()) cir.setReturnValue(true);
+            || type == Bookrooms.marionetteType() || type == Bookrooms.soulwickType()) cir.setReturnValue(true);
     }
 }

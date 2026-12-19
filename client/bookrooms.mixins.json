@@ -11,6 +11,7 @@
     "HudMixin",
     "LevelLoadingScreenMixin",
     "EntityRenderersMixin",
+    "IrisBlockIdsMixin",
     "ParticleResourcesMixin"
   ],
   "mixins": [

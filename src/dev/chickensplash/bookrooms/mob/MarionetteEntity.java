@@ -272,7 +272,10 @@ public final class MarionetteEntity extends Monster implements LanternMob {
         double floor = anchor == NO_ANCHOR ? Double.NaN : hanging ? floorBelow(level(), lantern, anchor) : lantern.getY();
         anchored = true;
         entityData.set(STAGE, (byte) (state.hasProperty(CopperLivingLanternBlock.STAGE) ? state.getValue(CopperLivingLanternBlock.STAGE) : 0));
-        if (Double.isNaN(floor) || anchor - floor < MIN_DROP || anchor - floor > MAX_DROP) {
+        // A hanging lantern whose ceiling has just gone (that is what broke it loose) has nothing to hang from: it dies at once, not after reeling down.
+        BlockPos ceiling = new BlockPos(lantern.getX(), anchor == NO_ANCHOR ? lantern.getY() + 1 : anchor, lantern.getZ());
+        boolean hung = anchor != NO_ANCHOR && level().getBlockState(ceiling).isFaceSturdy(level(), ceiling, Direction.DOWN, SupportType.CENTER);
+        if (!hung || Double.isNaN(floor) || anchor - floor < MIN_DROP || anchor - floor > MAX_DROP) {
             unstrung = true;
             return;
         }

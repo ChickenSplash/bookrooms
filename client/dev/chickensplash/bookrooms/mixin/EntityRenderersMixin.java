@@ -2,9 +2,13 @@ package dev.chickensplash.bookrooms.mixin;
 
 import dev.chickensplash.bookrooms.mob.ArchivistEntity;
 import dev.chickensplash.bookrooms.mob.BookEntity;
+import dev.chickensplash.bookrooms.mob.ChainwardenEntity;
+import dev.chickensplash.bookrooms.mob.MarionetteEntity;
 import dev.chickensplash.bookrooms.Bookrooms;
 import dev.chickensplash.bookrooms.client.ArchivistRenderer;
 import dev.chickensplash.bookrooms.client.BookRenderer;
+import dev.chickensplash.bookrooms.client.ChainwardenRenderer;
+import dev.chickensplash.bookrooms.client.MarionetteRenderer;
 import net.minecraft.core.Registry;
 import net.minecraft.core.WritableRegistry;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
@@ -14,7 +18,7 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-/** The flying book's renderer, in the game's own renderer registry (keyed by the entity's id), on both loaders. */
+/** The mod's mobs' renderers, in the game's own renderer registry (keyed by the entity's id), on both loaders. */
 @Mixin(EntityRenderers.class)
 abstract class EntityRenderersMixin {
     @Inject(method = "bootstrap", at = @At("TAIL"))
@@ -23,5 +27,9 @@ abstract class EntityRenderersMixin {
         Registry.register(registry, Bookrooms.BOOK, book);
         EntityRendererProvider<ArchivistEntity> archivist = ArchivistRenderer::new;
         Registry.register(registry, Bookrooms.ARCHIVIST, archivist);
+        EntityRendererProvider<ChainwardenEntity> chainwarden = ChainwardenRenderer::new;
+        Registry.register(registry, Bookrooms.CHAINWARDEN, chainwarden);
+        EntityRendererProvider<MarionetteEntity> marionette = MarionetteRenderer::new;
+        Registry.register(registry, Bookrooms.MARIONETTE, marionette);
     }
 }

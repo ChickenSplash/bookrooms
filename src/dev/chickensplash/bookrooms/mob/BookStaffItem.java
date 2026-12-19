@@ -11,11 +11,11 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
+import net.minecraft.world.SimpleMenuProvider;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.ItemUseAnimation;
 import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
@@ -23,10 +23,9 @@ import net.minecraft.world.phys.Vec3;
 /**
  * The book staff (working name; the "bookmark wand" picture, painted by tools/staff.py). Used on a wild flying book it claims it for good, angry
  * or not, for one use of the staff; used while sneaking on one of the player's own books it moves it to
- * the next {@link BookEntity.Mode}. Held down anywhere else (the air, a block, one of their books without
- * sneaking) it charges for CHARGE_TICKS, drawing glyphs in from a sphere of CHARGE_RANGE round the player,
- * and then tells all their books in that sphere, flying or resting in nests, the same mode: the one after
- * the mode most of them are in. Let go early and nothing happens. Used on a nest it does the same to every book inside: claiming its wild books
+ * the next {@link BookEntity.Mode}. Used anywhere else (the air, a block, one of their books without
+ * sneaking) it opens the menu of all their books ({@link BooksMenu}), near or far, where each book in loaded
+ * chunks can be told a mode. Used on a nest it does the same to every book inside: claiming its wild books
  * costs a use each (as many as the staff has left), and the player's own books there all change mode
  * together. 250 uses, as an iron tool; takes Unbreaking and Mending. Like an elytra it never breaks: on its
  * last point it is worn out and won't claim or craft until it is mended (it still changes modes and shows
@@ -43,10 +42,6 @@ public final class BookStaffItem extends Item {
     private static final double REVEAL_RANGE = 24;
     public static final int REVEAL_EVERY = 10;
 
-    /** The charged staff: how long it is held (2 seconds) and how far its order reaches. */
-    private static final int CHARGE_TICKS = 40;
-    private static final double CHARGE_RANGE = 7;
-
     public BookStaffItem(Properties properties) {
         super(properties);
     }
@@ -56,119 +51,14 @@ public final class BookStaffItem extends Item {
         return Math.max(0, stack.getMaxDamage() - stack.getDamageValue() - 1);
     }
 
-    /**
-     * After a finished charge, a player must let go before charging again (unlike eating). Held down, the game
-     * tries to use the item again every 4 ticks; a try within RELEASE_TICKS of the last one is still the same
-     * press. Kept on each side (the client and the server each have their own player), so neither starts one.
-     */
-    private static final java.util.Map<Player, Integer> HELD = java.util.Collections.synchronizedMap(new java.util.WeakHashMap<>());
-    private static final int RELEASE_TICKS = 6;
-
+    /** Used in the air (or on a block that isn't a nest, or on one of the player's books without sneaking): the menu of all their books. */
     @Override
     public InteractionResult use(Level level, Player player, InteractionHand hand) {
-        Integer last = HELD.get(player);
-        if (last != null) {
-            if (player.tickCount - last <= RELEASE_TICKS) {
-                HELD.put(player, player.tickCount);
-                return InteractionResult.FAIL;
-            }
-            HELD.remove(player);
+        if (player instanceof ServerPlayer server) {
+            server.openMenu(new SimpleMenuProvider((id, inventory, p) -> new BooksMenu(id, inventory, server),
+                Component.translatable("bookrooms.books.title")));
         }
-        player.startUsingItem(hand);
-        return InteractionResult.CONSUME;
-    }
-
-    @Override
-    public int getUseDuration(ItemStack stack, LivingEntity user) {
-        return CHARGE_TICKS;
-    }
-
-    /** Raised overhead, as a trident. */
-    @Override
-    public ItemUseAnimation getUseAnimation(ItemStack stack) {
-        return ItemUseAnimation.TRIDENT;
-    }
-
-    /** The player's books within CHARGE_RANGE, flying. */
-    private static java.util.List<BookEntity> books(ServerLevel level, Player player) {
-        return level.getEntitiesOfClass(BookEntity.class, player.getBoundingBox().inflate(CHARGE_RANGE),
-            book -> book.ownedBy(player) && book.distanceToSqr(player) <= CHARGE_RANGE * CHARGE_RANGE);
-    }
-
-    /** Their nests within CHARGE_RANGE (of the nest's centre). */
-    private static java.util.List<BookNestBlockEntity> nests(ServerLevel level, Player player) {
-        return Nests.nests(level, player.position(), CHARGE_RANGE).stream()
-            .filter(nest -> player.getUUID().equals(nest.owner())).toList();
-    }
-
-    /** The mode a charge tells them: the one after the mode most of them are in (ties: the earlier mode). Null with no books. */
-    private static BookEntity.Mode order(java.util.List<BookEntity> books, java.util.List<BookNestBlockEntity> nests, Player player) {
-        int[] count = new int[BookEntity.Mode.values().length];
-        for (BookEntity book : books) count[book.mode().ordinal()]++;
-        for (BookNestBlockEntity nest : nests) for (BookEntity.Mode m : nest.modes(player.getUUID())) count[m.ordinal()]++;
-        int most = -1;
-        for (int i = 0; i < count.length; i++) if (count[i] > 0 && (most < 0 || count[i] > count[most])) most = i;
-        return most < 0 ? null : BookEntity.Mode.values()[most].next();
-    }
-
-    private static int total(java.util.List<BookEntity> books, java.util.List<BookNestBlockEntity> nests) {
-        return books.size() + nests.stream().mapToInt(BookNestBlockEntity::count).sum();
-    }
-
-    /** While charging: glyphs drawn in from the sphere, motes on the books it will reach, and what it will do above the hotbar. */
-    @Override
-    public void onUseTick(Level level, LivingEntity user, ItemStack stack, int remaining) {
-        // The charge is ending: from now the press has to end before the next.
-        if (remaining <= 1 && user instanceof Player p) HELD.put(p, p.tickCount);
-        if (!(level instanceof ServerLevel server) || !(user instanceof ServerPlayer player)) return;
-        var random = server.getRandom();
-        Vec3 centre = player.position().add(0, player.getBbHeight() / 2, 0);
-        // Glyphs fly from where they start (target + speed) to the target: from points on the sphere in towards the player.
-        for (int i = 0; i < 6; i++) {
-            double y = random.nextDouble() * 2 - 1, a = random.nextDouble() * Math.PI * 2, r = Math.sqrt(1 - y * y);
-            Vec3 out = new Vec3(r * Math.cos(a), y, r * Math.sin(a)).scale(CHARGE_RANGE);
-            Vec3 to = centre.add(out.scale(0.75));
-            Vec3 v = out.scale(0.25);
-            server.sendParticles(ParticleTypes.ENCHANT, true, true, to.x, to.y, to.z, 0, v.x, v.y, v.z, 1);
-        }
-        if (remaining % 4 != 0) return;
-        var books = books(server, player);
-        var nests = nests(server, player);
-        // What it will reach: its books draw in glyphs in their colours, its nests give them out.
-        for (BookEntity book : books) for (int i = 0; i < 2; i++) bookGlyph(server, null, book, ribbon(book));
-        for (BookNestBlockEntity nest : nests) nestGlyphs(server, null, nest, nest.ribbons());
-        if (remaining % 10 == 0) {
-            BookEntity.Mode to = order(books, nests, player);
-            player.sendOverlayMessage(to == null ? Component.translatable("bookrooms.staff.no_books", (int) CHARGE_RANGE)
-                : Component.translatable("bookrooms.staff.charging", Component.translatable(to.key()), total(books, nests)));
-        }
-    }
-
-    /** Held for CHARGE_TICKS: every book of theirs in reach gets the same mode. */
-    @Override
-    public ItemStack finishUsingItem(ItemStack stack, Level level, LivingEntity user) {
-        if (!(level instanceof ServerLevel server) || !(user instanceof ServerPlayer player)) return stack;
-        var books = books(server, player);
-        var nests = nests(server, player);
-        BookEntity.Mode to = order(books, nests, player);
-        if (to == null) {
-            player.sendOverlayMessage(Component.translatable("bookrooms.staff.no_books", (int) CHARGE_RANGE));
-            return stack;
-        }
-        int total = total(books, nests);
-        for (BookEntity book : books) {
-            book.setMode(to);
-            changed(server, book.position());
-        }
-        for (BookNestBlockEntity nest : nests) {
-            changed(server, Vec3.atCenterOf(nest.getBlockPos()));
-            nest.setModes(server, to);
-        }
-        Vec3 at = player.position().add(0, 1, 0);
-        server.sendParticles(ParticleTypes.ENCHANT, at.x, at.y, at.z, 60, 0.6, 0.8, 0.6, 1.2);
-        server.playSound(null, at.x, at.y, at.z, SoundEvents.ENCHANTMENT_TABLE_USE, SoundSource.PLAYERS, 0.7f, 0.9f);
-        player.sendOverlayMessage(Component.translatable("bookrooms.staff.mode_area", total, Component.translatable(to.key())));
-        return stack;
+        return InteractionResult.SUCCESS;
     }
 
     /** Every REVEAL_EVERY ticks, for each player (from Bookrooms.tick): the nests and books round them, if they hold a staff. */
@@ -201,14 +91,10 @@ public final class BookStaffItem extends Item {
         return colours.isEmpty() ? ParticleTypes.ENCHANT : Bookrooms.glyph(BookEntity.ribbonRgb(colours.get(random.nextInt(colours.size()))));
     }
 
-    /**
-     * A glyph flies from where it starts (target + speed) to the target. Sent to one player, or (player null) to
-     * everyone near.
-     */
+    /** A glyph flies from where it starts (target + speed) to the target, for the staff's holder only. */
     private static void fly(ServerLevel level, ServerPlayer player, net.minecraft.core.particles.ParticleOptions glyph, Vec3 from, Vec3 to) {
         Vec3 v = from.subtract(to);
-        if (player != null) level.sendParticles(player, glyph, false, true, to.x, to.y, to.z, 0, v.x, v.y, v.z, 1);
-        else level.sendParticles(glyph, true, true, to.x, to.y, to.z, 0, v.x, v.y, v.z, 1);
+        level.sendParticles(player, glyph, false, true, to.x, to.y, to.z, 0, v.x, v.y, v.z, 1);
     }
 
     /** Two glyphs out of every face of a nest with air in front of it (the hidden ones would show nothing anyway). */
@@ -243,7 +129,7 @@ public final class BookStaffItem extends Item {
     @Override
     public InteractionResult interactLivingEntity(ItemStack stack, Player player, LivingEntity target, InteractionHand hand) {
         if (!(target instanceof BookEntity book)) return InteractionResult.PASS;
-        // A claimed book (the client knows only that, from its ribbon) clicked without sneaking: the click starts a charge, as in the air.
+        // A claimed book (the client knows only that, from its ribbon) clicked without sneaking: the menu, as in the air.
         if (book.ribbonColour() >= 0 && !player.isShiftKeyDown()) return InteractionResult.PASS;
         if (!(player.level() instanceof ServerLevel level)) return InteractionResult.SUCCESS;
         if (!book.isOwned()) {
@@ -300,7 +186,7 @@ public final class BookStaffItem extends Item {
         level.playSound(null, at.x, at.y, at.z, SoundEvents.ENCHANTMENT_TABLE_USE, SoundSource.PLAYERS, 0.8f, 1.4f);
     }
 
-    private static void changed(ServerLevel level, Vec3 at) {
+    static void changed(ServerLevel level, Vec3 at) {
         level.sendParticles(ParticleTypes.ENCHANT, at.x, at.y + 0.3, at.z, 6, 0.2, 0.2, 0.2, 0.3);
         level.playSound(null, at.x, at.y, at.z, SoundEvents.BOOK_PAGE_TURN.value(), SoundSource.PLAYERS, 1f, 1.3f);
     }

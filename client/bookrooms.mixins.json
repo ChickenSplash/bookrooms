@@ -10,6 +10,7 @@
     "ClientPacketListenerMixin",
     "HudMixin",
     "LevelLoadingScreenMixin",
+    "MenuScreensMixin",
     "EntityRenderersMixin",
     "IrisBlockIdsMixin",
     "ParticleResourcesMixin"
@@ -20,6 +21,7 @@
     "DefaultAttributesMixin",
     "FireBlockMixin",
     "ItemMixin",
+    "MinecraftServerMixin",
     "ServerLevelMixin",
     "ServerPlayerMixin"
   ]

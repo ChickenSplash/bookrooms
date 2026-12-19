@@ -34,6 +34,7 @@ public final class ForgeMod {
             event.register(Registries.ITEM, Bookrooms.NEST, mod::createNestItem);
             event.register(Registries.ITEM, Bookrooms.BOOK_STAFF, mod::createBookStaff);
             event.register(Registries.PARTICLE_TYPE, Bookrooms.GLYPH, mod::createGlyphType);
+            event.register(Registries.MENU, Bookrooms.BOOKS_MENU, mod::createBooksMenu);
             event.register(Registries.RECIPE_SERIALIZER, Bookrooms.STAFF_RECIPE, mod::createStaffRecipeSerializer);
             event.register(Registries.ITEM, Bookrooms.BOOK_EGG, () -> mod.createSpawnEgg(Bookrooms.BOOK_EGG, Bookrooms.bookType()));
             event.register(Registries.ITEM, Bookrooms.ARCHIVIST_EGG, () -> mod.createSpawnEgg(Bookrooms.ARCHIVIST_EGG, Bookrooms.archivistType()));

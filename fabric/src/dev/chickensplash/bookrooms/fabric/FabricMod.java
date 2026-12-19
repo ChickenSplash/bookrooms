@@ -35,6 +35,7 @@ public final class FabricMod implements ModInitializer {
         Registry.register(BuiltInRegistries.ITEM, Bookrooms.NEST, mod.createNestItem());
         Registry.register(BuiltInRegistries.ITEM, Bookrooms.BOOK_STAFF, mod.createBookStaff());
         Registry.register(BuiltInRegistries.PARTICLE_TYPE, Bookrooms.GLYPH, mod.createGlyphType());
+        Registry.register(BuiltInRegistries.MENU, Bookrooms.BOOKS_MENU, mod.createBooksMenu());
         Registry.register(BuiltInRegistries.RECIPE_SERIALIZER, Bookrooms.STAFF_RECIPE, mod.createStaffRecipeSerializer());
         Registry.register(BuiltInRegistries.BLOCK_ENTITY_TYPE, Bookrooms.NEST, mod.createNestType());
         Registry.register(BuiltInRegistries.BLOCK, Bookrooms.CHAINWARDEN_LANTERN, mod.createChainwardenLantern());

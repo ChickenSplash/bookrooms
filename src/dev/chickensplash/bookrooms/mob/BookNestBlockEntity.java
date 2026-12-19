@@ -96,9 +96,31 @@ public final class BookNestBlockEntity extends BlockEntity {
 
     /** Every book here (all one player's) to a mode; called to Follow, out they come to their owner. */
     public void setModes(ServerLevel level, BookEntity.Mode to) {
-        for (CompoundTag tag : books) BookEntity.setMode(tag, to, worldPosition);
+        for (CompoundTag tag : books) {
+            BookEntity.setMode(tag, to, worldPosition);
+            BookLedger.nested(level, worldPosition, tag);
+        }
         setChanged();
         if (to == BookEntity.Mode.FOLLOW) while (!books.isEmpty()) release(level, books.size() - 1, null);
+    }
+
+    /** Whether the book with this book id (see {@link BookLedger}) rests here. */
+    boolean has(java.util.UUID id) {
+        for (CompoundTag tag : books) if (id.equals(BookEntity.idOf(tag))) return true;
+        return false;
+    }
+
+    /** One book here to a mode, from the staff's menu; called to Follow, out it comes to its owner. */
+    void setMode(ServerLevel level, java.util.UUID id, BookEntity.Mode to) {
+        for (int i = 0; i < books.size(); i++) {
+            CompoundTag tag = books.get(i);
+            if (!id.equals(BookEntity.idOf(tag))) continue;
+            BookEntity.setMode(tag, to, worldPosition);
+            BookLedger.nested(level, worldPosition, tag);
+            setChanged();
+            if (to == BookEntity.Mode.FOLLOW) release(level, i, null);
+            return;
+        }
     }
 
     /** The modes of the player's books resting here (empty for anyone else's nest or wild books). */
@@ -123,6 +145,12 @@ public final class BookNestBlockEntity extends BlockEntity {
             // The last book has left (or it was placed empty): a plain bookshelf again.
             level.setBlockAndUpdate(pos, Blocks.BOOKSHELF.defaultBlockState());
             return;
+        }
+        // Its claimed books tell the ledger where they are (they may have travelled in it, picked up with Silk Touch).
+        if (server.getGameTime() % 100 == 0) {
+            boolean added = false;
+            for (CompoundTag tag : nest.books) if (!wild(tag)) added |= BookLedger.nested(server, pos, tag);
+            if (added) nest.setChanged();
         }
         if (Nests.door(level, pos) == null) return;
         // Claimed books: Follow ones (a nest moved with Silk Touch) go straight to their owner, and Guard
@@ -156,6 +184,8 @@ public final class BookNestBlockEntity extends BlockEntity {
         CompoundTag tag = out.buildResult();
         for (String key : FORGOTTEN) tag.remove(key);
         books.add(tag);
+        // Before the book itself goes (it is discarded next), so the ledger keeps it.
+        BookLedger.nested(level, worldPosition, tag);
         setChanged();
         level.playSound(null, worldPosition, SoundEvents.CHISELED_BOOKSHELF_INSERT, SoundSource.BLOCKS, 0.6f, 1.2f);
         return true;

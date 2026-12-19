@@ -1,0 +1,251 @@
+package dev.chickensplash.bookrooms.client;
+
+import dev.chickensplash.bookrooms.mob.BookEntity;
+import dev.chickensplash.bookrooms.mob.BooksMenu;
+
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.components.Checkbox;
+import net.minecraft.client.gui.components.ContainerObjectSelectionList;
+import net.minecraft.client.gui.components.Tooltip;
+import net.minecraft.client.gui.components.events.GuiEventListener;
+import net.minecraft.client.gui.narration.NarratableEntry;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.gui.screens.inventory.MenuAccess;
+import net.minecraft.client.input.KeyEvent;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.chat.CommonComponents;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.MutableComponent;
+import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.item.DyeColor;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.component.CustomData;
+
+/**
+ * The book staff's menu (see {@link BooksMenu}): the player's flying books in a list, drawn with the game's
+ * own widgets. Each row: a tick box, the book in its ribbon colour, its name, where it is and its health, and
+ * its mode on a button that moves it to the next. Below, buttons that tell every book (or the ticked ones) a
+ * mode. Books out of reach (in unloaded chunks) are greyed and can't be told anything.
+ */
+public final class BooksScreen extends Screen implements MenuAccess<BooksMenu> {
+    private static final int HEADER = 32, FOOTER = 60, ROW_HEIGHT = 24, ROW_WIDTH = 310, MODE_WIDTH = 64;
+    private static final int WHITE = 0xFFFFFFFF, GREY = 0xFFA0A0A0, DARK = 0xFF707070;
+
+    private final BooksMenu menu;
+    /** The book ids of the ticked rows. */
+    private final Set<String> ticked = new HashSet<>();
+    private BookList list;
+    private final List<Button> bulk = new ArrayList<>();
+
+    public BooksScreen(BooksMenu menu, Inventory inventory, Component title) {
+        super(title);
+        this.menu = menu;
+    }
+
+    @Override
+    public BooksMenu getMenu() {
+        return menu;
+    }
+
+    @Override
+    protected void init() {
+        list = addRenderableWidget(new BookList(minecraft, width, height - HEADER - FOOTER, HEADER));
+        list.rebuild();
+        bulk.clear();
+        BookEntity.Mode[] modes = BookEntity.Mode.values();
+        int buttonWidth = 64, gap = 4, labelWidth = 90;
+        int x = (width - labelWidth - modes.length * (buttonWidth + gap) + gap) / 2 + labelWidth;
+        for (BookEntity.Mode mode : modes) {
+            bulk.add(addRenderableWidget(Button.builder(Component.translatable(mode.key()), b -> tellAll(mode))
+                .bounds(x, height - FOOTER + 6, buttonWidth, 20).build()));
+            x += buttonWidth + gap;
+        }
+        addRenderableWidget(Button.builder(CommonComponents.GUI_DONE, b -> onClose())
+            .bounds(width / 2 - 100, height - 30, 200, 20).build());
+    }
+
+    @Override
+    public void tick() {
+        super.tick();
+        if (list != null && list.children().size() != count()) list.rebuild();
+        boolean any = false;
+        for (Row row : list.children()) any |= row.loaded();
+        for (Button b : bulk) b.active = any;
+    }
+
+    /** How many books the menu holds now. */
+    private int count() {
+        int n = 0;
+        while (n < BooksMenu.ROWS && !menu.book(n).isEmpty()) n++;
+        return n;
+    }
+
+    @Override
+    public void extractRenderState(GuiGraphicsExtractor g) {
+        super.extractRenderState(g);
+        g.centeredText(font, title, width / 2, 12, WHITE);
+        if (menu.more() > 0) g.centeredText(font, Component.translatable("bookrooms.books.more", menu.more()), width / 2, 22, GREY);
+        if (list.children().isEmpty()) {
+            g.centeredText(font, Component.translatable("bookrooms.books.none"), width / 2, HEADER + 20, GREY);
+        }
+        Component label = ticked.isEmpty() ? Component.translatable("bookrooms.books.set_all")
+            : Component.translatable("bookrooms.books.set_ticked", ticked.size());
+        Button first = bulk.get(0);
+        g.text(font, label, first.getX() - 6 - font.width(label), first.getY() + 6, WHITE);
+    }
+
+    /** One button press here: one menu button click per book (as the enchanting table sends its own). */
+    private void tell(int row, BookEntity.Mode mode) {
+        minecraft.gameMode.handleInventoryButtonClick(menu.containerId, row * BooksMenu.MODES + mode.ordinal());
+    }
+
+    /** The bulk buttons: every ticked book in reach, or every book in reach when none is ticked. */
+    private void tellAll(BookEntity.Mode mode) {
+        for (Row row : list.children()) {
+            if (row.loaded() && row.mode() != mode && (ticked.isEmpty() || ticked.contains(row.id()))) tell(row.index, mode);
+        }
+    }
+
+    @Override
+    public boolean keyPressed(KeyEvent event) {
+        if (minecraft.options.keyInventory.matches(event)) {
+            onClose();
+            return true;
+        }
+        return super.keyPressed(event);
+    }
+
+    /** Back to the game, telling the server the menu is closed. */
+    @Override
+    public void onClose() {
+        minecraft.player.closeContainer();
+    }
+
+    @Override
+    public boolean isPauseScreen() {
+        return false;
+    }
+
+    private final class BookList extends ContainerObjectSelectionList<Row> {
+        BookList(Minecraft minecraft, int width, int height, int y) {
+            super(minecraft, width, height, y, ROW_HEIGHT);
+        }
+
+        /** A row for each book the menu holds; ticks of books no longer there are dropped. */
+        void rebuild() {
+            List<Row> rows = new ArrayList<>();
+            Set<String> ids = new HashSet<>();
+            for (int i = 0, n = count(); i < n; i++) {
+                Row row = new Row(i);
+                rows.add(row);
+                ids.add(row.id());
+            }
+            ticked.retainAll(ids);
+            for (Row row : rows) row.tick = Checkbox.builder(Component.empty(), font).selected(ticked.contains(row.id()))
+                .onValueChange((box, on) -> {
+                    if (on) ticked.add(row.id());
+                    else ticked.remove(row.id());
+                }).build();
+            replaceEntries(rows);
+        }
+
+        @Override
+        public int getRowWidth() {
+            return Math.min(ROW_WIDTH, width - 20);
+        }
+    }
+
+    private final class Row extends ContainerObjectSelectionList.Entry<Row> {
+        final int index;
+        Checkbox tick;
+        final Button mode;
+
+        Row(int index) {
+            this.index = index;
+            mode = Button.builder(Component.empty(), b -> tell(index, mode().next())).size(MODE_WIDTH, 20).build();
+        }
+
+        private CompoundTag data() {
+            ItemStack stack = menu.book(index);
+            return stack.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).copyTag();
+        }
+
+        String id() {
+            return data().getStringOr("id", "");
+        }
+
+        boolean loaded() {
+            return data().getBooleanOr("loaded", false);
+        }
+
+        BookEntity.Mode mode() {
+            int m = data().getIntOr("mode", 0);
+            return BookEntity.Mode.values()[Math.floorMod(m, BookEntity.Mode.values().length)];
+        }
+
+        @Override
+        public void extractContent(GuiGraphicsExtractor g, boolean hovered) {
+            CompoundTag d = data();
+            boolean loaded = d.getBooleanOr("loaded", false);
+            int x = getContentX(), y = getContentY();
+            tick.active = loaded;
+            tick.setX(x);
+            tick.setY(y + (getContentHeight() - tick.getHeight()) / 2);
+            tick.extractRenderState(g);
+            int icon = x + 22;
+            g.item(menu.book(index), icon, y + 2);
+            int ribbon = BookEntity.ribbonRgb(DyeColor.byId(d.getIntOr("ribbon", DyeColor.RED.getId())));
+            g.fill(icon + 17, y + 1, icon + 20, y + 19, 0xFF000000 | ribbon);
+            int text = icon + 25;
+            String name = d.getStringOr("name", "");
+            Component title = name.isEmpty() ? Component.translatable("entity.bookrooms.book") : Component.literal(name);
+            g.text(font, title, text, y + 1, loaded ? WHITE : GREY);
+            g.text(font, details(d, loaded), text, y + 11, loaded ? GREY : DARK);
+            mode.setMessage(Component.translatable(mode().key()));
+            mode.active = loaded;
+            mode.setTooltip(loaded ? null : Tooltip.create(Component.translatable("bookrooms.books.out_of_reach.tooltip")));
+            mode.setX(getContentRight() - MODE_WIDTH);
+            mode.setY(y + (getContentHeight() - 20) / 2);
+            mode.extractRenderState(g);
+        }
+
+        /** Where it is (how far, or which dimension), whether in a nest, its health, and whether it's out of reach. */
+        private Component details(CompoundTag d, boolean loaded) {
+            MutableComponent line = Component.empty();
+            if (d.getBooleanOr("nest", false)) line.append(Component.translatable("bookrooms.books.in_nest")).append(" · ");
+            String dimension = d.getStringOr("dimension", "");
+            var player = minecraft.player;
+            if (player.level().dimension().identifier().toString().equals(dimension)) {
+                double dx = d.getDoubleOr("x", 0) - player.getX(), dy = d.getDoubleOr("y", 0) - player.getY(), dz = d.getDoubleOr("z", 0) - player.getZ();
+                line.append(Component.translatable("bookrooms.books.away", Math.round(Math.sqrt(dx * dx + dy * dy + dz * dz))));
+            } else {
+                line.append(Component.translatableWithFallback("bookrooms.dimension." + dimension.replace(':', '.'), dimension));
+            }
+            line.append(" · ").append(Component.translatable("bookrooms.books.health",
+                number(d.getFloatOr("health", 0)), number(d.getFloatOr("max_health", 0))));
+            if (!loaded) line.append(" · ").append(Component.translatable("bookrooms.books.out_of_reach"));
+            return line;
+        }
+
+        private static String number(float f) {
+            return f == Math.round(f) ? Integer.toString(Math.round(f)) : String.format(java.util.Locale.ROOT, "%.1f", f);
+        }
+
+        @Override
+        public List<? extends GuiEventListener> children() {
+            return List.of(tick, mode);
+        }
+
+        @Override
+        public List<? extends NarratableEntry> narratables() {
+            return List.of(tick, mode);
+        }
+    }
+}

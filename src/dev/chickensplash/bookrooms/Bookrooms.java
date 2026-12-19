@@ -267,6 +267,41 @@ public final class Bookrooms {
             .durability(250).enchantable(14));
     }
 
+    /** The book staff's menu of a player's books (see {@link dev.chickensplash.bookrooms.mob.BooksMenu}). */
+    public static final Identifier BOOKS_MENU = Identifier.fromNamespaceAndPath(ID, "books");
+    private static net.minecraft.world.inventory.MenuType<dev.chickensplash.bookrooms.mob.BooksMenu> booksMenu;
+
+    /**
+     * Each loader calls this once, while menu types are being registered. The game keeps MenuType's constructor
+     * private and its factory interface package-private, and each loader opens them its own way, so the menu
+     * type is made by reflection here, which works under all three: a proxy stands in for the factory.
+     */
+    @SuppressWarnings("unchecked")
+    public net.minecraft.world.inventory.MenuType<dev.chickensplash.bookrooms.mob.BooksMenu> createBooksMenu() {
+        Class<?> type = net.minecraft.world.inventory.MenuType.class;
+        try {
+            Class<?> supplier = Class.forName(type.getName() + "$MenuSupplier", false, type.getClassLoader());
+            Object factory = java.lang.reflect.Proxy.newProxyInstance(type.getClassLoader(), new Class<?>[] {supplier}, (proxy, method, args) ->
+                switch (method.getName()) {
+                    case "create" -> new dev.chickensplash.bookrooms.mob.BooksMenu((Integer) args[0], (net.minecraft.world.entity.player.Inventory) args[1]);
+                    case "equals" -> proxy == args[0];
+                    case "hashCode" -> System.identityHashCode(proxy);
+                    case "toString" -> BOOKS_MENU.toString();
+                    default -> throw new UnsupportedOperationException(method.getName());
+                });
+            var constructor = type.getDeclaredConstructor(supplier, net.minecraft.world.flag.FeatureFlagSet.class);
+            constructor.setAccessible(true);
+            return booksMenu = (net.minecraft.world.inventory.MenuType<dev.chickensplash.bookrooms.mob.BooksMenu>)
+                constructor.newInstance(factory, net.minecraft.world.flag.FeatureFlags.VANILLA_SET);
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException("Couldn't make the book staff's menu type", e);
+        }
+    }
+
+    public static net.minecraft.world.inventory.MenuType<dev.chickensplash.bookrooms.mob.BooksMenu> booksMenu() {
+        return booksMenu;
+    }
+
     /** A mob's spawn egg, made as the game makes its own. Every mob the mod adds has one (docs/development.md). */
     public Item createSpawnEgg(Identifier id, EntityType<?> type) {
         return new net.minecraft.world.item.SpawnEggItem(new Item.Properties().setId(ResourceKey.create(Registries.ITEM, id)).spawns(type));

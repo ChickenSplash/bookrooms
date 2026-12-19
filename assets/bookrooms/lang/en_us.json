@@ -25,8 +25,19 @@
   "bookrooms.staff.mode": "Flying book · %s",
   "bookrooms.staff.mode_nest": "Books in this nest · %s",
   "bookrooms.staff.not_yours": "These books belong to someone else",
-  "bookrooms.staff.charging": "Hold · all to %s · %s books",
-  "bookrooms.staff.no_books": "None of your books within %s blocks",
-  "bookrooms.staff.mode_area": "%s books · %s",
-  "bookrooms.staff.worn_out": "This staff is worn out: mend it to use it again"
+  "bookrooms.staff.worn_out": "This staff is worn out: mend it to use it again",
+  "bookrooms.books.title": "Your Flying Books",
+  "bookrooms.books.none": "No flying books yet: use the staff on a wild one to claim it",
+  "bookrooms.books.more": "and %s more not shown",
+  "bookrooms.books.away": "%s blocks away",
+  "bookrooms.books.in_nest": "In a nest",
+  "bookrooms.books.health": "❤ %s/%s",
+  "bookrooms.books.out_of_reach": "out of reach",
+  "bookrooms.books.out_of_reach.tooltip": "Too far away to hear you: only books in loaded chunks can be told a mode",
+  "bookrooms.books.set_all": "All books:",
+  "bookrooms.books.set_ticked": "%s ticked:",
+  "bookrooms.dimension.minecraft.overworld": "Overworld",
+  "bookrooms.dimension.minecraft.the_nether": "Nether",
+  "bookrooms.dimension.minecraft.the_end": "The End",
+  "bookrooms.dimension.bookrooms.bookrooms": "Bookrooms"
 }

@@ -136,6 +136,8 @@ public final class BookEntity extends PathfinderMob implements OwnableEntity {
 
     /** Its owner, for good; null for a wild book. */
     private UUID owner;
+    /** Which book it is, for good, from its claiming on: its entity UUID changes each time it leaves a nest (see {@link BookLedger}). */
+    private UUID bookId;
     private Mode mode = Mode.FOLLOW;
     /** Guard and Retreat: where it stays near (where it was put in that mode). Follow: where its owner last was. */
     private BlockPos home;
@@ -173,6 +175,7 @@ public final class BookEntity extends PathfinderMob implements OwnableEntity {
         outing = OUTING_TICKS + random.nextInt(OUTING_TICKS);
         // A claimed book taken somewhere else in its nest (Silk Touch) makes its home there.
         if (owner != null && mode != Mode.FOLLOW && (home == null || home.distSqr(from) > GUARD_RANGE * GUARD_RANGE)) home = from;
+        if (owner != null) BookLedger.seen(this);
         if (after == null) return;
         if (owner == null) anger(after);
         else fight(after);
@@ -199,7 +202,10 @@ public final class BookEntity extends PathfinderMob implements OwnableEntity {
         super.tick();
         if (peckWait > 0) peckWait--;
         if (!(level() instanceof ServerLevel level)) return;
-        if (owner != null) ownerTick(level);
+        if (owner != null) {
+            ownerTick(level);
+            if (tickCount % 20 == 0) BookLedger.seen(this);
+        }
         LivingEntity target = getTarget();
         if (target == null) {
             if (fighting) calm();
@@ -244,6 +250,23 @@ public final class BookEntity extends PathfinderMob implements OwnableEntity {
         return mode;
     }
 
+    UUID ownerId() {
+        return owner;
+    }
+
+    /** Which book it is (see {@link BookLedger}): given on claiming, or the first time it's asked for a book claimed before there was one. */
+    UUID bookId() {
+        if (bookId == null) bookId = UUID.randomUUID();
+        return bookId;
+    }
+
+    /** Gone for good (killed, or removed): off the ledger, unless it only went into a nest. */
+    @Override
+    public void remove(RemovalReason reason) {
+        if (owner != null && reason.shouldDestroy()) BookLedger.gone(this);
+        super.remove(reason);
+    }
+
     @Override
     public EntityReference<LivingEntity> getOwnerReference() {
         return owner == null ? null : EntityReference.of(owner);
@@ -261,6 +284,8 @@ public final class BookEntity extends PathfinderMob implements OwnableEntity {
         seenHurtBy = player.getLastHurtByMobTimestamp();
         seenHurt = player.getLastHurtMobTimestamp();
         entityData.set(RIBBON, ribbon.getId());
+        bookId = UUID.randomUUID();
+        BookLedger.seen(this);
     }
 
     /** The staff used on it by its owner: the next mode. */
@@ -269,7 +294,7 @@ public final class BookEntity extends PathfinderMob implements OwnableEntity {
         return mode;
     }
 
-    /** Told a mode by the staff (one book, or all in reach of a charged staff). Guard and Retreat make their home here. */
+    /** Told a mode by the staff, or from its menu. Guard and Retreat make their home here. */
     public void setMode(Mode to) {
         mode = to;
         setTarget(null);
@@ -281,6 +306,7 @@ public final class BookEntity extends PathfinderMob implements OwnableEntity {
         homing = 0;
         home = mode == Mode.FOLLOW ? null : blockPosition();
         outing = mode == Mode.GUARD ? OUTING_TICKS / 2 : 0;
+        BookLedger.seen(this);
     }
 
     /** The dyes' colours, by DyeColor id (the game's own, as on a wolf's collar, which only the client has). */
@@ -319,6 +345,7 @@ public final class BookEntity extends PathfinderMob implements OwnableEntity {
         ribbon = dye;
         entityData.set(RIBBON, dye.getId());
         stack.consume(1, player);
+        BookLedger.seen(this);
         level().playSound(null, this, SoundEvents.DYE_USE, getSoundSource(), 1f, 1f);
         return InteractionResult.SUCCESS_SERVER;
     }
@@ -408,6 +435,11 @@ public final class BookEntity extends PathfinderMob implements OwnableEntity {
         return tag.read("owner", UUIDUtil.CODEC).orElse(null);
     }
 
+    /** A stored book's book id (see {@link BookLedger}), or null for one stored before it had one. */
+    static UUID idOf(CompoundTag tag) {
+        return tag.read("book_id", UUIDUtil.CODEC).orElse(null);
+    }
+
     static Mode modeOf(CompoundTag tag) {
         return Mode.of(tag.getStringOr("mode", ""));
     }
@@ -428,6 +460,7 @@ public final class BookEntity extends PathfinderMob implements OwnableEntity {
             out.putString("mode", mode.name());
             out.storeNullable("home", BlockPos.CODEC, home);
             out.store("ribbon", DyeColor.CODEC, ribbon);
+            out.store("book_id", UUIDUtil.CODEC, bookId());
         }
     }
 
@@ -439,6 +472,7 @@ public final class BookEntity extends PathfinderMob implements OwnableEntity {
         mode = Mode.of(in.getStringOr("mode", ""));
         home = in.read("home", BlockPos.CODEC).orElse(null);
         ribbon = in.read("ribbon", DyeColor.CODEC).orElse(DyeColor.RED);
+        bookId = in.read("book_id", UUIDUtil.CODEC).orElse(null);
         entityData.set(RIBBON, owner == null ? -1 : ribbon.getId());
     }
 

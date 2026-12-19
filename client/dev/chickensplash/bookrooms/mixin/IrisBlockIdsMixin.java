@@ -32,7 +32,7 @@ abstract class IrisBlockIdsMixin {
         try {
             for (BlockState state : Bookrooms.chainwardenLantern().getStateDefinition().getPossibleStates()) bookrooms$same(ids, state, Blocks.LANTERN);
             for (BlockState state : Bookrooms.marionetteLantern().getStateDefinition().getPossibleStates()) {
-                bookrooms$same(ids, state, BuiltInRegistries.BLOCK.getValue(Identifier.withDefaultNamespace(COPPER[state.getValue(CopperLivingLanternBlock.STAGE)])));
+                bookrooms$same(ids, state, BuiltInRegistries.BLOCK.getValue(Identifier.withDefaultNamespace((state.getValue(CopperLivingLanternBlock.WAXED) ? "waxed_" : "") + COPPER[state.getValue(CopperLivingLanternBlock.STAGE)])));
             }
         } catch (RuntimeException e) {
             // A map that can't be added to, or a block not there: the lanterns are lit as before.

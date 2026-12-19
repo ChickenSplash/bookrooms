@@ -150,6 +150,8 @@ public final class MarionetteEntity extends Monster implements LanternMob {
     private UUID forgotten;
     /** What it has hold of, and which way it faced as it took hold. */
     private LivingEntity held;
+    /** Whether its lantern was waxed: it is again when it goes back. */
+    private boolean waxed;
     private float holdYaw;
     private double hoistFrom;
     private final boolean ready;
@@ -272,6 +274,7 @@ public final class MarionetteEntity extends Monster implements LanternMob {
         double floor = anchor == NO_ANCHOR ? Double.NaN : hanging ? floorBelow(level(), lantern, anchor) : lantern.getY();
         anchored = true;
         entityData.set(STAGE, (byte) (state.hasProperty(CopperLivingLanternBlock.STAGE) ? state.getValue(CopperLivingLanternBlock.STAGE) : 0));
+        waxed = state.hasProperty(CopperLivingLanternBlock.WAXED) && state.getValue(CopperLivingLanternBlock.WAXED);
         // A hanging lantern whose ceiling has just gone (that is what broke it loose) has nothing to hang from: it dies at once, not after reeling down.
         BlockPos ceiling = new BlockPos(lantern.getX(), anchor == NO_ANCHOR ? lantern.getY() + 1 : anchor, lantern.getZ());
         boolean hung = anchor != NO_ANCHOR && level().getBlockState(ceiling).isFaceSturdy(level(), ceiling, Direction.DOWN, SupportType.CENTER);
@@ -333,7 +336,8 @@ public final class MarionetteEntity extends Monster implements LanternMob {
     }
 
     private BlockState lantern() {
-        return Bookrooms.marionetteLantern().defaultBlockState().setValue(LanternBlock.HANGING, true).setValue(CopperLivingLanternBlock.STAGE, stage());
+        return Bookrooms.marionetteLantern().defaultBlockState().setValue(LanternBlock.HANGING, true).setValue(CopperLivingLanternBlock.STAGE, stage())
+            .setValue(CopperLivingLanternBlock.WAXED, waxed);
     }
 
     // ---------------------------------------------------------------------------------------------
@@ -677,6 +681,7 @@ public final class MarionetteEntity extends Monster implements LanternMob {
     protected void addAdditionalSaveData(ValueOutput out) {
         super.addAdditionalSaveData(out);
         out.putByte("Stage", (byte) stage());
+        out.putBoolean("Waxed", waxed);
         if (!anchored || unstrung) return;
         out.putInt("AnchorY", anchorY());
         out.putByte("State", state());
@@ -689,6 +694,7 @@ public final class MarionetteEntity extends Monster implements LanternMob {
     protected void readAdditionalSaveData(ValueInput in) {
         super.readAdditionalSaveData(in);
         entityData.set(STAGE, (byte) Math.clamp(in.getByteOr("Stage", (byte) 0), 0, 3));
+        waxed = in.getBooleanOr("Waxed", false);
         int anchor = in.getIntOr("AnchorY", NO_ANCHOR);
         anchored = anchor != NO_ANCHOR;
         if (!anchored) return;

@@ -86,7 +86,7 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 public final class MarionetteEntity extends Monster implements LanternMob {
     public static final float WIDTH = 0.8f, HEIGHT = 2.6f, EYE_HEIGHT = 1.7f;
     public static final AttributeSupplier ATTRIBUTES = Monster.createMonsterAttributes()
-        .add(Attributes.MAX_HEALTH, 50)
+        .add(Attributes.MAX_HEALTH, 20)
         .add(Attributes.ATTACK_DAMAGE, 8)
         .add(Attributes.KNOCKBACK_RESISTANCE, 0.8)
         .add(Attributes.MOVEMENT_SPEED, 0.3)

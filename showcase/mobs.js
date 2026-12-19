@@ -2,12 +2,14 @@
 // The mob viewers. Each mob is drawn from the game's own model file and texture (window.MODELS, made
 // by tools/models.py from assets/bookrooms/entity_models), the way the game draws them: the same
 // boxes, pivots and places on the texture. Only the movement is written again here, to match
-// client/.../ArchivistRenderer.java and BookRenderer.java.
+// client/.../ArchivistRenderer.java and BookRenderer.java. The two lantern mobs move by the code of
+// their design pages (window.RIGS, copied into models.js), which is the twin of their renderers.
 (() => {
   // ---------- matrices (column-major 4x4) ----------
   const M = {
     mul(a, b) { const o = new Array(16); for (let c = 0; c < 4; c++) for (let r = 0; r < 4; r++) { let s = 0; for (let k = 0; k < 4; k++) s += a[k*4+r] * b[c*4+k]; o[c*4+r] = s; } return o; },
     tr: (x, y, z) => [1,0,0,0, 0,1,0,0, 0,0,1,0, x,y,z,1],
+    sc: (x, y, z) => [x,0,0,0, 0,y,0,0, 0,0,z,0, 0,0,0,1],
     rx(a) { const c = Math.cos(a), s = Math.sin(a); return [1,0,0,0, 0,c,s,0, 0,-s,c,0, 0,0,0,1]; },
     ry(a) { const c = Math.cos(a), s = Math.sin(a); return [c,0,-s,0, 0,1,0,0, s,0,c,0, 0,0,0,1]; },
     rz(a) { const c = Math.cos(a), s = Math.sin(a); return [c,s,0,0, -s,c,0,0, 0,0,1,0, 0,0,0,1]; },
@@ -34,6 +36,28 @@
     p.leaf_upper.rot = [lift, 0, 0]; p.leaf_lower.rot = [-lift, 0, 0];
     p.book.pivot = [0, 20 - Math.sin(t * 2.2) * 1.2, 0]; p.book.rot = [rad(Math.sin(t * 1.3) * 6), 0, rad(Math.sin(t * 0.9) * 5)];
   };
+  // ---------- the lantern mobs: what the server would be doing, tick by tick (20 a second), handed to their own movement ----------
+  const R = window.RIGS || {}, between = (q, from, length) => q >= from && q < from + length ? q - from : -1;
+  // The Chainwarden's movement writes the game's own fields on each part (x, xRot, xScale, visible).
+  const warden = at => (p, t) => {
+    const C = R.chainwarden, q = t * 20;
+    const s = { age: q, walkPos: 0, walkSpeed: 0, kind: C.NORMAL, kindTime: 0, slam: -1, pull: -1, pullX: 0, pullY: -16, pullZ: -44, anchor: 64, headYaw: 0, headPitch: 0 };
+    at(s, q, C);
+    for (const n of Object.values(p)) { [n.x, n.y, n.z] = n.home; n.xRot = n.yRot = n.zRot = 0; n.xScale = n.yScale = n.zScale = 1; n.visible = true; }
+    C.pose(p, s);
+    for (const n of Object.values(p)) { n.pivot = [n.x, n.y, n.z]; n.rot = [n.xRot, n.yRot, n.zRot]; n.scale = [n.xScale, n.yScale, n.zScale]; }
+  };
+  // The Marionette's fills a row a part (pivot, degrees, scale) and says how long its chain is. It hangs from a ceiling 4 blocks up.
+  const ROOM = 4, rows = Array.from({ length: 21 }, () => new Array(9).fill(0)), smooth = x => ease(x);
+  const reelTicks = 44, unfoldAt = reel => Math.max(0, Math.min(1, reel / reelTicks)), heightAt = reel => ROOM - 1 - 2 * unfoldAt(reel) - (ROOM - 3) * smooth(reel / reelTicks);
+  const puppet = at => (p, t) => {
+    const P = R.marionette, q = t * 20;
+    const f = { y: 0, unfold: 1, state: P.NORMAL, t: q, strike: -1, aggro: 0, walkPos: 0, walkSpeed: 0, ...at(q, P) };
+    const chain = P.pose(rows, (ROOM - f.y) * 16, f.unfold, f.state, f.t, q, f.walkPos, f.walkSpeed, f.strike, f.aggro, 0, 0, 0);
+    for (let i = 0; i < P.PARTS; i++) { const n = p[P.NAMES[i]], r = rows[i]; n.pivot = [r[0], r[1], r[2]]; n.rot = [rad(r[3]), rad(r[4]), rad(r[5])]; n.scale = [r[6], r[7], r[8]]; }
+    p.all.pivot = [0, 24 - f.y * 16, 0];
+    p.lamp.links = Math.ceil(Math.max(0, chain - 0.01) / 16); p.lamp.frame = Math.floor(q / 8) % 3;
+  };
   const mobs = {
     archivist: { camera: { distance: 125, height: 25 }, poses: {
       Idle: stand,
@@ -58,6 +82,42 @@
       },
     } },
     book: { camera: { distance: 42, height: 4 }, poses: { Fly: flap(9, 0.25, 1.35), Angry: flap(18, 0.2, 1.5) } },
+    chainwarden: { camera: { distance: 128, height: 21 }, poses: {
+      Idle: warden((s, q) => { s.headYaw = Math.sin(q / 23) * 28; s.headPitch = Math.sin(q / 37) * 6; }),
+      Walk: warden((s, q) => { s.walkSpeed = 0.42; s.walkPos = q * 0.42; }),
+      Slam: warden((s, q, C) => { s.slam = between(q % 50, 10, C.SLAM_TICKS); }),
+      'Chain pull': warden((s, q, C) => {
+        // What it pulls stands in front of it, and is dragged in while the chain holds.
+        const a = q % 60 - 10; s.pull = a >= 0 && a < C.PULL_TICKS ? a : -1;
+        s.pullZ = -(44 - 14 * ease((a - C.PULL_HIT) / (C.PULL_DRAG_END - C.PULL_HIT)));
+      }),
+      // Down into a lantern standing on the floor, and out of it again as it does when it wakes.
+      Fold: warden((s, q, C) => {
+        const c = q % 150;
+        if (c < 20) return;
+        if (c < 80) { s.kind = C.SETTLING; s.kindTime = Math.min(C.SETTLE_TICKS, c - 20); }
+        else if (c < 80 + C.UNFOLD_TICKS) { s.kind = C.UNFOLDING; s.kindTime = c - 80; }
+      }),
+    } },
+    marionette: { camera: { distance: 160, height: 36 }, poses: {
+      Idle: puppet(() => ({})),
+      Move: puppet(q => ({ aggro: 1, walkSpeed: 0.85, walkPos: q * 0.85 })),
+      Strike: puppet(q => { const c = q % 44; return { aggro: 1, strike: c >= 8 && c < 24 ? (c - 8) / 16 : -1 }; }),
+      // It takes hold, reels itself up a block (all this ceiling allows), shakes, throws, and comes back down.
+      Hoist: puppet((q, P) => {
+        let c = q % 84; const up = ROOM - 3;
+        if (c < 8) return { t: c, state: P.GRABBING, aggro: 1 };
+        if ((c -= 8) < 16) return { t: c, state: P.LIFTING, aggro: 1, y: Math.min(up, 0.12 * c) };
+        if ((c -= 16) < 10) return { t: c, state: P.HOLDING, aggro: 1, y: up };
+        if ((c -= 10) < 10) return { t: c, state: P.THROWING, aggro: 1, y: up };
+        return { aggro: 1, y: Math.max(0, up - 0.3 * (c - 10)) };
+      }),
+      // Folded away into its lantern at the ceiling, and out again.
+      Fold: puppet((q, P) => {
+        const c = q % 190, reel = c < 20 ? reelTicks : c < 64 ? reelTicks - (c - 20) : c < 100 ? 0 : Math.min(reelTicks, c - 100);
+        return { state: c < 100 ? P.RETURNING : P.WAKING, y: heightAt(reel), unfold: unfoldAt(reel) };
+      }),
+    } },
   };
 
   // ---------- one viewer per mob on the page: a canvas, its pose buttons, drag to turn and tilt ----------
@@ -66,13 +126,57 @@
     if (!gl) { box.classList.add('no-gl'); return; }
     const sh = (type, src) => { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); return s; };
     const prog = gl.createProgram();
-    gl.attachShader(prog, sh(gl.VERTEX_SHADER, 'attribute vec3 p; attribute vec2 uv; attribute float l; uniform mat4 m; varying vec2 v; varying float w; void main(){ v = uv; w = l; gl_Position = m * vec4(p, 1.0); }'));
-    gl.attachShader(prog, sh(gl.FRAGMENT_SHADER, 'precision mediump float; varying vec2 v; varying float w; uniform sampler2D t; void main(){ vec4 c = texture2D(t, v); if (c.a < 0.1) discard; gl_FragColor = vec4(c.rgb * w, 1.0); }'));
+    gl.attachShader(prog, sh(gl.VERTEX_SHADER, 'attribute vec3 p; attribute vec2 uv; attribute float l; uniform mat4 m; uniform vec2 shift; varying vec2 v; varying float w; void main(){ v = uv + shift; w = l; gl_Position = m * vec4(p, 1.0); }'));
+    gl.attachShader(prog, sh(gl.FRAGMENT_SHADER, 'precision mediump float; varying vec2 v; varying float w; uniform sampler2D t; uniform float unlit; void main(){ vec4 c = texture2D(t, v); if (c.a < 0.1) discard; gl_FragColor = vec4(c.rgb * mix(w, 1.0, unlit), 1.0); }'));
     gl.linkProgram(prog); gl.useProgram(prog);
-    const loc = { p: gl.getAttribLocation(prog, 'p'), uv: gl.getAttribLocation(prog, 'uv'), l: gl.getAttribLocation(prog, 'l'), m: gl.getUniformLocation(prog, 'm') };
-    gl.enable(gl.DEPTH_TEST);
-    gl.bindTexture(gl.TEXTURE_2D, gl.createTexture()); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, image);
-    for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.NEAREST], [gl.TEXTURE_MAG_FILTER, gl.NEAREST], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v);
+    const loc = { p: gl.getAttribLocation(prog, 'p'), uv: gl.getAttribLocation(prog, 'uv'), l: gl.getAttribLocation(prog, 'l'), m: gl.getUniformLocation(prog, 'm'), shift: gl.getUniformLocation(prog, 'shift'), unlit: gl.getUniformLocation(prog, 'unlit') };
+    gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL);
+    function texture(source) {
+      const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, source);
+      for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.NEAREST], [gl.TEXTURE_MAG_FILTER, gl.NEAREST], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v);
+      return t;
+    }
+    // The skin, and what some mobs have besides: what glows, and the game's lantern and chain. Those come when they have loaded.
+    const skin = texture(image), more = {};
+    for (const [name, src] of Object.entries({ glow: model.glow, ...model.blocks })) if (src) { const i = new Image(); i.onload = () => { more[name] = texture(i); }; i.src = src; }
+    const mesh = v => { const buf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, buf); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(v), gl.STATIC_DRAW); return { buf, count: v.length / 6 }; };
+    function show(me, m, tex, shift = 0) {
+      gl.bindTexture(gl.TEXTURE_2D, tex); gl.uniform2f(loc.shift, 0, shift); gl.uniformMatrix4fv(loc.m, false, new Float32Array(m));
+      gl.bindBuffer(gl.ARRAY_BUFFER, me.buf);
+      for (const [a, size, offset] of [[loc.p, 3, 0], [loc.uv, 2, 12], [loc.l, 1, 20]]) { gl.enableVertexAttribArray(a); gl.vertexAttribPointer(a, size, gl.FLOAT, false, 24, offset); }
+      gl.drawArrays(gl.TRIANGLES, 0, me.count);
+    }
+    // A block model's elements (the game's JSON, block pixels with y up), as the game draws them inside a mob: centred on a part's pivot, standing up from it.
+    function block(elements, textureHeight) {
+      const v = [], light = { up: 1, down: 0.5, north: 0.8, south: 0.8, west: 0.6, east: 0.6 };
+      for (const { from: [x0, y0, z0], to: [x1, y1, z1], turn, faces } of elements) {
+        const corners = {
+          north: [[x1, y1, z0], [x1, y0, z0], [x0, y0, z0], [x0, y1, z0]], south: [[x0, y1, z1], [x0, y0, z1], [x1, y0, z1], [x1, y1, z1]],
+          west: [[x0, y1, z0], [x0, y0, z0], [x0, y0, z1], [x0, y1, z1]], east: [[x1, y1, z1], [x1, y0, z1], [x1, y0, z0], [x1, y1, z0]],
+          up: [[x0, y1, z0], [x0, y1, z1], [x1, y1, z1], [x1, y1, z0]], down: [[x0, y0, z1], [x0, y0, z0], [x1, y0, z0], [x1, y0, z1]],
+        };
+        for (const [name, [u0, v0, u1, v1]] of Object.entries(faces)) {
+          const at = [[u0, v0], [u0, v1], [u1, v1], [u1, v0]];
+          for (const i of [0, 1, 2, 0, 2, 3]) {
+            let [x, y, z] = corners[name][i];
+            x -= 8; z -= 8;
+            if (turn) { const c = Math.cos(rad(turn)), s = Math.sin(rad(turn)); [x, z] = [x * c + z * s, -x * s + z * c]; }
+            v.push(-x, -y, z, at[i][0] / 16, at[i][1] / textureHeight, turn ? 1 : light[name]);
+          }
+        }
+      }
+      return mesh(v);
+    }
+    const blocks = model.blocks && {
+      lantern: block([
+        { from: [5, 1, 5], to: [11, 8, 11], faces: { down: [0, 9, 6, 15], up: [0, 9, 6, 15], north: [0, 2, 6, 9], south: [0, 2, 6, 9], west: [0, 2, 6, 9], east: [0, 2, 6, 9] } },
+        { from: [6, 8, 6], to: [10, 10, 10], faces: { down: [1, 10, 5, 14], up: [1, 10, 5, 14], north: [1, 0, 5, 2], south: [1, 0, 5, 2], west: [1, 0, 5, 2], east: [1, 0, 5, 2] } },
+        { from: [6.5, 11, 8], to: [9.5, 15, 8], turn: 45, faces: { north: [14, 1, 11, 5], south: [11, 1, 14, 5] } },
+        { from: [8, 10, 6.5], to: [8, 16, 9.5], turn: 45, faces: { west: [14, 6, 11, 12], east: [11, 6, 14, 12] } }], 48),
+      chain: block([
+        { from: [6.5, 0, 8], to: [9.5, 16, 8], turn: 45, faces: { north: [3, 0, 0, 16], south: [0, 0, 3, 16] } },
+        { from: [8, 0, 6.5], to: [8, 16, 9.5], turn: 45, faces: { west: [6, 0, 3, 16], east: [3, 0, 6, 16] } }], 16),
+    };
 
     // A box's six faces, as the game makes them (ModelPart.Cube): which corners, which rectangle of the texture, and a fixed light per side.
     const [tw, th] = model.size, parts = {};
@@ -97,21 +201,17 @@
           for (const i of [0, 1, 2, 0, 2, 3]) v.push(...c[corners[i]], at[i][0] / tw, at[i][1] / th, light);
         }
       }
-      const node = { pivot: [...part.pivot], rot: [0, 0, 0], count: v.length / 6, buf: gl.createBuffer(), kids: part.children.map(build) };
-      gl.bindBuffer(gl.ARRAY_BUFFER, node.buf); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(v), gl.STATIC_DRAW);
+      const node = { home: [...part.pivot], pivot: [...part.pivot], rot: [0, 0, 0], scale: [1, 1, 1], visible: true, ...mesh(v), kids: part.children.map(build) };
       return parts[part.name] = node;
     }
     const roots = model.parts.map(build);
-    function draw(n, parent) {
+    function draw(n, parent, tex) {
+      if (!n.visible) return;
       let m = M.mul(parent, M.tr(...n.pivot));
-      m = M.mul(M.mul(M.mul(m, M.rz(n.rot[2])), M.ry(n.rot[1])), M.rx(n.rot[0]));
-      if (n.count) {
-        gl.uniformMatrix4fv(loc.m, false, new Float32Array(m));
-        gl.bindBuffer(gl.ARRAY_BUFFER, n.buf);
-        for (const [a, size, offset] of [[loc.p, 3, 0], [loc.uv, 2, 12], [loc.l, 1, 20]]) { gl.enableVertexAttribArray(a); gl.vertexAttribPointer(a, size, gl.FLOAT, false, 24, offset); }
-        gl.drawArrays(gl.TRIANGLES, 0, n.count);
-      }
-      n.kids.forEach(k => draw(k, m));
+      m = M.mul(M.mul(M.mul(M.mul(m, M.rz(n.rot[2])), M.ry(n.rot[1])), M.rx(n.rot[0])), M.sc(...n.scale));
+      n.world = m;
+      if (n.count && (n.scale[0] > 0.001 || n.scale[1] > 0.001)) show(n, m, tex);
+      n.kids.forEach(k => draw(k, m, tex));
     }
 
     const view = { turn: -30, tilt: 10, zoom: 1 }, buttons = [...box.querySelectorAll('[data-pose]')];
@@ -145,7 +245,15 @@
       const far = mob.camera.distance * (w < h ? h / w : 1) / view.zoom;
       let m = M.mul(M.persp(rad(35), w / h, 1, 1000), M.tr(0, 0, -far));
       m = M.mul(M.mul(M.mul(M.mul(m, M.rx(rad(view.tilt))), M.ry(rad(view.turn))), M.tr(0, -mob.camera.height, 0)), M.upright);
-      roots.forEach(r => draw(r, m));
+      gl.uniform1f(loc.unlit, 0);
+      roots.forEach(r => draw(r, m, skin));
+      // What glows is drawn again over the rest, at full brightness.
+      if (more.glow) { gl.uniform1f(loc.unlit, 1); roots.forEach(r => draw(r, m, more.glow)); gl.uniform1f(loc.unlit, 0); }
+      // The game's own lantern, standing up from the lamp's pivot, and its chain above it, a block at a time.
+      if (blocks && more.lantern && more.chain && parts.lamp.world) {
+        show(blocks.lantern, parts.lamp.world, more.lantern, (parts.lamp.frame || 0) / 3);
+        for (let i = 0; i < (parts.lamp.links || 0); i++) show(blocks.chain, M.mul(parts.lamp.world, M.tr(0, -16 * (i + 1), 0)), more.chain);
+      }
     }
     requestAnimationFrame(frame);
   }

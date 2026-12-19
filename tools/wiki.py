@@ -385,7 +385,7 @@ def seconds(ticks):
 
 def ib_chainwarden():
     c = "mob/ChainwardenEntity"
-    return infobox("Chainwarden", img_media("../shots/chainwarden.webp", "The Chainwarden: an iron cage on two legs round a lit lantern, with a helm and a heavy fist on a chain for each arm", shot=True), [
+    return infobox("Chainwarden", mob_media("chainwarden", ["Idle", "Walk", "Slam", "Chain pull", "Fold"], "A 3D model of the Chainwarden: an iron cage on two legs round a lit lantern, with a helm and a heavy fist on a chain for each arm"), [
         ("head", "Statistics"),
         ("Behaviour", "Hostile"),
         ("Health", hearts(D["cw_health"])),
@@ -403,12 +403,12 @@ def ib_chainwarden():
         ("Killed", drops_cell("entities/chainwarden")),
         ("head", "Technical"),
         ("ID", code("bookrooms:chainwarden")),
-    ])
+    ], "Drag to turn it round")
 
 
 def ib_marionette():
     c = "mob/MarionetteEntity"
-    return infobox("Marionette", img_media("../shots/marionette.webp", "The Marionette: a jointed copper puppet hanging on strings under a copper lantern, on a chain from the ceiling", shot=True), [
+    return infobox("Marionette", mob_media("marionette", ["Idle", "Move", "Strike", "Hoist", "Fold"], "A 3D model of the Marionette: a jointed copper puppet hanging on strings under a copper lantern, on a chain from the ceiling"), [
         ("head", "Statistics"),
         ("Behaviour", "Hostile"),
         ("Health", hearts(D["mar_health"])),
@@ -424,7 +424,7 @@ def ib_marionette():
         ("Killed", drops_cell("entities/marionette")),
         ("head", "Technical"),
         ("ID", code("bookrooms:marionette")),
-    ])
+    ], "Drag to turn it round")
 
 
 def ib_living_lanterns():

@@ -78,7 +78,7 @@ import net.minecraft.world.phys.shapes.VoxelShape;
  */
 public final class ChainwardenEntity extends Monster implements LanternMob {
     public static final AttributeSupplier ATTRIBUTES = Monster.createMonsterAttributes()
-        .add(Attributes.MAX_HEALTH, 80)
+        .add(Attributes.MAX_HEALTH, 60)
         .add(Attributes.ARMOR, 6)
         .add(Attributes.ATTACK_DAMAGE, 14)
         .add(Attributes.ATTACK_KNOCKBACK, 1)

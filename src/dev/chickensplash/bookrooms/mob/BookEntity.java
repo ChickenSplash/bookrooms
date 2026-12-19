@@ -101,7 +101,7 @@ public final class BookEntity extends PathfinderMob implements OwnableEntity {
         .add(Attributes.MAX_HEALTH, 2)
         .add(Attributes.ATTACK_DAMAGE, 1)
         .add(Attributes.FOLLOW_RANGE, 32)
-        .add(Attributes.FLYING_SPEED, 0.6)
+        .add(Attributes.FLYING_SPEED, 0.7)
         .add(Attributes.MOVEMENT_SPEED, 0.3)
         .build();
 

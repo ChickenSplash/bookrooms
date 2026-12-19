@@ -9,6 +9,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.BlockParticleOption;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.syncher.EntityDataAccessor;
+import net.minecraft.resources.Identifier;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
@@ -22,6 +23,8 @@ import net.minecraft.world.entity.EntityDimensions;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Pose;
+import net.minecraft.world.entity.ai.attributes.AttributeInstance;
+import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.goal.FloatGoal;
@@ -71,9 +74,13 @@ public final class ArchivistEntity extends Monster {
         .add(Attributes.ATTACK_DAMAGE, 8)
         .add(Attributes.ATTACK_KNOCKBACK, 1)
         .add(Attributes.KNOCKBACK_RESISTANCE, 0.6)
-        .add(Attributes.MOVEMENT_SPEED, 0.27)
+        .add(Attributes.MOVEMENT_SPEED, 0.3)
         .add(Attributes.FOLLOW_RANGE, 32)
         .build();
+
+    /** Added to its speed while it has prey, as an enderman's boost when it is angry (0.15 there). */
+    public static final double ANGRY_SPEED = 0.05;
+    private static final Identifier ANGRY_SPEED_ID = Identifier.fromNamespaceAndPath(Bookrooms.ID, "archivist_angry");
 
     public static final float HEIGHT = 2.9f, CRAWL_HEIGHT = 1.9f, WIDTH = 0.6f;
     private static final EntityDimensions STANDING = EntityDimensions.scalable(WIDTH, HEIGHT).withEyeHeight(2.55f);
@@ -238,6 +245,11 @@ public final class ArchivistEntity extends Monster {
         if (forgetTicks > 0) forgetTicks--;
         byte state = state();
         LivingEntity target = getTarget();
+        AttributeInstance speed = getAttribute(Attributes.MOVEMENT_SPEED);
+        if (speed != null && (target != null) != speed.hasModifier(ANGRY_SPEED_ID)) {
+            if (target == null) speed.removeModifier(ANGRY_SPEED_ID);
+            else speed.addTransientModifier(new AttributeModifier(ANGRY_SPEED_ID, ANGRY_SPEED, AttributeModifier.Operation.ADD_VALUE));
+        }
         if (state == EMERGING) {
             if (stateAge % 5 == 0) pages(level, 6);
             if (stateAge >= EMERGE_TICKS) setState(NORMAL);

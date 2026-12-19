@@ -41,7 +41,7 @@ public final class Archivists {
      * A soft cap, as an Evoker's on its vexes: with n Archivists already within CAP_RANGE of the shelf, one
      * that rolls still only comes with a chance of (ARCHIVIST_CAP - n) / ARCHIVIST_CAP, so none come at ARCHIVIST_CAP.
      */
-    static final int ARCHIVIST_CAP = 9, CAP_RANGE = 24;
+    static final int ARCHIVIST_CAP = 18, CAP_RANGE = 24;
 
     /**
      * Where one can come out or go in: the floor-level air block in front of a shelf, the way out of the

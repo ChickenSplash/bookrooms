@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "bookrooms:item/marionette_spawn_egg"
+  }
+}

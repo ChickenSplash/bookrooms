@@ -159,7 +159,7 @@ public final class Archivists {
         Vec3 at = Vec3.atCenterOf(shelf);
         LivingEntity nearest = null;
         for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, new AABB(shelf).inflate(NEAR_BREAKER),
-                e -> e.isAlive() && !e.isSpectator() && ArchivistEntity.isPrey(e))) {
+                e -> e.isAlive() && !e.isSpectator() && Library.isPrey(e))) {
             if (nearest == null || e.distanceToSqr(at) < nearest.distanceToSqr(at)) nearest = e;
         }
         return nearest != null ? nearest.blockPosition() : shelf;

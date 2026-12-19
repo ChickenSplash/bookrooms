@@ -1,0 +1,475 @@
+<!doctype html>
+<html lang="en-GB">
+<meta charset="utf-8">
+<title>Bookrooms · The Marionette (animation)</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #14110d; color: #e8dcc2; font: 15px/1.4 system-ui, sans-serif; overflow: hidden; }
+  canvas { display: block; width: 100vw; height: 100vh; cursor: grab; }
+  #ui { position: fixed; left: 16px; top: 14px; width: 348px; }
+  h1 { font-size: 18px; margin: 0 0 6px; }
+  p { margin: 0 0 10px; color: #b9ab8c; }
+  h2 { font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: #8f8268; margin: 10px 0 4px; }
+  button, select { font: inherit; color: inherit; background: #2a231a; border: 1px solid #5a4a33; border-radius: 6px; padding: 5px 11px; margin: 0 5px 5px 0; cursor: pointer; }
+  button.on { background: #7a5a2c; border-color: #c79a4d; }
+  input[type=range] { width: 100%; accent-color: #c79a4d; margin: 0; }
+  #transport { position: fixed; left: 16px; right: 16px; bottom: 14px; display: flex; gap: 10px; align-items: center; background: #1c1812e0; border: 1px solid #3c3122; border-radius: 8px; padding: 8px 12px; }
+  #transport button, #transport select { margin: 0; }
+  #tick { font-variant-numeric: tabular-nums; min-width: 250px; color: #b9ab8c; }
+  #scrub { flex: 1; }
+</style>
+<canvas id="c"></canvas>
+<div id="ui">
+  <h1>The Marionette · animation</h1>
+  <p>The game's own model and textures, moved by the same sums as <code>MarionettePose.java</code>, a tick at a time. The lantern and chain are the game's copper lantern and chain. The grey figure is a player. Drag to turn, scroll to zoom.</p>
+  <h2>Sequence</h2><div id="sequences"></div>
+  <h2>Copper</h2><div id="stages"></div>
+  <h2>Ceiling <span id="heightLabel"></span></h2><input id="height" type="range" min="3" max="12" step="1" value="4">
+  <p id="note" style="margin-top:10px"></p>
+</div>
+<div id="transport">
+  <button id="play">Pause</button>
+  <select id="speed"><option value="0.1">0.1x</option><option value="0.25">0.25x</option><option value="0.5">0.5x</option><option value="1" selected>1x</option><option value="2">2x</option></select>
+  <input id="scrub" type="range" min="0" max="100" step="0.05" value="0">
+  <span id="tick"></span>
+</div>
+<script>
+'use strict';
+// The model, its four textures and the game's lantern and chain textures: written here by tools/marionette.py.
+const DATA = /*DATA*/{"model":{"texture":"marionette","size":[64,64],"parts":[{"name":"all","pivot":[0,24,0],"boxes":[],"children":[{"name":"rig","pivot":[0,-48,0],"boxes":[],"children":[{"name":"lamp","pivot":[0,16,0],"boxes":[],"children":[{"name":"cross","pivot":[0,0,0],"boxes":[{"uv":[0,30],"from":[-6.5,-1,-0.5],"size":[13,1,1]},{"uv":[28,0],"from":[-0.5,-1,-5.5],"size":[1,1,6]},{"uv":[28,7],"from":[-5,-1,-5.5],"size":[10,1,1]}],"children":[]},{"name":"string_arm_l","pivot":[6,-0.5,0],"boxes":[{"uv":[32,9],"from":[-0.5,0,-0.5],"size":[1,16,1]}],"children":[]},{"name":"string_arm_r","pivot":[-6,-0.5,0],"boxes":[{"uv":[32,9],"from":[-0.5,0,-0.5],"size":[1,16,1]}],"children":[]},{"name":"string_leg_l","pivot":[4.5,-0.5,-5],"boxes":[{"uv":[32,9],"from":[-0.5,0,-0.5],"size":[1,16,1]}],"children":[]},{"name":"string_leg_r","pivot":[-4.5,-0.5,-5],"boxes":[{"uv":[32,9],"from":[-0.5,0,-0.5],"size":[1,16,1]}],"children":[]},{"name":"neck","pivot":[0,0,0],"boxes":[{"uv":[28,9],"from":[-0.5,0,-0.5],"size":[1,2,1]}],"children":[{"name":"head","pivot":[0,5,0],"boxes":[{"uv":[0,0],"from":[-3,-3,-3],"size":[6,6,6]}],"children":[{"name":"jaw","pivot":[0,1,-2.5],"boxes":[{"uv":[18,25],"from":[-2,0,-1],"size":[4,2,2]}],"children":[]}]},{"name":"torso","pivot":[0,8,0],"boxes":[{"uv":[18,22],"from":[-1,0,-1],"size":[2,1,2]},{"uv":[0,12],"from":[-5,1,-2],"size":[10,2,4]},{"uv":[0,18],"from":[-3,3,-1.5],"size":[6,4,3]},{"uv":[18,18],"from":[-1.5,7,-1],"size":[3,2,2]},{"uv":[0,25],"from":[-3,9,-1.5],"size":[6,2,3]}],"children":[{"name":"arm_l","pivot":[6,2,0],"boxes":[{"uv":[44,9],"from":[-1.5,-1.5,-1.5],"size":[3,3,3]},{"uv":[36,9],"from":[-1,-1,-1],"size":[2,7,2]}],"children":[{"name":"fore_l","pivot":[0,6,0],"boxes":[{"uv":[44,15],"from":[-1.5,-1,-1.5],"size":[3,2,3]},{"uv":[36,18],"from":[-1,0,-1],"size":[2,6,2]},{"uv":[44,20],"from":[-1.5,6,-1.5],"size":[3,2,3]}],"children":[]}]},{"name":"arm_r","pivot":[-6,2,0],"boxes":[{"uv":[44,9],"from":[-1.5,-1.5,-1.5],"size":[3,3,3]},{"uv":[36,9],"from":[-1,-1,-1],"size":[2,7,2]}],"children":[{"name":"fore_r","pivot":[0,6,0],"boxes":[{"uv":[44,15],"from":[-1.5,-1,-1.5],"size":[3,2,3]},{"uv":[36,18],"from":[-1,0,-1],"size":[2,6,2]},{"uv":[44,20],"from":[-1.5,6,-1.5],"size":[3,2,3]}],"children":[]}]},{"name":"leg_l","pivot":[2,10,0],"boxes":[{"uv":[0,32],"from":[-1,0,-1],"size":[2,7,2]}],"children":[{"name":"shin_l","pivot":[0,7,0],"boxes":[{"uv":[8,32],"from":[-1.5,-1,-1.5],"size":[3,2,3]},{"uv":[20,32],"from":[-1,0,-1],"size":[2,5,2]}],"children":[{"name":"foot_l","pivot":[0,5,0],"boxes":[{"uv":[28,32],"from":[-1,0,-3],"size":[2,1,4]}],"children":[]}]}]},{"name":"leg_r","pivot":[-2,10,0],"boxes":[{"uv":[0,32],"from":[-1,0,-1],"size":[2,7,2]}],"children":[{"name":"shin_r","pivot":[0,7,0],"boxes":[{"uv":[8,32],"from":[-1.5,-1,-1.5],"size":[3,2,3]},{"uv":[20,32],"from":[-1,0,-1],"size":[2,5,2]}],"children":[{"name":"foot_r","pivot":[0,5,0],"boxes":[{"uv":[28,32],"from":[-1,0,-3],"size":[2,1,4]}],"children":[]}]}]}]}]}]}]}]}]},"textures":["data:image/png;base64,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","data:image/png;base64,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","data:image/png;base64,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","data:image/png;base64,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"],"game":{"copper_lantern":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAwCAMAAAAvgQplAAAANlBMVEUAAACaUDinWkDCa0xGgk1psm6Z65llrWqP35H////c+NzJ6cro8Oja59y/4sGK14tjqmmEQSvC7P2WAAAAAXRSTlMAQObYZgAAAIxJREFUeNrdkEsOQyEIRfk8kfdF9r/ZljhARk06anoGRokXyAFwRIcVdMd5Y8R4EzPNCoLHubW2rQVqIo0gmFmW/RCGhOXYhdceEcEZQc8piSNRbpY/cjHiN5RNszD52DRJvvLRe/XRVXvxodepxYeelxYfEfkbH2NUH8NsFB92P1Z82HNb8RGRH/TxAh7DBu+dAq5WAAAAAElFTkSuQmCC","copper_chain":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQAgMAAABinRfyAAAADFBMVEUAAACyYkenWkCEQSsOVanlAAAAAXRSTlMAQObYZgAAACZJREFUeNpjYDZgYGDIfgAkehiA4OcCIMEEEkOTOAMifsFlcWkDAPM1DE2CA2skAAAAAElFTkSuQmCC","exposed_copper_lantern":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAwCAMAAAAvgQplAAAAPFBMVEUAAACPcFuod2K6gneYjGnJ6cro8OiP35FlrWpGgk1psm6Z65n////c+Ny/4sHa59yK14tjqml4alZmWElCSzGHAAAAAXRSTlMAQObYZgAAAI5JREFUeNrdkEsOwkAMQ+2E0kqF0qb3v+qY6UeaZsOCHbylFSfRA4IMXGEEsWMkAJq7HQmxAoa+goZxBxtH1cfHc/TLBEABlx1FRSqtwgoktcqiyoKTPGGCju/Os1JssbvfLFdYpJasQcaKD3zlo+uyD1WSj/7e9dmHmH3QyL/xMU3ZxyANycf8muaf9PEGqztK22NY6CAAAAAASUVORK5CYII=","exposed_copper_chain":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAQklEQVR42mNABmkRnv/hNLFgRXnS//6CaDAGagRhEJt4A4CKEbaSA5BtRXYNshqaumaYBCLVYgGMZ/RkjsbCkEvKAMpLfAFiDeUsAAAAAElFTkSuQmCC","weathered_copper_lantern":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAwCAMAAAAvgQplAAAAOVBMVEUAAAD////o8Ojc+Nza59zJ6cq/4sGZ65mP35GK14tpsm5lrWpjqmmNh3Bsl1xsglFGgk1JcWQ+XlR/4NXIAAAAAXRSTlMAQObYZgAAAI1JREFUeNrdkDsOwzAMQ52vJf8Y8f6HbVMPtVIgQ6eiXCRIIEG8EGjGMMpI6xvsXEiA7K9wTh4pHePBUoype/gKQ5yWiCETcZki7iwEKsYiNMA1M7QGG4qhPfUO7YcKb6mwz9AbfcUjZ88ji2THQ+ZNHA/ZZsHV8jc8SvE8impxPHTd1fHQfVVcLT/I4wEj7BJzmLxrnAAAAABJRU5ErkJggg==","weathered_copper_chain":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAARElEQVR42mNABnZxIf/hNLEgZ3rMf8/CFDAGagRhEJt4A4CKEbaSA5BtRXYNshqaumaYBCLVYgEWE0MxFnrbC0ZyUgYAy19zmWUn3IMAAAAASUVORK5CYII=","oxidized_copper_lantern":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAwCAMAAAAvgQplAAAAOVBMVEUAAAD////o8Ojc+Nza59zJ6cq/4sGZ65mP35GK14tpsm5lrWpjqmlToXhMlIQ+gWtGgk05cls7ZlUVoaxIAAAAAXRSTlMAQObYZgAAAJVJREFUeNrdkEsKAzEMQz3f/K2x7n/YtmEgMYUuuirVJvCIhHkiNKPMMdKkRwERIVTBDiCv166cL5sAcggZHbD/1LBsQWVEw7bcgG8V9lG0BpMR0oycgEEVNh0GfQbjjg4a5g1oA/0ojPIhX/koxfsoMRbnI65HdD7isd6Ao/I3Pmr1PmpK1flI+5mcj3TuN+Co/KCPB3E2EhY5T2N9AAAAAElFTkSuQmCC","oxidized_copper_chain":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQAgMAAABinRfyAAAADFBMVEUAAABMlIQ+gWs7ZlWElV+5AAAAAXRSTlMAQObYZgAAACZJREFUeNpjYDZgYGDIfgAkehiA4OcCIMEEEkOTOAMifsFlcWkDAPM1DE2CA2skAAAAAElFTkSuQmCC"}}/*END*/;
+
+// <pose>
+// ---------------------------------------------------------------------------------------------
+// The pose: the twin of client/dev/chickensplash/bookrooms/client/MarionettePose.java. The two are
+// kept the same line for line (tools check them against each other), so what plays here is what
+// the game draws. Everything is in the game's terms: pixels, y down, degrees.
+// ---------------------------------------------------------------------------------------------
+const RIG = 0, LAMP = 1, CROSS = 2, STRING_ARM_L = 3, STRING_ARM_R = 4, STRING_LEG_L = 5, STRING_LEG_R = 6, NECK = 7, HEAD = 8, JAW = 9,
+  TORSO = 10, ARM_L = 11, FORE_L = 12, ARM_R = 13, FORE_R = 14, LEG_L = 15, SHIN_L = 16, FOOT_L = 17, LEG_R = 18, SHIN_R = 19, FOOT_R = 20, PARTS = 21;
+const NAMES = ['rig', 'lamp', 'cross', 'string_arm_l', 'string_arm_r', 'string_leg_l', 'string_leg_r', 'neck', 'head', 'jaw',
+  'torso', 'arm_l', 'fore_l', 'arm_r', 'fore_r', 'leg_l', 'shin_l', 'foot_l', 'leg_r', 'shin_r', 'foot_r'];
+// The states, as MarionetteEntity has them.
+const NORMAL = 0, WAKING = 1, RETURNING = 2, GRABBING = 3, LIFTING = 4, HOLDING = 5, THROWING = 6;
+// From the bottom of the lantern's block to the puppet's feet, unfolded: 31 pixels of puppet and one of air.
+const HANG = 32;
+
+function sat(x) { return x < 0 ? 0 : x > 1 ? 1 : x; }
+function ss(a, b, x) { const t = sat((x - a) / (b - a)); return t * t * (3 - 2 * t); }
+function mix(a, b, t) { return a + (b - a) * t; }
+
+function put(o, i, x, y, z, rx, ry, rz, sx, sy, sz) {
+  const r = o[i];
+  r[0] = x; r[1] = y; r[2] = z; r[3] = rx; r[4] = ry; r[5] = rz; r[6] = sx; r[7] = sy; r[8] = sz;
+}
+
+/** A point in part i's own space, moved into its parent's: scaled, turned about x, then y, then z, and moved to the pivot (as ModelPart does). */
+function xf(o, i, v) {
+  const r = o[i];
+  let x = v[0] * r[6], y = v[1] * r[7], z = v[2] * r[8], a, c, s, n;
+  a = r[3] * Math.PI / 180; c = Math.cos(a); s = Math.sin(a); n = y * c - z * s; z = y * s + z * c; y = n;
+  a = r[4] * Math.PI / 180; c = Math.cos(a); s = Math.sin(a); n = x * c + z * s; z = -x * s + z * c; x = n;
+  a = r[5] * Math.PI / 180; c = Math.cos(a); s = Math.sin(a); n = x * c - y * s; y = x * s + y * c; x = n;
+  v[0] = x + r[0]; v[1] = y + r[1]; v[2] = z + r[2];
+}
+
+/** A string (a box 16 long, hanging down from its pivot) from one point of the lamp's space to another. */
+function aim(o, i, ax, ay, az, v, thick) {
+  const dx = v[0] - ax, dy = v[1] - ay, dz = v[2] - az, length = Math.sqrt(dx * dx + dy * dy + dz * dz);
+  if (length < 0.01 || thick <= 0) { put(o, i, ax, ay, az, 0, 0, 0, 0, 0, 0); return; }
+  put(o, i, ax, ay, az, Math.asin(dz / length) * 180 / Math.PI, 0, Math.atan2(-dx, dy) * 180 / Math.PI, thick, length / 16, thick);
+}
+
+/**
+ * Fills o (PARTS rows of 9: pivot, turn in degrees about x, y, z, scale) and returns the chain's length:
+ * the pixels between the ceiling and the top of the lantern's block.
+ *   ceiling    pixels from its feet up to the ceiling it hangs from
+ *   unfold     0 folded away inside the lantern to 1 out
+ *   state, t   what it is doing and the ticks it has been at it
+ *   age        its age in ticks
+ *   strike     the strike from 0 to 1, or -1 for none
+ *   aggro      0 calm to 1 with something to kill
+ *   death      ticks since it died, or 0
+ */
+function pose(o, ceiling, unfold, state, t, age, walkPos, walkSpeed, strike, aggro, headYaw, headPitch, death) {
+  const U = sat(unfold);
+  // How much of its own life shows: none while it is folded or folding.
+  const live = ss(0.86, 1, U);
+  // Each part grows out of the one before it, from the lantern down.
+  const gCross = ss(0, 0.12, U), gNeckW = ss(0.04, 0.1, U), gNeck = ss(0.04, 0.16, U), gHead = ss(0.16, 0.36, U);
+  const gTorsoW = ss(0.28, 0.38, U), gTorso = ss(0.28, 0.52, U);
+  const gArm = ss(0.52, 0.7, U), gFore = ss(0.7, 0.86, U), gLeg = ss(0.52, 0.72, U), gShin = ss(0.72, 0.9, U);
+
+  // Hanging there: a slow sway, the head tilting, the hands dangling in front.
+  let bob = 0.5 * Math.sin(age * 0.08) * live;
+  let rigX = 1.0 * Math.sin(age * 0.037 + 1) * live, rigZ = 1.5 * Math.sin(age * 0.05) * live;
+  let neckX = 0, neckZ = 2 * Math.sin(age * 0.05 - 0.6) * live, drop = 0;
+  let torsoX = 0, torsoY = 4 * Math.sin(age * 0.03) * live;
+  let headX = headPitch * live, headY = headYaw * live, headZ = 6 * Math.sin(age * 0.021) * live;
+  let jaw = 0, crossX = 0, crossZ = 2 * Math.sin(age * 0.045) * live, strings = 1, shake = 0;
+  let armXL = -20 + 3 * Math.sin(age * 0.06) * live, armXR = -20 + 3 * Math.sin(age * 0.06 + 2) * live, armZ = 6;
+  let foreXL = -50 + 5 * Math.sin(age * 0.07 + 1) * live, foreXR = -50 + 5 * Math.sin(age * 0.07 + 3) * live;
+  let legXL = -8, legXR = -8, shinXL = 14, shinXR = 14;
+
+  // Something to kill: hands up, head down, the jaw clacking.
+  const a = sat(aggro) * live, clack = Math.max(0, Math.sin(age * 0.35));
+  armXL -= 15 * a; armXR -= 15 * a; foreXL -= 10 * a; foreXR -= 10 * a; headX += 8 * a;
+  jaw = a * clack * clack * 0.8;
+
+  // Moving: the control bar rocks and each knee is pulled up in turn; the puppet trails behind its chain.
+  const s = sat(walkSpeed) * live, sw = Math.sin(walkPos * 0.6662);
+  const kneeL = Math.max(0, sw), kneeR = Math.max(0, -sw);
+  legXL -= 42 * kneeL * s; shinXL += 55 * kneeL * s; legXR -= 42 * kneeR * s; shinXR += 55 * kneeR * s;
+  armXL += 12 * sw * s; armXR -= 12 * sw * s;
+  bob -= 1.2 * Math.abs(sw) * s; rigX += 2.5 * s; crossZ -= 7 * sw * s; torsoY += 6 * sw * s;
+
+  // The strike: the strings jerk both arms up over its head, then slam them down.
+  if (strike >= 0) {
+    const up = ss(0, 0.28, strike) * (1 - ss(0.42, 0.56, strike)), down = ss(0.42, 0.56, strike) * (1 - ss(0.66, 1, strike));
+    armXL = mix(mix(armXL, -155, up), -48, down); armXR = mix(mix(armXR, -155, up), -48, down);
+    foreXL = mix(mix(foreXL, -15, up), -12, down); foreXR = mix(mix(foreXR, -15, up), -12, down);
+    armZ = mix(armZ, 3, Math.max(up, down));
+    torsoX += -10 * up + 22 * down; bob += -2.5 * up + 1.5 * down;
+    jaw = Math.max(jaw, ss(0.15, 0.45, strike) * (1 - ss(0.75, 1, strike)));
+    legXL += -10 * up + 18 * down; legXR += -10 * up + 18 * down; shinXL += 20 * down; shinXR += 20 * down;
+    crossX += -14 * up + 10 * down; headX += -18 * up + 14 * down;
+  }
+
+  // The hoist: both hands out to take hold, up over its head as it reels itself in, a shake at the top, and the throw.
+  let hold = 0, hArm = -88, hFore = -6, hTorso = 10, hHead = 0, hLeg = 0, hShin = 0, hJaw = 1;
+  if (state == GRABBING) {
+    hold = ss(0, 6, t);
+  } else if (state == LIFTING) {
+    const q = ss(0, 16, t);
+    hold = 1; hArm = mix(-88, -132, q); hTorso = mix(10, -6, q); hHead = -25 * q; hLeg = 12 * q; hShin = 16 * q; hJaw = mix(1, 0.3, q);
+  } else if (state == HOLDING) {
+    hold = 1; hArm = -132 + 4 * Math.sin(t * 2.2); hTorso = -6; hHead = -25; hLeg = 12; hShin = 16; hJaw = 0.5 + 0.5 * Math.sin(t * 1.8);
+    bob += 0.6 * Math.sin(t * 2.2); shake = 3 * Math.sin(t * 2.6);
+  } else if (state == THROWING) {
+    const d = ss(0, 3, t);
+    hold = 1 - ss(4, 10, t); hArm = mix(-132, -35, d); hFore = mix(-6, -10, d); hTorso = mix(-6, 26, d); hHead = mix(-25, 12, d);
+    hLeg = mix(12, 20, d); hShin = mix(16, 24, d);
+  }
+  if (hold > 0) {
+    armXL = mix(armXL, hArm, hold); armXR = mix(armXR, hArm, hold); foreXL = mix(foreXL, hFore, hold); foreXR = mix(foreXR, hFore, hold);
+    armZ = mix(armZ, -5, hold);
+    torsoX += hTorso * hold; headX += hHead * hold; legXL += hLeg * hold; legXR += hLeg * hold; shinXL += hShin * hold; shinXR += hShin * hold;
+    jaw = Math.max(jaw, hJaw * hold);
+  }
+
+  // Folded: forearms up against its arms, knees up against its chest, swinging down as each limb comes out.
+  const fArm = ss(0.56, 0.88, U), fFore = ss(0.72, 0.98, U), fLeg = ss(0.54, 0.86, U), fShin = ss(0.74, 1, U);
+  armXL = mix(12, armXL, fArm); armXR = mix(12, armXR, fArm); foreXL = mix(-160, foreXL, fFore); foreXR = mix(-160, foreXR, fFore);
+  legXL = mix(-125, legXL, fLeg); legXR = mix(-125, legXR, fLeg); shinXL = mix(145, shinXL, fShin); shinXR = mix(145, shinXR, fShin);
+  armZ = mix(0, armZ, fArm);
+  headX += 30 * (1 - ss(0.3, 0.75, U));
+  // It swings as it comes down, and bounces once on its strings as they take its weight.
+  const wobble = ss(0.2, 0.5, U) * (1 - U), bounce = sat((U - 0.86) / 0.14);
+  rigZ += 4 * Math.sin(U * 38) * wobble; neckX += 6 * Math.sin(U * 29 + 1) * wobble;
+  bob += 2.2 * Math.sin(bounce * Math.PI * 3) * (1 - bounce);
+  jaw = Math.max(jaw, ss(0.88, 0.94, U) * (1 - ss(0.94, 1, U)));
+
+  // Dead: the strings let go and it falls in a heap under its lantern.
+  if (death > 0) {
+    const d = ss(0, 9, death);
+    strings = 1 - ss(0, 2, death);
+    drop = 11 * d * d; neckZ += 14 * d; torsoX += 62 * d; headX += 45 * d; headZ += 20 * d; crossZ += 25 * d;
+    armXL = mix(armXL, 8, d); armXR = mix(armXR, -4, d); foreXL = mix(foreXL, -10, d); foreXR = mix(foreXR, -25, d);
+    legXL = mix(legXL, -95, d); legXR = mix(legXR, -80, d); shinXL = mix(shinXL, 150, d); shinXR = mix(shinXR, 140, d);
+    jaw = Math.max(jaw, d);
+  }
+
+  const chain = Math.max(0, ceiling - 16 - HANG * U);
+  put(o, RIG, 0, -ceiling, 0, rigX, 0, rigZ, 1, 1, 1);
+  put(o, LAMP, 0, 16 + chain + bob, 0, 0, 0, 0, 1, 1, 1);
+  put(o, CROSS, 0, 0, 0, crossX, 0, crossZ, gCross, gCross, gCross);
+  put(o, NECK, 0, drop, 0, neckX, 0, neckZ, gNeckW, gNeck, gNeckW);
+  put(o, HEAD, 0, 5, 0, headX, headY, headZ, gHead, gHead, gHead);
+  put(o, JAW, 0, 1 + 1.6 * jaw, -2.5, 12 * jaw, 0, 0, 1, 1, 1);
+  put(o, TORSO, 0, 8, 0, torsoX, torsoY, 0, gTorsoW, gTorso, gTorsoW);
+  put(o, ARM_L, 6, 2, 0, armXL, 0, -armZ + shake, sat(gArm * 2.5), gArm, sat(gArm * 2.5));
+  put(o, ARM_R, -6, 2, 0, armXR, 0, armZ + shake, sat(gArm * 2.5), gArm, sat(gArm * 2.5));
+  put(o, FORE_L, 0, 6, 0, foreXL, 0, 0, sat(gFore * 2.5), gFore, sat(gFore * 2.5));
+  put(o, FORE_R, 0, 6, 0, foreXR, 0, 0, sat(gFore * 2.5), gFore, sat(gFore * 2.5));
+  put(o, LEG_L, 2, 10, 0, legXL, 0, 0, sat(gLeg * 2.5), gLeg, sat(gLeg * 2.5));
+  put(o, LEG_R, -2, 10, 0, legXR, 0, 0, sat(gLeg * 2.5), gLeg, sat(gLeg * 2.5));
+  put(o, SHIN_L, 0, 7, 0, shinXL, 0, 0, sat(gShin * 2.5), gShin, sat(gShin * 2.5));
+  put(o, SHIN_R, 0, 7, 0, shinXR, 0, 0, sat(gShin * 2.5), gShin, sat(gShin * 2.5));
+  put(o, FOOT_L, 0, 5, 0, 10 + 0.35 * (shinXL - 14), 0, 0, 1, 1, 1);
+  put(o, FOOT_R, 0, 5, 0, 10 + 0.35 * (shinXR - 14), 0, 0, 1, 1, 1);
+
+  // The four strings, from the ends of the control bar to its wrists and knees, wherever those have got to.
+  const from = [0, 0, 0], to = [0, 0, 0];
+  for (let side = 0; side < 2; side++) {
+    const sign = side == 0 ? 1 : -1, arm = side == 0 ? ARM_L : ARM_R, fore = side == 0 ? FORE_L : FORE_R, leg = side == 0 ? LEG_L : LEG_R;
+    from[0] = 6 * sign; from[1] = -0.5; from[2] = 0; xf(o, CROSS, from);
+    to[0] = 0; to[1] = 6; to[2] = 0; xf(o, fore, to); xf(o, arm, to); xf(o, TORSO, to); xf(o, NECK, to);
+    aim(o, side == 0 ? STRING_ARM_L : STRING_ARM_R, from[0], from[1], from[2], to, 0.4 * strings * sat(gFore * 4));
+    from[0] = 4.5 * sign; from[1] = -0.5; from[2] = -5; xf(o, CROSS, from);
+    to[0] = 0; to[1] = 7; to[2] = 0; xf(o, leg, to); xf(o, TORSO, to); xf(o, NECK, to);
+    aim(o, side == 0 ? STRING_LEG_L : STRING_LEG_R, from[0], from[1], from[2], to, 0.4 * strings * sat(gLeg * 4));
+  }
+  return chain + bob;
+}
+// </pose>
+
+// ---------------------------------------------------------------------------------------------
+// What the mob does, a tick at a time: the same numbers as MarionetteEntity.
+// ---------------------------------------------------------------------------------------------
+const UNFOLD_TICKS = 44, CHAIN_SPEED = 0.2, SETTLE_TICKS = 10, HANG_HOLD = 6;
+const STRIKE_TICKS = 16, GRAB_TICKS = 8, LIFT_MIN_TICKS = 16, HOIST_SPEED = 0.12, HOIST_MAX_RISE = 10, HOLD_TICKS = 10, THROW_TICKS = 10, ARM_LIFT = 0.75, HOLD_DISTANCE = 0.9;
+const STATES = ['NORMAL', 'WAKING', 'RETURNING', 'GRABBING', 'LIFTING', 'HOLDING', 'THROWING'];
+const smooth = x => ss(0, 1, x);
+// Reeling out of the lantern and back in: reel runs 0 (the lantern at the ceiling) to reelTicks (out, on the floor).
+const reelTicks = room => Math.max(UNFOLD_TICKS, Math.ceil((room - 3) / CHAIN_SPEED));
+const unfoldAt = (room, reel) => sat((reel - (reelTicks(room) - UNFOLD_TICKS)) / UNFOLD_TICKS);
+const heightAt = (room, reel) => room - 1 - 2 * unfoldAt(room, reel) - (room - 3) * smooth(reel / reelTicks(room));   // its feet above the floor, in blocks
+
+// Each sequence: how long it runs, and for a tick what the mob is at. y and z are its feet (blocks up, blocks towards the player); victim is the player's feet.
+const base = { y: 0, z: 0, unfold: 1, state: NORMAL, t: 0, strike: -1, aggro: 0, walkPos: 0, walkSpeed: 0, death: 0, victim: [0, 1.6] };
+const SEQUENCES = {
+  Hang: { note: 'Asleep: only the lantern, drawn where the block was, so the swap can\'t be seen.', ticks: () => 60,
+    at: (room, t) => ({ ...base, y: room - 1, unfold: 0, state: WAKING }) },
+  Wake: { note: 'The chain pays out as the puppet unfolds from the lantern down: bar, head, body, arms, legs. It can\'t be hurt until it is out.', ticks: room => reelTicks(room) + 40,
+    at(room, t) { const reel = Math.min(t, reelTicks(room)); return { ...base, y: heightAt(room, reel), unfold: unfoldAt(room, reel), state: t < reelTicks(room) ? WAKING : NORMAL, t, aggro: sat((t - reelTicks(room)) / 8) }; } },
+  Idle: { note: 'Nothing to kill: it hangs and sways. After 30 seconds of this it goes back.', ticks: () => 240, at: (room, t) => ({ ...base, t }) },
+  Move: { note: 'It slides along under the ceiling, the bar rocking to pull each knee up in turn. It can only be where its ceiling is.', ticks: () => 154,
+    at: (room, t) => ({ ...base, t, aggro: 1, walkSpeed: 0.85, walkPos: t * 0.85, z: (t * 0.157 % 6) - 3, victim: [0, 4.2] }) },
+  Attack: { note: 'The strings jerk both arms up, then slam them down: the blow lands on tick 8 of 16.', ticks: () => 64,
+    at: (room, t) => ({ ...base, t, aggro: 1, strike: t >= 8 && t < 8 + STRIKE_TICKS ? (t - 8) / STRIKE_TICKS : t >= 36 && t < 36 + STRIKE_TICKS ? (t - 36) / STRIKE_TICKS : -1, victim: [0, 1.3] }) },
+  Hoist: { note: 'It takes hold, reels itself up to the ceiling with its prey, shakes it and throws it down: fall damage, and more the higher the ceiling.', ticks: room => GRAB_TICKS + liftTicks(room) + HOLD_TICKS + THROW_TICKS + Math.ceil(rise(room) / 0.3) + 30,
+    at(room, t) {
+      const lift = liftTicks(room), up = rise(room), top = Math.min(up + ARM_LIFT, room - 1.8 - 0.2);
+      const carried = q => Math.min(Math.min(up, HOIST_SPEED * q) + ARM_LIFT * ss(0, LIFT_MIN_TICKS, q), room - 1.8 - 0.2);
+      if (t < GRAB_TICKS) return { ...base, t, state: GRABBING, aggro: 1, victim: [0, mix(1.3, HOLD_DISTANCE, ss(0, 6, t))] };
+      t -= GRAB_TICKS;
+      if (t < lift) return { ...base, t, state: LIFTING, aggro: 1, y: Math.min(up, HOIST_SPEED * t), victim: [carried(t), HOLD_DISTANCE] };
+      t -= lift;
+      if (t < HOLD_TICKS) return { ...base, t, state: HOLDING, aggro: 1, y: up, victim: [top, HOLD_DISTANCE] };
+      t -= HOLD_TICKS;
+      // Thrown on tick 2: straight down at a block a tick, and then gravity.
+      const fall = Math.max(0, t - 2), victim = [Math.max(0, top - fall - 0.04 * fall * fall), HOLD_DISTANCE];
+      if (t < THROW_TICKS) return { ...base, t, state: THROWING, aggro: 1, y: up, victim };
+      t -= THROW_TICKS;
+      return { ...base, t, aggro: 1, y: Math.max(0, up - 0.3 * t), victim };
+    } },
+  'Go back': { note: 'It moves to the middle of its block, folds limb by limb and reels up: the last frame is the lantern, and then it is the block again.', ticks: room => SETTLE_TICKS + reelTicks(room) + HANG_HOLD + 40,
+    at(room, t) { const reel = Math.max(0, reelTicks(room) - Math.max(0, t - SETTLE_TICKS)); return { ...base, t, state: RETURNING, y: heightAt(room, reel), unfold: unfoldAt(room, reel), victim: [0, 4.2] }; } },
+  Die: { note: 'Its strings let go.', ticks: () => 40, at: (room, t) => ({ ...base, t, death: Math.min(20, t), gone: t >= 20 }) },
+};
+function rise(room) { return Math.min(room - 3, HOIST_MAX_RISE); }
+function liftTicks(room) { return Math.max(LIFT_MIN_TICKS, Math.ceil(rise(room) / HOIST_SPEED)); }
+
+// ---------------------------------------------------------------------------------------------
+// Drawing: the game's boxes with the game's places on the texture (as showcase/mobs.js).
+// ---------------------------------------------------------------------------------------------
+const M = {
+  mul(a, b) { const o = new Array(16); for (let c = 0; c < 4; c++) for (let r = 0; r < 4; r++) { let s = 0; for (let k = 0; k < 4; k++) s += a[k*4+r] * b[c*4+k]; o[c*4+r] = s; } return o; },
+  tr: (x, y, z) => [1,0,0,0, 0,1,0,0, 0,0,1,0, x,y,z,1],
+  sc: (x, y, z) => [x,0,0,0, 0,y,0,0, 0,0,z,0, 0,0,0,1],
+  rx(a) { const c = Math.cos(a), s = Math.sin(a); return [1,0,0,0, 0,c,s,0, 0,-s,c,0, 0,0,0,1]; },
+  ry(a) { const c = Math.cos(a), s = Math.sin(a); return [c,0,-s,0, 0,1,0,0, s,0,c,0, 0,0,0,1]; },
+  rz(a) { const c = Math.cos(a), s = Math.sin(a); return [c,s,0,0, -s,c,0,0, 0,0,1,0, 0,0,0,1]; },
+  persp(f, asp, n, fa) { const t = 1 / Math.tan(f / 2); return [t/asp,0,0,0, 0,t,0,0, 0,0,(fa+n)/(n-fa),-1, 0,0,2*fa*n/(n-fa),0]; },
+  // The game's model space (y down, feet at 24, front towards -z) stood upright with its feet at 0, facing the viewer.
+  upright: [1,0,0,0, 0,-1,0,0, 0,0,-1,0, 0,24,0,1],
+};
+const rad = d => d * Math.PI / 180;
+const canvas = document.getElementById('c'), gl = canvas.getContext('webgl', { antialias: true, preserveDrawingBuffer: true });
+const sh = (type, src) => { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); return s; };
+const prog = gl.createProgram();
+gl.attachShader(prog, sh(gl.VERTEX_SHADER, 'attribute vec3 p; attribute vec2 uv; attribute float l; uniform mat4 m; uniform vec2 shift; varying vec2 v; varying float w; void main(){ v = uv + shift; w = l; gl_Position = m * vec4(p, 1.0); }'));
+gl.attachShader(prog, sh(gl.FRAGMENT_SHADER, 'precision mediump float; varying vec2 v; varying float w; uniform sampler2D t; uniform vec3 tint; void main(){ vec4 c = texture2D(t, v); if (c.a < 0.1) discard; gl_FragColor = vec4(c.rgb * tint * w, 1.0); }'));
+gl.linkProgram(prog); gl.useProgram(prog);
+const loc = { p: gl.getAttribLocation(prog, 'p'), uv: gl.getAttribLocation(prog, 'uv'), l: gl.getAttribLocation(prog, 'l'), m: gl.getUniformLocation(prog, 'm'), shift: gl.getUniformLocation(prog, 'shift'), tint: gl.getUniformLocation(prog, 'tint') };
+gl.enable(gl.DEPTH_TEST);
+
+function texture(source, repeat) {
+  const t = gl.createTexture();
+  gl.bindTexture(gl.TEXTURE_2D, t); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, source);
+  const wrap = repeat ? gl.REPEAT : gl.CLAMP_TO_EDGE;
+  for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.NEAREST], [gl.TEXTURE_MAG_FILTER, gl.NEAREST], [gl.TEXTURE_WRAP_S, wrap], [gl.TEXTURE_WRAP_T, wrap]]) gl.texParameteri(gl.TEXTURE_2D, k, v);
+  return t;
+}
+function mesh(v) { const buf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, buf); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(v), gl.STATIC_DRAW); return { buf, count: v.length / 6 }; }
+function draw(me, m, tex, tint = [1, 1, 1], shift = 0) {
+  if (!me.count) return;
+  gl.bindTexture(gl.TEXTURE_2D, tex); gl.uniformMatrix4fv(loc.m, false, new Float32Array(m)); gl.uniform3fv(loc.tint, tint); gl.uniform2f(loc.shift, 0, shift);
+  gl.bindBuffer(gl.ARRAY_BUFFER, me.buf);
+  for (const [a, size, offset] of [[loc.p, 3, 0], [loc.uv, 2, 12], [loc.l, 1, 20]]) { gl.enableVertexAttribArray(a); gl.vertexAttribPointer(a, size, gl.FLOAT, false, 24, offset); }
+  gl.drawArrays(gl.TRIANGLES, 0, me.count);
+}
+
+// A box's six faces, as the game makes them (ModelPart.Cube): which corners, which rectangle of the texture, and a fixed light per side.
+function boxes(list, tw, th) {
+  const v = [];
+  for (const { uv: [u, t], from: [x0, y0, z0], size: [w, h, d] } of list) {
+    const x1 = x0 + w, y1 = y0 + h, z1 = z0 + d;
+    const c = [[x0,y0,z0], [x1,y0,z0], [x1,y1,z0], [x0,y1,z0], [x0,y0,z1], [x1,y0,z1], [x1,y1,z1], [x0,y1,z1]];
+    const faces = [
+      [[5, 4, 0, 1], u + d, t, u + d + w, t + d, 0.92],
+      [[2, 3, 7, 6], u + d + w, t + d, u + d + w + w, t, 0.5],
+      [[0, 4, 7, 3], u, t + d, u + d, t + d + h, 0.78],
+      [[1, 0, 3, 2], u + d, t + d, u + d + w, t + d + h, 1],
+      [[5, 1, 2, 6], u + d + w, t + d, u + d + w + d, t + d + h, 0.78],
+      [[4, 5, 6, 7], u + d + w + d, t + d, u + d + w + d + w, t + d + h, 0.62],
+    ];
+    for (const [corners, u0, v0, u1, v1, light] of faces) {
+      const at = [[u1, v0], [u0, v0], [u0, v1], [u1, v1]];
+      for (const i of [0, 1, 2, 0, 2, 3]) v.push(...c[corners[i]], at[i][0] / tw, at[i][1] / th, light);
+    }
+  }
+  return mesh(v);
+}
+
+// A block model's elements (the game's JSON, block pixels with y up), as the game draws them inside an entity: centred on the lamp's pivot, standing up from it.
+const LANTERN = [
+  { from: [5, 1, 5], to: [11, 8, 11], faces: { down: [0, 9, 6, 15], up: [0, 9, 6, 15], north: [0, 2, 6, 9], south: [0, 2, 6, 9], west: [0, 2, 6, 9], east: [0, 2, 6, 9] } },
+  { from: [6, 8, 6], to: [10, 10, 10], faces: { down: [1, 10, 5, 14], up: [1, 10, 5, 14], north: [1, 0, 5, 2], south: [1, 0, 5, 2], west: [1, 0, 5, 2], east: [1, 0, 5, 2] } },
+  { from: [6.5, 11, 8], to: [9.5, 15, 8], turn: 45, faces: { north: [14, 1, 11, 5], south: [11, 1, 14, 5] } },
+  { from: [8, 10, 6.5], to: [8, 16, 9.5], turn: 45, faces: { west: [14, 6, 11, 12], east: [11, 6, 14, 12] } },
+];
+const CHAIN = [
+  { from: [6.5, 0, 8], to: [9.5, 16, 8], turn: 45, faces: { north: [3, 0, 0, 16], south: [0, 0, 3, 16] } },
+  { from: [8, 0, 6.5], to: [8, 16, 9.5], turn: 45, faces: { west: [6, 0, 3, 16], east: [3, 0, 6, 16] } },
+];
+function block(elements, textureHeight) {
+  const v = [], light = { up: 1, down: 0.5, north: 0.8, south: 0.8, west: 0.6, east: 0.6 };
+  for (const { from: [x0, y0, z0], to: [x1, y1, z1], turn, faces } of elements) {
+    // Each face's corners as its texture sees them: top left, bottom left, bottom right, top right.
+    const corners = {
+      north: [[x1, y1, z0], [x1, y0, z0], [x0, y0, z0], [x0, y1, z0]], south: [[x0, y1, z1], [x0, y0, z1], [x1, y0, z1], [x1, y1, z1]],
+      west: [[x0, y1, z0], [x0, y0, z0], [x0, y0, z1], [x0, y1, z1]], east: [[x1, y1, z1], [x1, y0, z1], [x1, y0, z0], [x1, y1, z0]],
+      up: [[x0, y1, z0], [x0, y1, z1], [x1, y1, z1], [x1, y1, z0]], down: [[x0, y0, z1], [x0, y0, z0], [x1, y0, z0], [x1, y0, z1]],
+    };
+    for (const [name, [u0, v0, u1, v1]] of Object.entries(faces)) {
+      const at = [[u0, v0], [u0, v1], [u1, v1], [u1, v0]];
+      for (const i of [0, 1, 2, 0, 2, 3]) {
+        let [x, y, z] = corners[name][i];
+        x -= 8; z -= 8;
+        if (turn) { const c = Math.cos(rad(turn)), s = Math.sin(rad(turn)); [x, z] = [x * c + z * s, -x * s + z * c]; }
+        v.push(-x, -y, z, at[i][0] / 16, at[i][1] / textureHeight, turn ? 1 : light[name]);
+      }
+    }
+  }
+  return mesh(v);
+}
+
+const image = src => new Promise(done => { const i = new Image(); i.onload = () => done(i); i.src = src; });
+const flat = colour => { const c = document.createElement('canvas'); c.width = c.height = 1; const g = c.getContext('2d'); g.fillStyle = colour; g.fillRect(0, 0, 1, 1); return c; };
+function planks(a, b) {
+  const c = document.createElement('canvas'); c.width = c.height = 32; const g = c.getContext('2d');
+  for (let y = 0; y < 2; y++) for (let x = 0; x < 2; x++) { g.fillStyle = (x + y) % 2 ? a : b; g.fillRect(x * 16, y * 16, 16, 16); }
+  g.fillStyle = 'rgba(0,0,0,.18)'; for (let i = 0; i < 2; i++) { g.fillRect(0, i * 16, 32, 1); g.fillRect(i * 16, 0, 1, 32); }
+  return c;
+}
+
+const STAGE_NAMES = ['Copper', 'Exposed', 'Weathered', 'Oxidized'], PREFIX = ['', 'exposed_', 'weathered_', 'oxidized_'];
+const view = { turn: -52, tilt: 7, zoom: 1 }, now = { sequence: 'Wake', tick: 0, stage: 0, room: 4, playing: true, speed: 1 };
+let scene;
+
+async function load() {
+  const model = DATA.model, [tw, th] = model.size, nodes = {};
+  function build(part) {
+    const node = { name: part.name, pivot: [...part.pivot], rot: [0, 0, 0], scale: [1, 1, 1], mesh: boxes(part.boxes, tw, th), kids: part.children.map(build), world: null };
+    return nodes[part.name] = node;
+  }
+  const roots = model.parts.map(build);
+  const skins = [], lanterns = [], chains = [];
+  for (let i = 0; i < 4; i++) {
+    skins.push(texture(await image(DATA.textures[i])));
+    lanterns.push(texture(await image(DATA.game[PREFIX[i] + 'copper_lantern'])));
+    chains.push(texture(await image(DATA.game[PREFIX[i] + 'copper_chain'])));
+  }
+  // The player: the game's proportions, in one grey.
+  const player = boxes([[-4, 0, -2, 4, 12, 4], [0, 0, -2, 4, 12, 4], [-4, 12, -2, 8, 12, 4], [-8, 12, -2, 4, 12, 4], [4, 12, -2, 4, 12, 4], [-4, 24, -4, 8, 8, 8]]
+    .map(([x, y, z, w, h, d]) => ({ uv: [0, 0], from: [x, -y - h, z], size: [w, h, d] })), 1e6, 1e6);
+  const quad = (size, y, repeat) => mesh([[-1, -1], [1, -1], [1, 1], [-1, -1], [1, 1], [-1, 1]].flatMap(([x, z]) => [x * size, y, z * size, (x * size) / 32 * repeat, (z * size) / 32 * repeat, 1]));
+  scene = { roots, nodes, skins, lanterns, chains, player, lantern: block(LANTERN, 48), chain: block(CHAIN, 16),
+    floor: quad(88, 0, 1), ceiling: quad(56, 0, 1), white: texture(flat('#fff')), floorTex: texture(planks('#6b5233', '#5f482c'), true), ceilTex: texture(planks('#4a3a26', '#43341f'), true) };
+  ui();
+  requestAnimationFrame(frame);
+}
+
+const rows = Array.from({ length: PARTS }, () => new Array(9).fill(0));
+function render() {
+  const w = Math.round(canvas.clientWidth * devicePixelRatio), h = Math.round(canvas.clientHeight * devicePixelRatio);
+  if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
+  gl.viewport(0, 0, w, h); gl.clearColor(0.078, 0.067, 0.051, 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+  const room = now.room, top = room * 16, sequence = SEQUENCES[now.sequence], f = sequence.at(room, now.tick);
+  const chain = pose(rows, top - f.y * 16, f.unfold, f.state, f.t, now.tick, f.walkPos, f.walkSpeed, f.strike, f.aggro, 0, 0, f.death);
+  for (let i = 0; i < PARTS; i++) { const n = scene.nodes[NAMES[i]], r = rows[i]; n.pivot = [r[0], r[1], r[2]]; n.rot = [rad(r[3]), rad(r[4]), rad(r[5])]; n.scale = [r[6], r[7], r[8]]; }
+
+  const far = (150 + Math.max(0, top - 64) * 1.5) * (w < h ? h / w : 1) / view.zoom, look = Math.min(top, 150) * 0.5;
+  let camera = M.mul(M.persp(rad(35), w / h, 1, 4000), M.tr(w > 900 ? -22 * far / 150 : 0, 0, -far));
+  camera = M.mul(M.mul(M.mul(camera, M.rx(rad(view.tilt))), M.ry(rad(view.turn))), M.tr(0, -look, 0));
+  draw(scene.floor, camera, scene.floorTex);
+  // The ceiling only from below, so looking down into the room is possible.
+  if (look + far * Math.sin(rad(view.tilt)) < top) draw(scene.ceiling, M.mul(camera, M.tr(0, top, 0)), scene.ceilTex);
+  draw(scene.player, M.mul(M.mul(camera, M.tr(0, f.victim[0] * 16, f.victim[1] * 16)), M.sc(1, -1, 1)), scene.white, [0.46, 0.47, 0.5]);
+  if (f.gone) return;
+
+  const skin = scene.skins[now.stage];
+  (function walk(n, parent) {
+    let m = M.mul(parent, M.tr(...n.pivot));
+    m = M.mul(M.mul(M.mul(M.mul(m, M.rz(n.rot[2])), M.ry(n.rot[1])), M.rx(n.rot[0])), M.sc(...n.scale));
+    n.world = m;
+    if (n.scale[0] > 0.001 || n.scale[1] > 0.001) draw(n.mesh, m, skin);
+    n.kids.forEach(k => walk(k, m));
+  })(scene.roots[0], M.mul(M.mul(camera, M.tr(0, f.y * 16, f.z * 16)), M.upright));
+  // The game's own lantern, standing up from the lamp's pivot, and its chain above it, a block at a time, up into the ceiling.
+  const lamp = scene.nodes.lamp.world;
+  draw(scene.lantern, lamp, scene.lanterns[now.stage], [1, 1, 1], (Math.floor(now.tick / 8) % 3) / 3);
+  for (let i = 0; i < Math.ceil(Math.max(0, chain - 0.01) / 16); i++) draw(scene.chain, M.mul(lamp, M.tr(0, -16 * (i + 1), 0)), scene.chains[now.stage]);
+}
+
+// ---------------------------------------------------------------------------------------------
+// The controls.
+// ---------------------------------------------------------------------------------------------
+const el = id => document.getElementById(id);
+let last = 0;
+function frame(ms) {
+  requestAnimationFrame(frame);
+  const total = SEQUENCES[now.sequence].ticks(now.room);
+  if (now.playing) { now.tick += Math.min(100, ms - last) / 50 * now.speed; if (now.tick >= total) now.tick = 0; }
+  last = ms;
+  show();
+}
+function show() {
+  const total = SEQUENCES[now.sequence].ticks(now.room), f = SEQUENCES[now.sequence].at(now.room, now.tick);
+  el('scrub').max = total; el('scrub').value = now.tick;
+  el('tick').textContent = `tick ${now.tick.toFixed(1).padStart(5)} of ${total} · ${STATES[f.state]}${f.state ? ' ' + Math.floor(f.t) : ''}`;
+  el('play').textContent = now.playing ? 'Pause' : 'Play';
+  el('heightLabel').textContent = `· ${now.room} blocks`;
+  el('note').textContent = SEQUENCES[now.sequence].note;
+  for (const b of document.querySelectorAll('#sequences button')) b.classList.toggle('on', b.textContent === now.sequence);
+  for (const [i, b] of [...document.querySelectorAll('#stages button')].entries()) b.classList.toggle('on', i === now.stage);
+  render();
+}
+function ui() {
+  for (const name of Object.keys(SEQUENCES)) { const b = document.createElement('button'); b.textContent = name; b.onclick = () => { now.sequence = name; now.tick = 0; now.playing = true; }; el('sequences').append(b); }
+  for (const [i, name] of STAGE_NAMES.entries()) { const b = document.createElement('button'); b.textContent = name; b.onclick = () => { now.stage = i; }; el('stages').append(b); }
+  el('height').oninput = e => { now.room = +e.target.value; now.tick = Math.min(now.tick, SEQUENCES[now.sequence].ticks(now.room)); };
+  el('play').onclick = () => { now.playing = !now.playing; };
+  el('speed').onchange = e => { now.speed = +e.target.value; };
+  el('scrub').oninput = e => { now.tick = +e.target.value; now.playing = false; };
+  addEventListener('keydown', e => {
+    if (e.key === ' ') { now.playing = !now.playing; e.preventDefault(); }
+    if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') { now.playing = false; now.tick = Math.max(0, Math.min(SEQUENCES[now.sequence].ticks(now.room), Math.round(now.tick) + (e.key === 'ArrowRight' ? 1 : -1))); }
+  });
+  let drag = null;
+  canvas.addEventListener('pointerdown', e => { drag = [e.clientX, e.clientY]; canvas.setPointerCapture(e.pointerId); });
+  canvas.addEventListener('pointerup', () => { drag = null; });
+  canvas.addEventListener('pointermove', e => {
+    if (!drag) return;
+    view.turn += (e.clientX - drag[0]) * 0.5; view.tilt = Math.max(-89, Math.min(89, view.tilt + (e.clientY - drag[1]) * 0.4)); drag = [e.clientX, e.clientY];
+  });
+  canvas.addEventListener('wheel', e => { e.preventDefault(); view.zoom = Math.max(0.3, Math.min(6, view.zoom * Math.exp(-e.deltaY * 0.0015))); }, { passive: false });
+}
+// For checking it from a script: set any of sequence, tick, stage, room, turn, tilt, zoom and draw that frame.
+window.setView = options => {
+  for (const k of ['turn', 'tilt', 'zoom']) if (k in options) view[k] = options[k];
+  for (const k of ['sequence', 'tick', 'stage', 'room']) if (k in options) now[k] = options[k];
+  now.playing = false; show();
+};
+load().then(() => { window.ready = true; });
+</script>
+</html>

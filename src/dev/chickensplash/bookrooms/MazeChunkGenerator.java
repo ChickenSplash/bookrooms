@@ -1,6 +1,8 @@
 package dev.chickensplash.bookrooms;
 
 import dev.chickensplash.bookrooms.mob.BookNestBlockEntity;
+import dev.chickensplash.bookrooms.mob.CopperLivingLanternBlock;
+import dev.chickensplash.bookrooms.mob.LivingLanternBlockEntity;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import java.util.ArrayList;
@@ -104,6 +106,10 @@ public final class MazeChunkGenerator extends ChunkGenerator {
         s[Layout.EXPOSED_COPPER_LANTERN] = lantern(copper("exposed_copper_lantern"));
         s[Layout.WEATHERED_COPPER_LANTERN] = lantern(copper("weathered_copper_lantern"));
         s[Layout.OXIDIZED_COPPER_LANTERN] = lantern(copper("oxidized_copper_lantern"));
+        s[Layout.CHAINWARDEN_LANTERN] = lantern(Bookrooms.chainwardenLantern());
+        for (int stage = 0; stage < 4; stage++) {
+            s[Layout.MARIONETTE_LANTERN + stage] = lantern(Bookrooms.marionetteLantern()).setValue(CopperLivingLanternBlock.STAGE, stage);
+        }
         Direction[] dirs = {Direction.NORTH, Direction.EAST, Direction.SOUTH, Direction.WEST};
         for (int d = 0; d < 4; d++) {
             s[Layout.OAK_STAIR + d] = Blocks.OAK_STAIRS.defaultBlockState().setValue(StairBlock.FACING, dirs[d]);
@@ -183,6 +189,8 @@ public final class MazeChunkGenerator extends ChunkGenerator {
                         } else if (Layout.isRail(column[y]) || column[y] == Layout.OAK_FENCE) {
                             // Walls join up with their neighbours once the chunk is finished, as placed ones would.
                             chunk.markPosForPostProcessing(pos.immutable());
+                        } else if (Layout.isLivingLantern(column[y])) {
+                            chunk.setBlockEntity(new LivingLanternBlockEntity(pos.immutable(), state));
                         } else if (column[y] == Layout.ENCHANTING_TABLE) {
                             chunk.setBlockEntity(new EnchantingTableBlockEntity(pos.immutable(), state));
                         } else if (Layout.isLectern(column[y])) {

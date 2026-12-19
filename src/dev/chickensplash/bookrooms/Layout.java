@@ -32,8 +32,10 @@ final class Layout {
         OAK_STAIR = 20, BIRCH_STAIR = 24, SANDSTONE_STAIR = 28, BIRCH_STAIR_TOP = 32, SANDSTONE_STAIR_TOP = 36, CHISELED = 40,
         ENCHANTING_TABLE = 44, CHEST = 45, LECTERN = 49, STONE_FLOOR = 53, STONE_BRICK_STAIR = 54,
         STONE_BRICK_STAIR_TOP = 58, SANDSTONE_RAIL = 62, STONE_BRICK_RAIL = 63, OAK_STAIR_TOP = 64,
-        BIRCH_SLAB = 68, BIRCH_SLAB_TOP = 69, COBWEB = 70, SPAWNER = 71, OAK_FENCE = 72, CHAIN = 73;
-    static final int CODES = 74;
+        BIRCH_SLAB = 68, BIRCH_SLAB_TOP = 69, COBWEB = 70, SPAWNER = 71, OAK_FENCE = 72, CHAIN = 73,
+        // The living lanterns: the Chainwarden's, and the Marionette's as a base plus how weathered its copper is (0 to 3).
+        CHAINWARDEN_LANTERN = 74, MARIONETTE_LANTERN = 75;
+    static final int CODES = 79;
 
     /** Nothing in the way of walking: air, or a cobweb to push through. */
     static boolean isClear(byte b) {
@@ -102,7 +104,23 @@ final class Layout {
     }
 
     static boolean isLantern(byte b) {
-        return b >= LANTERN && b <= OXIDIZED_COPPER_LANTERN;
+        return b >= LANTERN && b <= OXIDIZED_COPPER_LANTERN || isLivingLantern(b);
+    }
+
+    /**
+     * Living lanterns: 1 in this many iron lanterns is a Chainwarden asleep and 1 in this many copper ones a
+     * Marionette (soul lanterns never are), from the seed and the lantern's position.
+     */
+    static final int LIVING_LANTERN_ONE_IN = 10;
+
+    static boolean isLivingLantern(byte b) {
+        return b >= CHAINWARDEN_LANTERN && b < MARIONETTE_LANTERN + 4;
+    }
+
+    /** The lantern that hangs at (x, y, z): the kind given, or the living lantern that looks the same. */
+    private static byte living(long seed, int x, int y, int z, int kind) {
+        if (kind == SOUL_LANTERN || random(seed, x, z, y, 31).nextInt(LIVING_LANTERN_ONE_IN) != 0) return (byte) kind;
+        return (byte) (kind == LANTERN ? CHAINWARDEN_LANTERN : MARIONETTE_LANTERN + kind - COPPER_LANTERN);
     }
 
     static boolean isStair(byte b) {
@@ -376,7 +394,8 @@ final class Layout {
         for (int level = 0; level < LEVELS; level++) {
             int at = lanternAt(seed, Math.floorDiv(x, LANTERN_GRID), Math.floorDiv(z, LANTERN_GRID), level);
             if (at == NONE || unpackX(at) != (x & 0xFFF) || unpackZ(at) != (z & 0xFFF)) continue;
-            c[lanternY(c, level)] = (byte) unpackKind(at);
+            int y = lanternY(c, level);
+            c[y] = living(seed, x, y, z, unpackKind(at));
         }
         if (inFeature(seed, x, z)) return c;
         int[][] sides = {{0, -1}, {1, 0}, {0, 1}, {-1, 0}};
@@ -624,7 +643,7 @@ final class Layout {
         }
         for (int[] ch : parts.chains) {
             if (ch[0] != x || ch[1] != z) continue;
-            c[ch[2]] = LANTERN;
+            c[ch[2]] = living(seed, x, ch[2], z, LANTERN);
             for (int y = ch[2] + 1; y <= top + 4; y++) c[y] = CHAIN;
         }
     }

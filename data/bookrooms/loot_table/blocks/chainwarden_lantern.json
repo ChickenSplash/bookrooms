@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:block",
+  "pools": [
+    {
+      "rolls": 1,
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "condition": "minecraft:tool/can_silk_touch",
+          "name": "bookrooms:chainwarden_lantern"
+        }
+      ]
+    }
+  ],
+  "random_sequence": "bookrooms:blocks/chainwarden_lantern"
+}

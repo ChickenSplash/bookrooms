@@ -29,15 +29,10 @@ import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.entity.ai.goal.MeleeAttackGoal;
 import net.minecraft.world.entity.ai.goal.RandomLookAroundGoal;
 import net.minecraft.world.entity.ai.goal.WaterAvoidingRandomStrollGoal;
-import net.minecraft.world.entity.ambient.Bat;
 import net.minecraft.world.entity.ai.goal.target.HurtByTargetGoal;
-import net.minecraft.world.entity.ai.goal.target.NearestAttackableTargetGoal;
 import net.minecraft.world.entity.ai.navigation.GroundPathNavigation;
 import net.minecraft.world.entity.ai.targeting.TargetingConditions;
 import net.minecraft.world.entity.ai.navigation.PathNavigation;
-import net.minecraft.world.entity.decoration.ArmorStand;
-import net.minecraft.world.entity.monster.Creeper;
-import net.minecraft.world.entity.monster.Enderman;
 import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
@@ -58,7 +53,7 @@ import net.minecraft.world.phys.Vec3;
 /**
  * The Archivist: a tall, hunched figure in a robe of pages with a closed book for a face. One comes out
  * of a bookshelf now and then when a generated shelf is broken in the Bookrooms ({@link Archivists#CHANCE}).
- * It kills everything it sees except its own kind, flying books, endermen, creepers and bats (those only when they hurt it). About 3 blocks tall, it
+ * It kills everything it sees that is foreign to the library ({@link Library#isPrey}); the library's own only when they hurt it. About 3 blocks tall, it
  * drops onto all fours wherever there is less headroom, so a 2-high gap doesn't stop it (its hitbox
  * keeps its width and only gets lower). With nothing to kill for IDLE_TICKS it walks back into a
  * bookshelf; with none in reach it wanders until it finds one. Until then it looks after the library:
@@ -206,23 +201,12 @@ public final class ArchivistEntity extends Monster {
         // What it leaves alone (flying books, endermen, creepers, bats) it still fights back when they hurt it, as a claimed book might.
         targetSelector.addGoal(1, new HurtByTargetGoal(this, ArchivistEntity.class));
         // The nearest prey it sees, player or not; once seen, followed seen or not until it is out of range.
-        targetSelector.addGoal(2, new NearestAttackableTargetGoal<>(this, LivingEntity.class, 10, false, false, (entity, level) -> prey(entity)) {
-            @Override
-            protected AABB getTargetSearchArea(double range) {
-                return mob.getBoundingBox().inflate(range);
-            }
-        });
+        targetSelector.addGoal(2, Library.seek(this, this::notForgotten));
     }
 
-    /** Everything alive, except its own kind, flying books, endermen, creepers and bats, and whatever it has just given up on. */
-    private boolean prey(LivingEntity entity) {
-        if (forgetTicks > 0 && entity.getUUID().equals(forgotten)) return false;
-        return isPrey(entity);
-    }
-
-    /** What any Archivist hunts: everything alive except its own kind, flying books, endermen, creepers and bats. */
-    static boolean isPrey(LivingEntity entity) {
-        return !(entity instanceof ArchivistEntity || entity instanceof BookEntity || entity instanceof Enderman || entity instanceof Creeper || entity instanceof Bat || entity instanceof ArmorStand);
+    /** Prey it has just given up on is left alone for a while. */
+    private boolean notForgotten(LivingEntity entity) {
+        return forgetTicks <= 0 || !entity.getUUID().equals(forgotten);
     }
 
     @Override

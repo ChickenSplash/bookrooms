@@ -28,6 +28,8 @@ public final class ForgeMod {
             event.register(Registries.BLOCK, Bookrooms.PORTAL, mod::createPortalBlock);
             event.register(Registries.ENTITY_TYPE, Bookrooms.BOOK, mod::createBookType);
             event.register(Registries.ENTITY_TYPE, Bookrooms.ARCHIVIST, mod::createArchivistType);
+            event.register(Registries.ENTITY_TYPE, Bookrooms.CHAINWARDEN, mod::createChainwardenType);
+            event.register(Registries.ENTITY_TYPE, Bookrooms.MARIONETTE, mod::createMarionetteType);
             event.register(Registries.BLOCK, Bookrooms.NEST, mod::createNestBlock);
             event.register(Registries.ITEM, Bookrooms.NEST, mod::createNestItem);
             event.register(Registries.ITEM, Bookrooms.BOOK_STAFF, mod::createBookStaff);
@@ -35,7 +37,14 @@ public final class ForgeMod {
             event.register(Registries.RECIPE_SERIALIZER, Bookrooms.STAFF_RECIPE, mod::createStaffRecipeSerializer);
             event.register(Registries.ITEM, Bookrooms.BOOK_EGG, () -> mod.createSpawnEgg(Bookrooms.BOOK_EGG, Bookrooms.bookType()));
             event.register(Registries.ITEM, Bookrooms.ARCHIVIST_EGG, () -> mod.createSpawnEgg(Bookrooms.ARCHIVIST_EGG, Bookrooms.archivistType()));
+            event.register(Registries.ITEM, Bookrooms.CHAINWARDEN_EGG, () -> mod.createSpawnEgg(Bookrooms.CHAINWARDEN_EGG, Bookrooms.chainwardenType()));
+            event.register(Registries.ITEM, Bookrooms.MARIONETTE_EGG, () -> mod.createSpawnEgg(Bookrooms.MARIONETTE_EGG, Bookrooms.marionetteType()));
             event.register(Registries.BLOCK_ENTITY_TYPE, Bookrooms.NEST, mod::createNestType);
+            event.register(Registries.BLOCK, Bookrooms.CHAINWARDEN_LANTERN, mod::createChainwardenLantern);
+            event.register(Registries.BLOCK, Bookrooms.MARIONETTE_LANTERN, mod::createMarionetteLantern);
+            event.register(Registries.ITEM, Bookrooms.CHAINWARDEN_LANTERN, () -> mod.createLanternItem(Bookrooms.CHAINWARDEN_LANTERN, Bookrooms.chainwardenLantern()));
+            event.register(Registries.ITEM, Bookrooms.MARIONETTE_LANTERN, () -> mod.createLanternItem(Bookrooms.MARIONETTE_LANTERN, Bookrooms.marionetteLantern()));
+            event.register(Registries.BLOCK_ENTITY_TYPE, Bookrooms.LIVING_LANTERN, mod::createLanternType);
             event.register(Registries.DATA_COMPONENT_TYPE, Bookrooms.BOOKS, mod::createBooksComponent);
             event.register(Registries.LOOT_FUNCTION_TYPE, Bookrooms.GIBBERISH, () -> GibberishFunction.CODEC);
             event.register(Registries.ENCHANTMENT_ENTITY_EFFECT_TYPE, Bookrooms.FREEZE, () -> FreezeEffect.CODEC);

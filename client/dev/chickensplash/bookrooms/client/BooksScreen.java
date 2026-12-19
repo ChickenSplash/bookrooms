@@ -30,9 +30,10 @@ import net.minecraft.world.item.component.CustomData;
 
 /**
  * The book staff's menu (see {@link BooksMenu}): the player's flying books in a list, drawn with the game's
- * own widgets. Each row: a tick box, the book in its ribbon colour, its name, where it is and its health, and
- * its mode on a button that moves it to the next. Below, buttons that tell every book (or the ticked ones) a
- * mode. Books out of reach (in unloaded chunks) are greyed and can't be told anything.
+ * own widgets. Each row: a tick box, the book in its ribbon colour, its name and ability, where it is and its
+ * health, and its mode on a button that moves it to the next. Below, buttons that tell every book (or the ticked
+ * ones) a mode, and the staff's uses left: each order costs one. Books out of reach (in unloaded chunks) are
+ * greyed and can't be told anything.
  */
 public final class BooksScreen extends Screen implements MenuAccess<BooksMenu> {
     private static final int HEADER = 32, FOOTER = 60, ROW_HEIGHT = 24, ROW_WIDTH = 310, MODE_WIDTH = 64;
@@ -77,7 +78,7 @@ public final class BooksScreen extends Screen implements MenuAccess<BooksMenu> {
         if (list != null && list.children().size() != count()) list.rebuild();
         boolean any = false;
         for (Row row : list.children()) any |= row.loaded();
-        for (Button b : bulk) b.active = any;
+        for (Button b : bulk) b.active = any && menu.uses() != 0;
     }
 
     /** How many books the menu holds now. */
@@ -99,6 +100,11 @@ public final class BooksScreen extends Screen implements MenuAccess<BooksMenu> {
             : Component.translatable("bookrooms.books.set_ticked", ticked.size());
         Button first = bulk.get(0);
         g.text(font, label, first.getX() - 6 - font.width(label), first.getY() + 6, WHITE);
+        if (menu.uses() >= 0) {
+            Component uses = menu.uses() == 0 ? Component.translatable("bookrooms.books.worn_out")
+                : Component.translatable("bookrooms.books.uses", menu.uses());
+            g.text(font, uses, 8, height - 24, menu.uses() == 0 ? 0xFFFF6060 : GREY);
+        }
     }
 
     /** One button press here: one menu button click per book (as the enchanting table sends its own). */
@@ -106,10 +112,15 @@ public final class BooksScreen extends Screen implements MenuAccess<BooksMenu> {
         minecraft.gameMode.handleInventoryButtonClick(menu.containerId, row * BooksMenu.MODES + mode.ordinal());
     }
 
-    /** The bulk buttons: every ticked book in reach, or every book in reach when none is ticked. */
+    /** The bulk buttons: every book in reach (one click), or the ticked ones (an order, then a click each): one use either way. */
     private void tellAll(BookEntity.Mode mode) {
+        if (ticked.isEmpty()) {
+            minecraft.gameMode.handleInventoryButtonClick(menu.containerId, BooksMenu.ALL + mode.ordinal());
+            return;
+        }
+        minecraft.gameMode.handleInventoryButtonClick(menu.containerId, BooksMenu.ORDER);
         for (Row row : list.children()) {
-            if (row.loaded() && row.mode() != mode && (ticked.isEmpty() || ticked.contains(row.id()))) tell(row.index, mode);
+            if (row.loaded() && row.mode() != mode && ticked.contains(row.id())) tell(row.index, mode);
         }
     }
 
@@ -207,13 +218,25 @@ public final class BooksScreen extends Screen implements MenuAccess<BooksMenu> {
             String name = d.getStringOr("name", "");
             Component title = name.isEmpty() ? Component.translatable("entity.bookrooms.book") : Component.literal(name);
             g.text(font, title, text, y + 1, loaded ? WHITE : GREY);
+            Component ability = ability(d);
+            if (ability != null) g.text(font, ability, text + font.width(title) + 6, y + 1, loaded ? 0xFFB79CFF : DARK);
             g.text(font, details(d, loaded), text, y + 11, loaded ? GREY : DARK);
             mode.setMessage(Component.translatable(mode().key()));
-            mode.active = loaded;
+            mode.active = loaded && menu.uses() != 0;
             mode.setTooltip(loaded ? null : Tooltip.create(Component.translatable("bookrooms.books.out_of_reach.tooltip")));
             mode.setX(getContentRight() - MODE_WIDTH);
             mode.setY(y + (getContentHeight() - 20) / 2);
             mode.extractRenderState(g);
+        }
+
+        /** Its ability as an enchanted book names it (Fire Aspect II), or null. */
+        private Component ability(CompoundTag d) {
+            String id = d.getStringOr("ability", "");
+            if (id.isEmpty() || minecraft.level == null) return null;
+            var key = net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.ENCHANTMENT, net.minecraft.resources.Identifier.parse(id));
+            return minecraft.level.registryAccess().lookupOrThrow(net.minecraft.core.registries.Registries.ENCHANTMENT).get(key)
+                .map(h -> net.minecraft.world.item.enchantment.Enchantment.getFullname(h, d.getIntOr("ability_level", 1)))
+                .map(c -> (Component) Component.literal(c.getString())).orElse(null);
         }
 
         /** Where it is (how far, or which dimension), whether in a nest, its health, and whether it's out of reach. */

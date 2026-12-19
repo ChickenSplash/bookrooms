@@ -737,7 +737,7 @@ D = {
     "teleport_range": num(java("mob/BookEntity", "TELEPORT_RANGE")),
     "travel_range": num(java("mob/BookEntity", "TRAVEL_RANGE")),
     "follow_fight_range": num(java("mob/BookEntity", "FOLLOW_FIGHT_RANGE")),
-    "menu_rows": num(java("mob/BooksMenu", "ROWS")),
+    "book_cap": num(java("mob/BookEntity", "MAX_PER_PLAYER")),
     "reveal_range": num(java("mob/BookStaffItem", "REVEAL_RANGE")),
     "height": num(java("Layout", "HEIGHT")), "region": num(java("Layout", "REGION")), "stone_one_in": num(java("Layout", "STONE_FLOOR_ONE_IN")),
     "opening_one_in": num(java("Layout", "OPENING_ONE_IN")), "opening_min": num(java("Layout", "OPENING_MIN")), "opening_max": num(java("Layout", "OPENING_MAX")),

@@ -22,14 +22,14 @@ import net.minecraft.world.phys.Vec3;
 
 /**
  * The book staff (working name; the "bookmark wand" picture, painted by tools/staff.py). Used on a wild flying book it claims it for good, angry
- * or not, for one use of the staff; used while sneaking on one of the player's own books it moves it to
- * the next {@link BookEntity.Mode}. Used anywhere else (the air, a block, one of their books without
+ * or not, for one use of the staff (a player can have at most {@link BookEntity#MAX_PER_PLAYER}); used while
+ * sneaking on one of the player's own books it turns it back into its book of Awakening, for one use. Used anywhere else (the air, a block, one of their books without
  * sneaking) it opens the menu of all their books ({@link BooksMenu}), near or far, where each book in loaded
- * chunks can be told a mode. Used on a nest it does the same to every book inside: claiming its wild books
- * costs a use each (as many as the staff has left), and the player's own books there all change mode
- * together. 250 uses, as an iron tool; takes Unbreaking and Mending. Like an elytra it never breaks: on its
- * last point it is worn out and won't claim or craft until it is mended (it still changes modes and shows
- * nests, which cost nothing).
+ * chunks can be told a mode, one use an order. Used on a nest it claims its wild books, a use each (as many
+ * as the staff has left and the player has room for), or moves the player's own books there all to the next
+ * mode, one use. 250 uses, as an iron tool; takes Unbreaking and Mending. Like an elytra it never breaks: on its
+ * last point it is worn out and won't claim, craft, give orders or unbind books until it is mended (it still
+ * shows nests and opens the menu, which cost nothing).
  *
  * <p>Held in either hand it shows its holder (only) the nests and flying books within REVEAL_RANGE with
  * enchanting glyphs: white ones drifting out of every open face of nests of wild books (as they drift from
@@ -55,7 +55,7 @@ public final class BookStaffItem extends Item {
     @Override
     public InteractionResult use(Level level, Player player, InteractionHand hand) {
         if (player instanceof ServerPlayer server) {
-            server.openMenu(new SimpleMenuProvider((id, inventory, p) -> new BooksMenu(id, inventory, server),
+            server.openMenu(new SimpleMenuProvider((id, inventory, p) -> new BooksMenu(id, inventory, server, hand),
                 Component.translatable("bookrooms.books.title")));
         }
         return InteractionResult.SUCCESS;
@@ -126,6 +126,34 @@ public final class BookStaffItem extends Item {
         fly(level, player, glyph(colour == null ? java.util.List.of() : java.util.List.of(colour), random), from, to);
     }
 
+    /** Whether the staff can pay for one use: not worn out, or in creative (which costs nothing). Says so to the player when it can't. */
+    static boolean canSpend(ItemStack staff, Player player) {
+        if (player.hasInfiniteMaterials() || usesLeft(staff) > 0) return true;
+        player.sendOverlayMessage(Component.translatable("bookrooms.staff.worn_out"));
+        return false;
+    }
+
+    /** One use of the staff (Unbreaking may spare it; creative never pays). */
+    static void spend(ItemStack staff, Player player, InteractionHand hand) {
+        staff.hurtAndBreak(1, player, hand);
+    }
+
+    /** Whether this player has claimed as many books as anyone may. */
+    public static boolean full(ServerLevel level, java.util.UUID player) {
+        return BookLedger.count(level.getServer(), player) >= BookEntity.MAX_PER_PLAYER;
+    }
+
+    /** Room for more books: how many more the player may claim (see BookEntity.MAX_PER_PLAYER). Says so when there is none. */
+    static int room(ServerLevel level, Player player) {
+        int room = BookEntity.MAX_PER_PLAYER - BookLedger.count(level.getServer(), player.getUUID());
+        if (room <= 0) player.sendOverlayMessage(Component.translatable("bookrooms.staff.too_many", BookEntity.MAX_PER_PLAYER));
+        return room;
+    }
+
+    /**
+     * On a wild book: claims it (one use). Sneaking on one of the player's own: back to its enchanted book of
+     * Awakening, bound to them (one use; see {@link BookEntity#toItem}). Plain on their own: the menu, as in the air.
+     */
     @Override
     public InteractionResult interactLivingEntity(ItemStack stack, Player player, LivingEntity target, InteractionHand hand) {
         if (!(target instanceof BookEntity book)) return InteractionResult.PASS;
@@ -133,12 +161,9 @@ public final class BookStaffItem extends Item {
         if (book.ribbonColour() >= 0 && !player.isShiftKeyDown()) return InteractionResult.PASS;
         if (!(player.level() instanceof ServerLevel level)) return InteractionResult.SUCCESS;
         if (!book.isOwned()) {
-            if (usesLeft(stack) <= 0 && !player.hasInfiniteMaterials()) {
-                player.sendOverlayMessage(Component.translatable("bookrooms.staff.worn_out"));
-                return InteractionResult.FAIL;
-            }
+            if (!canSpend(stack, player) || room(level, player) <= 0) return InteractionResult.FAIL;
             book.claim(player);
-            stack.hurtAndBreak(1, player, hand);
+            spend(stack, player, hand);
             claimed(level, book.position());
             player.sendOverlayMessage(Component.translatable("bookrooms.staff.claimed", Component.translatable(book.mode().key())));
             return InteractionResult.SUCCESS_SERVER;
@@ -147,12 +172,17 @@ public final class BookStaffItem extends Item {
             player.sendOverlayMessage(Component.translatable("bookrooms.staff.not_yours"));
             return InteractionResult.FAIL;
         }
-        BookEntity.Mode mode = book.cycle();
-        changed(level, book.position());
-        player.sendOverlayMessage(Component.translatable("bookrooms.staff.mode", Component.translatable(mode.key())));
+        if (!canSpend(stack, player)) return InteractionResult.FAIL;
+        Vec3 at = book.position();
+        ItemStack item = book.toItem(player);
+        player.handleExtraItemsCreatedOnUse(item);
+        spend(stack, player, hand);
+        claimed(level, at);
+        player.sendOverlayMessage(Component.translatable("bookrooms.staff.unawakened"));
         return InteractionResult.SUCCESS_SERVER;
     }
 
+    /** On a nest of wild books: claims them, a use each (as many as uses and room allow). On a nest of the player's own: all to the next mode, one use. */
     @Override
     public InteractionResult useOn(UseOnContext context) {
         Level level = context.getLevel();
@@ -160,25 +190,32 @@ public final class BookStaffItem extends Item {
         Player player = context.getPlayer();
         if (player == null || !level.getBlockState(pos).is(Bookrooms.nestBlock())) return InteractionResult.PASS;
         if (!(level instanceof ServerLevel server)) return InteractionResult.SUCCESS;
-        if (!(level.getBlockEntity(pos) instanceof BookNestBlockEntity nest)) return InteractionResult.PASS;
+        if (!(level.getBlockEntity(pos) instanceof BookNestBlockEntity nest) || nest.count() == 0) return InteractionResult.PASS;
         ItemStack stack = context.getItemInHand();
-        int uses = player.hasInfiniteMaterials() ? Integer.MAX_VALUE : usesLeft(stack);
-        int done = nest.staff(server, player, uses);
         Vec3 at = Vec3.atCenterOf(pos);
-        if (done > 0) {
+        java.util.UUID owner = nest.owner();
+        if (owner == null) {
+            if (!canSpend(stack, player)) return InteractionResult.FAIL;
+            int room = room(server, player);
+            if (room <= 0) return InteractionResult.FAIL;
+            int done = nest.claimWild(server, player, Math.min(room, player.hasInfiniteMaterials() ? Integer.MAX_VALUE : usesLeft(stack)));
+            if (done == 0) return InteractionResult.FAIL;
             stack.hurtAndBreak(done, player, context.getHand());
             claimed(server, at);
             player.sendOverlayMessage(Component.translatable("bookrooms.staff.claimed_nest", done, Component.translatable(BookEntity.Mode.FOLLOW.key())));
             return InteractionResult.SUCCESS_SERVER;
         }
-        if (done < 0) {
-            changed(server, at);
-            player.sendOverlayMessage(Component.translatable("bookrooms.staff.mode_nest", Component.translatable(nest.mode().key())));
-            return InteractionResult.SUCCESS_SERVER;
+        if (!owner.equals(player.getUUID())) {
+            player.sendOverlayMessage(Component.translatable("bookrooms.staff.not_yours"));
+            return InteractionResult.FAIL;
         }
-        // Nothing done: worn out with wild books to claim, or someone else's.
-        player.sendOverlayMessage(Component.translatable(uses <= 0 && nest.owner() == null ? "bookrooms.staff.worn_out" : "bookrooms.staff.not_yours"));
-        return InteractionResult.FAIL;
+        if (!canSpend(stack, player)) return InteractionResult.FAIL;
+        BookEntity.Mode to = nest.mode().next();
+        nest.setModes(server, to);
+        spend(stack, player, context.getHand());
+        changed(server, at);
+        player.sendOverlayMessage(Component.translatable("bookrooms.staff.mode_nest", Component.translatable(to.key())));
+        return InteractionResult.SUCCESS_SERVER;
     }
 
     private static void claimed(ServerLevel level, Vec3 at) {

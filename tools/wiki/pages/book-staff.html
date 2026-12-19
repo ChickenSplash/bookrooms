@@ -4,17 +4,17 @@
 <h2>Usage</h2>
 <div class="wrap"><table class="data keys"><tbody>
   <tr><td>Hold it</td><td>Shows nests and flying books within {{reveal_range}} blocks with enchanting glyphs: white for wild ones, your ribbon colours for yours. <a href="living-lanterns.html">Living lanterns</a> give off fainter white ones, so the staff tells them from real lanterns.</td></tr>
-  <tr><td>Use on a wild book</td><td>Claims it, angry or not. Costs 1 use.</td></tr>
-  <tr><td>Use on a nest</td><td>Claims every wild book inside, 1 use each. On a nest of your own books, moves them all to the next mode.</td></tr>
-  <tr><td>Sneak + use on your book</td><td>Moves that book to the next mode. Free.</td></tr>
-  <tr><td>Use in the air</td><td>Opens the list of all your books (see below). Also on any block that isn't a nest, and on one of your books without sneaking. Free.</td></tr>
+  <tr><td>Use on a wild book</td><td>Claims it, angry or not, unless you already have {{book_cap}}. Costs 1 use.</td></tr>
+  <tr><td>Use on a nest</td><td>Claims every wild book inside, 1 use each, up to your {{book_cap}}. On a nest of your own books, moves them all to the next mode for 1 use.</td></tr>
+  <tr><td>Sneak + use on your book</td><td>Turns it back into its enchanted book of <a href="awakening.html">Awakening</a>, keeping its ability and name, bound to you. Costs 1 use.</td></tr>
+  <tr><td>Use in the air</td><td>Opens the list of all your books (see below). Also on any block that isn't a nest, and on one of your books without sneaking. Opening it is free; each order costs 1 use.</td></tr>
   <tr><td>Craft with a book</td><td>Makes an enchanted book of <a href="awakening.html">Awakening</a>. Costs 1 use.</td></tr>
   <tr><td>Dye on your book</td><td>Colours its bookmark ribbon, as a wolf's collar. Red to start with.</td></tr>
 </tbody></table></div>
 <h2>Your books</h2>
-<p>Using the staff in the air opens a list of every flying book you've claimed, near or far, in the game's own menu style. Each row shows the book in its ribbon colour, its name (from a name tag), how far away it is (or which dimension it's in), whether it's resting in a nest, its health, and its mode on a button: click it for the next mode.</p>
+<p>Using the staff in the air opens a list of every flying book you've claimed, near or far, in the game's own menu style. Each row shows the book in its ribbon colour, its name (from a name tag) and ability, how far away it is (or which dimension it's in), whether it's resting in a nest, its health, and its mode on a button: click it for the next mode.</p>
 <p>Only books in loaded chunks can hear you. Books further away are greyed out as out of reach, showing where they were last seen, until you go near them again.</p>
-<p>The buttons under the list tell every book in reach a mode at once, or only the ticked ones when any are ticked. The list shows up to {{menu_rows}} books.</p>
+<p>The buttons under the list tell every book in reach a mode at once, or only the ticked ones when any are ticked. Every order costs the staff 1 use, whether it's for one book or all of them; the list shows how many uses are left.</p>
 <h2>Modes</h2>
 <p>Each claimed book has its own mode, kept even while it rests in a nest. Modes go round in this order.</p>
 <div class="modes">
@@ -23,7 +23,7 @@
   <div class="mode" style="--c:#8aa6d6"><h3>Retreat</h3><p>Goes into a bookshelf near its home and stays in. With none nearby, it wanders close to home. Ignores your fights.</p></div>
 </div>
 <h2>Durability</h2>
-<p>{{staff_uses}} uses, and it takes Unbreaking and Mending. Like an elytra, it never breaks: on its last use it's worn out and won't claim or craft until it's mended. Holding it and changing modes still work, since they cost nothing.</p>
+<p>{{staff_uses}} uses, and it takes Unbreaking and Mending. Like an elytra, it never breaks: on its last use it's worn out and won't claim or craft until it's mended. Holding it and opening the list still work, but it can't give orders or turn books back into Awakening books.</p>
 <h2>Good to know</h2>
 <ul>
   <li>Claimed books never attack you, your other books or your pets, and hitting one of yours angers nobody.</li>

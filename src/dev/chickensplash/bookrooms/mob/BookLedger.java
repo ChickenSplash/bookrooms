@@ -51,6 +51,9 @@ public final class BookLedger {
         Vec3 pos = Vec3.ZERO;
         /** The nest it rests in, or null while it flies. */
         BlockPos nest;
+        /** Its ability's enchantment id and level (see BookEntity.ability), or null. */
+        String ability;
+        int abilityLevel;
 
         Entry(UUID id, UUID owner) {
             this.id = id;
@@ -83,7 +86,8 @@ public final class BookLedger {
 
     /** A claimed book in the air: where it is and how it is now. */
     static void seen(BookEntity book) {
-        if (!(book.level() instanceof ServerLevel level) || book.ownerId() == null) return;
+        // A dying book is removed partway through its tick (LivingEntity.tickDeath): seeing it after that would put it back.
+        if (!(book.level() instanceof ServerLevel level) || book.ownerId() == null || book.isRemoved() || book.isDeadOrDying()) return;
         Entry e = entry(level.getServer(), book.bookId(), book.ownerId());
         e.entity = book.getUUID();
         e.nest = null;
@@ -94,6 +98,9 @@ public final class BookLedger {
         e.maxHealth = book.getMaxHealth();
         e.dimension = level.dimension();
         e.pos = book.position();
+        var ability = book.ability();
+        e.ability = ability == null ? null : ability.unwrapKey().map(k -> k.identifier().toString()).orElse(null);
+        e.abilityLevel = book.abilityLevel();
         dirty = true;
     }
 
@@ -119,6 +126,8 @@ public final class BookLedger {
         e.health = tag.getFloatOr("Health", e.maxHealth);
         e.dimension = level.dimension();
         e.pos = Vec3.atCenterOf(pos);
+        e.ability = BookEntity.abilityOf(tag);
+        e.abilityLevel = tag.getIntOr("ability_level", 0);
         dirty = true;
         return added;
     }
@@ -140,6 +149,13 @@ public final class BookLedger {
         return list;
     }
 
+    /** How many books a player has claimed (see BookEntity.MAX_PER_PLAYER). */
+    static int count(MinecraftServer of, UUID owner) {
+        int n = 0;
+        for (Entry e : books(of).values()) if (e.owner.equals(owner)) n++;
+        return n;
+    }
+
     /** The book in the air, if its chunk is loaded (and it is that book); null otherwise. */
     static BookEntity flying(MinecraftServer of, Entry e) {
         if (e.entity == null) return null;
@@ -156,22 +172,19 @@ public final class BookLedger {
             && nest.has(e.id) ? nest : null;
     }
 
-    /** Tells a book a mode from the menu: only a book in loaded chunks hears it. False if it is out of reach. */
+    /** Tells a book a mode from the menu: only a book in loaded chunks hears it. True if it changed (false: out of reach, or in that mode already). */
     static boolean setMode(MinecraftServer of, Entry e, BookEntity.Mode to) {
         BookEntity book = flying(of, e);
         if (book != null) {
-            if (book.mode() != to) {
-                book.setMode(to);
-                BookStaffItem.changed((ServerLevel) book.level(), book.position());
-            }
+            if (book.mode() == to) return false;
+            book.setMode(to);
+            BookStaffItem.changed((ServerLevel) book.level(), book.position());
             return true;
         }
         BookNestBlockEntity nest = nest(of, e);
-        if (nest == null) return false;
-        if (e.mode != to) {
-            nest.setMode((ServerLevel) nest.getLevel(), e.id, to);
-            BookStaffItem.changed((ServerLevel) nest.getLevel(), Vec3.atCenterOf(nest.getBlockPos()));
-        }
+        if (nest == null || e.mode == to) return false;
+        nest.setMode((ServerLevel) nest.getLevel(), e.id, to);
+        BookStaffItem.changed((ServerLevel) nest.getLevel(), Vec3.atCenterOf(nest.getBlockPos()));
         return true;
     }
 
@@ -194,7 +207,13 @@ public final class BookLedger {
                 e.dimension = ResourceKey.create(Registries.DIMENSION, Identifier.parse(o.get("dimension").getAsString()));
                 e.pos = new Vec3(o.get("x").getAsDouble(), o.get("y").getAsDouble(), o.get("z").getAsDouble());
                 if (o.has("nest")) e.nest = BlockPos.of(o.get("nest").getAsLong());
-                BOOKS.put(e.id, e);
+                if (o.has("ability")) {
+                    e.ability = o.get("ability").getAsString();
+                    e.abilityLevel = o.get("ability_level").getAsInt();
+                }
+                // Dead books the first menu (0.18) put back by mistake.
+                if (e.health > 0) BOOKS.put(e.id, e);
+                else dirty = true;
             }
         } catch (IOException | RuntimeException ex) {
             Bookrooms.LOG.warn("Couldn't read {}: the book staff's menu starts again from the books it sees", file, ex);
@@ -220,6 +239,10 @@ public final class BookLedger {
             o.addProperty("y", e.pos.y);
             o.addProperty("z", e.pos.z);
             if (e.nest != null) o.addProperty("nest", e.nest.asLong());
+            if (e.ability != null) {
+                o.addProperty("ability", e.ability);
+                o.addProperty("ability_level", e.abilityLevel);
+            }
             list.add(o);
         }
         try {

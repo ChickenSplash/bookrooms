@@ -21,6 +21,13 @@ import net.minecraft.world.entity.OwnableEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.enchantment.Enchantment;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.tags.TagKey;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
@@ -98,8 +105,8 @@ public final class BookEntity extends PathfinderMob implements OwnableEntity {
     /** How recent (ticks) an owner's hurt or hit must be for a book to take it up. */
     private static final int FIGHT_MEMORY = 40;
     public static final AttributeSupplier ATTRIBUTES = Mob.createMobAttributes()
-        .add(Attributes.MAX_HEALTH, 2)
-        .add(Attributes.ATTACK_DAMAGE, 1)
+        .add(Attributes.MAX_HEALTH, 4)
+        .add(Attributes.ATTACK_DAMAGE, 2)
         .add(Attributes.FOLLOW_RANGE, 32)
         .add(Attributes.FLYING_SPEED, 0.7)
         .add(Attributes.MOVEMENT_SPEED, 0.3)
@@ -133,6 +140,19 @@ public final class BookEntity extends PathfinderMob implements OwnableEntity {
     /** It had a target last tick: when the game drops one (it died, say) the book settles and goes home, as when it gives up. */
     private boolean fighting;
     private final float wobble;
+
+    /** The most books a player can have claimed at once: the staff, a nest and an Awakening book won't give them more. */
+    public static final int MAX_PER_PLAYER = 48;
+    /** The enchantments a book can be awakened with and keep as its ability: Fire Aspect, Venom, Withering, Frostbite (one at most, as on a sword). */
+    public static final TagKey<Enchantment> ABILITIES = TagKey.create(Registries.ENCHANTMENT, Identifier.fromNamespaceAndPath(Bookrooms.ID, "exclusive_set/affliction"));
+
+    /**
+     * Its ability, from the enchanted book of Awakening it was made from: an enchantment from ABILITIES and its
+     * level, or null. A hidden book carrying that enchantment sits in its hand (see {@link #arm}), so the game
+     * applies it to every peck just as it would a sword's: fire, poison, wither, freezing.
+     */
+    private ResourceKey<Enchantment> ability;
+    private int abilityLevel;
 
     /** Its owner, for good; null for a wild book. */
     private UUID owner;
@@ -274,24 +294,120 @@ public final class BookEntity extends PathfinderMob implements OwnableEntity {
 
     /** Claimed with the staff: the player's for good, in Follow, done with any fight. */
     public void claim(Player player) {
-        owner = player.getUUID();
+        claim(player.getUUID(), player);
+    }
+
+    /**
+     * Claimed for this owner: with the staff, or awakened from an Awakening book (theirs, or bound to them). The
+     * player, if given, is the owner online: their fights so far are not taken up.
+     */
+    public void claim(UUID who, Player player) {
+        owner = who;
         mode = Mode.FOLLOW;
         home = null;
         nest = null;
         unreachable = null;
         setTarget(null);
         pathless = away = 0;
-        seenHurtBy = player.getLastHurtByMobTimestamp();
-        seenHurt = player.getLastHurtMobTimestamp();
+        if (player != null) {
+            seenHurtBy = player.getLastHurtByMobTimestamp();
+            seenHurt = player.getLastHurtMobTimestamp();
+        }
         entityData.set(RIBBON, ribbon.getId());
         bookId = UUID.randomUUID();
         BookLedger.seen(this);
     }
 
-    /** The staff used on it by its owner: the next mode. */
-    public Mode cycle() {
-        setMode(mode.next());
-        return mode;
+    /** Its ribbon's colour, when it comes back from an Awakening book that kept it. */
+    void setRibbon(DyeColor colour) {
+        ribbon = colour;
+        if (owner != null) entityData.set(RIBBON, colour.getId());
+    }
+
+    /** Its ability (see {@link #ability}), from the Awakening book: the first of its enchantments in ABILITIES, if any. */
+    void setAbility(net.minecraft.world.item.enchantment.ItemEnchantments enchantments) {
+        ability = null;
+        abilityLevel = 0;
+        for (var entry : enchantments.entrySet()) {
+            if (!entry.getKey().is(ABILITIES)) continue;
+            ability = entry.getKey().unwrapKey().orElse(null);
+            abilityLevel = entry.getIntValue();
+            break;
+        }
+        arm();
+    }
+
+    /** Its ability as the game knows it, or null. */
+    net.minecraft.core.Holder<Enchantment> ability() {
+        return ability == null ? null : registryAccess().lookupOrThrow(Registries.ENCHANTMENT).get(ability).orElse(null);
+    }
+
+    int abilityLevel() {
+        return abilityLevel;
+    }
+
+    /** The hidden book in its hand that carries its ability (never dropped, never drawn: the renderer has no held-item layer). */
+    private void arm() {
+        var holder = ability();
+        ItemStack hand = ItemStack.EMPTY;
+        if (holder != null) {
+            var enchantments = new net.minecraft.world.item.enchantment.ItemEnchantments.Mutable(net.minecraft.world.item.enchantment.ItemEnchantments.EMPTY);
+            enchantments.set(holder, abilityLevel);
+            hand = new ItemStack(Items.BOOK);
+            hand.set(DataComponents.ENCHANTMENTS, enchantments.toImmutable());
+        }
+        setItemSlot(EquipmentSlot.MAINHAND, hand);
+        setDropChance(EquipmentSlot.MAINHAND, 0);
+    }
+
+    /**
+     * Back to the enchanted book it can be awakened from (the staff, sneaking, on the owner's own book):
+     * Awakening and its ability, its name, and bound to its owner with its ribbon colour (see
+     * {@link Bookrooms#awaken}), so it comes back theirs. The book itself goes.
+     */
+    ItemStack toItem(Player by) {
+        var enchantments = new net.minecraft.world.item.enchantment.ItemEnchantments.Mutable(net.minecraft.world.item.enchantment.ItemEnchantments.EMPTY);
+        registryAccess().lookupOrThrow(Registries.ENCHANTMENT).get(Bookrooms.AWAKENING).ifPresent(a -> enchantments.set(a, 1));
+        var holder = ability();
+        if (holder != null) enchantments.set(holder, abilityLevel);
+        ItemStack stack = new ItemStack(Items.ENCHANTED_BOOK);
+        stack.set(DataComponents.STORED_ENCHANTMENTS, enchantments.toImmutable());
+        if (hasCustomName()) stack.set(DataComponents.CUSTOM_NAME, getCustomName());
+        CompoundTag bound = new CompoundTag();
+        bound.store("owner", UUIDUtil.CODEC, owner);
+        bound.store("ribbon", DyeColor.CODEC, ribbon);
+        CompoundTag data = new CompoundTag();
+        data.put(BOUND, bound);
+        stack.set(DataComponents.CUSTOM_DATA, net.minecraft.world.item.component.CustomData.of(data));
+        stack.set(DataComponents.LORE, new net.minecraft.world.item.component.ItemLore(java.util.List.of(
+            net.minecraft.network.chat.Component.translatable("bookrooms.awakening.bound", by.getName())
+                .withStyle(style -> style.withItalic(false).withColor(net.minecraft.ChatFormatting.GRAY)))));
+        discard();
+        return stack;
+    }
+
+    /** The key, in an Awakening book's custom data, of the owner and ribbon it is bound to. */
+    public static final String BOUND = "bookrooms_bound";
+
+    /** The owner an Awakening book is bound to, or null. */
+    public static UUID boundOwner(ItemStack stack) {
+        CompoundTag data = stack.getOrDefault(DataComponents.CUSTOM_DATA, net.minecraft.world.item.component.CustomData.EMPTY).copyTag();
+        return data.getCompound(BOUND).flatMap(b -> b.read("owner", UUIDUtil.CODEC)).orElse(null);
+    }
+
+    /** The ribbon colour an Awakening book kept, or null. */
+    public static DyeColor boundRibbon(ItemStack stack) {
+        CompoundTag data = stack.getOrDefault(DataComponents.CUSTOM_DATA, net.minecraft.world.item.component.CustomData.EMPTY).copyTag();
+        return data.getCompound(BOUND).flatMap(b -> b.read("ribbon", DyeColor.CODEC)).orElse(null);
+    }
+
+    /** Awakened from an enchanted book (see {@link Bookrooms#awaken}): claimed for its owner, with its ribbon, name and ability. */
+    public void awakened(ItemStack from, UUID who, Player player) {
+        DyeColor kept = boundRibbon(from);
+        if (kept != null) ribbon = kept;
+        if (from.has(DataComponents.CUSTOM_NAME)) setCustomName(from.get(DataComponents.CUSTOM_NAME));
+        setAbility(from.getOrDefault(DataComponents.STORED_ENCHANTMENTS, net.minecraft.world.item.enchantment.ItemEnchantments.EMPTY));
+        if (who != null) claim(who, player);
     }
 
     /** Told a mode by the staff, or from its menu. Guard and Retreat make their home here. */
@@ -435,6 +551,11 @@ public final class BookEntity extends PathfinderMob implements OwnableEntity {
         return tag.read("owner", UUIDUtil.CODEC).orElse(null);
     }
 
+    /** A stored book's ability (see {@link #ability}): its enchantment's id, or null. */
+    static String abilityOf(CompoundTag tag) {
+        return tag.getString("ability").orElse(null);
+    }
+
     /** A stored book's book id (see {@link BookLedger}), or null for one stored before it had one. */
     static UUID idOf(CompoundTag tag) {
         return tag.read("book_id", UUIDUtil.CODEC).orElse(null);
@@ -462,6 +583,10 @@ public final class BookEntity extends PathfinderMob implements OwnableEntity {
             out.store("ribbon", DyeColor.CODEC, ribbon);
             out.store("book_id", UUIDUtil.CODEC, bookId());
         }
+        if (ability != null) {
+            out.store("ability", ResourceKey.codec(Registries.ENCHANTMENT), ability);
+            out.putInt("ability_level", abilityLevel);
+        }
     }
 
     @Override
@@ -473,6 +598,14 @@ public final class BookEntity extends PathfinderMob implements OwnableEntity {
         home = in.read("home", BlockPos.CODEC).orElse(null);
         ribbon = in.read("ribbon", DyeColor.CODEC).orElse(DyeColor.RED);
         bookId = in.read("book_id", UUIDUtil.CODEC).orElse(null);
+        ability = in.read("ability", ResourceKey.codec(Registries.ENCHANTMENT)).orElse(null);
+        abilityLevel = in.getIntOr("ability_level", 0);
+        arm();
+        // Books saved before their health and peck were doubled get today's.
+        for (var attribute : java.util.List.of(Attributes.MAX_HEALTH, Attributes.ATTACK_DAMAGE)) {
+            var instance = getAttribute(attribute);
+            if (instance != null) instance.setBaseValue(ATTRIBUTES.getBaseValue(attribute));
+        }
         entityData.set(RIBBON, owner == null ? -1 : ribbon.getId());
     }
 

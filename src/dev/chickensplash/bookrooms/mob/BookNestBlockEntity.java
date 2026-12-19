@@ -70,28 +70,17 @@ public final class BookNestBlockEntity extends BlockEntity {
         return BookEntity.ownerOf(tag) == null;
     }
 
-    /**
-     * The book staff used on the nest (see {@link BookStaffItem}): its wild books, as many as uses allows,
-     * come out claimed by the player (in Follow); with none, the player's own books all go to the next mode
-     * after the first one's. Returns how many were claimed (each costs the staff a use), or -1 when the
-     * modes were changed instead, or 0 when there was nothing to do (another player's books).
-     */
-    public int staff(ServerLevel level, net.minecraft.world.entity.player.Player player, int uses) {
-        int wild = (int) books.stream().filter(BookNestBlockEntity::wild).count();
-        if (wild > 0) {
-            int claimed = 0;
-            for (int i = books.size() - 1; i >= 0 && claimed < uses; i--) {
-                if (!wild(books.get(i))) continue;
-                BookEntity book = release(level, i, null);
-                if (book == null) continue;
-                book.claim(player);
-                claimed++;
-            }
-            return claimed;
+    /** The book staff used on a nest of wild books (see {@link BookStaffItem}): up to max of them come out claimed by the player, in Follow. Returns how many. */
+    public int claimWild(ServerLevel level, net.minecraft.world.entity.player.Player player, int max) {
+        int claimed = 0;
+        for (int i = books.size() - 1; i >= 0 && claimed < max; i--) {
+            if (!wild(books.get(i))) continue;
+            BookEntity book = release(level, i, null);
+            if (book == null) continue;
+            book.claim(player);
+            claimed++;
         }
-        if (!player.getUUID().equals(owner())) return 0;
-        setModes(level, BookEntity.modeOf(books.get(0)).next());
-        return -1;
+        return claimed;
     }
 
     /** Every book here (all one player's) to a mode; called to Follow, out they come to their owner. */
@@ -128,7 +117,7 @@ public final class BookNestBlockEntity extends BlockEntity {
         return player.equals(owner()) ? books.stream().map(BookEntity::modeOf).toList() : List.of();
     }
 
-    /** The mode of the player's books here, after {@link #staff} changed it. */
+    /** The mode of the player's books here (the first one's). */
     public BookEntity.Mode mode() {
         return books.isEmpty() ? BookEntity.Mode.FOLLOW : BookEntity.modeOf(books.get(0));
     }

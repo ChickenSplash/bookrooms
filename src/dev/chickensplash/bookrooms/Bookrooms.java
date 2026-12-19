@@ -544,9 +544,12 @@ public final class Bookrooms {
     }
 
     /**
-     * An enchanted book holding Awakening, used on a block, becomes a flying book there (and is used
-     * up, except in creative), as a spawn egg would. Called for every item used on a block (ItemMixin),
-     * on both sides: null for anything else, so the click goes on as it would.
+     * An enchanted book holding Awakening, used on a block, becomes a flying book there (and is used up, except
+     * in creative), as a spawn egg would. It is claimed at once: for the player it is bound to, if it came from
+     * one of their books (the staff, sneaking), else for whoever used it, unless that player already has
+     * BookEntity.MAX_PER_PLAYER. It keeps the book's ability (Fire Aspect, Venom, Withering or Frostbite, added
+     * in an anvil), name and ribbon (see {@link BookEntity#awakened}). Called for every item used on a block
+     * (ItemMixin), on both sides: null for anything else, so the click goes on as it would.
      */
     public static net.minecraft.world.InteractionResult awaken(net.minecraft.world.item.context.UseOnContext context) {
         net.minecraft.world.item.ItemStack stack = context.getItemInHand();
@@ -554,13 +557,22 @@ public final class Bookrooms {
         net.minecraft.world.item.enchantment.ItemEnchantments stored = stack.get(net.minecraft.core.component.DataComponents.STORED_ENCHANTMENTS);
         if (stored == null || stored.keySet().stream().noneMatch(enchantment -> enchantment.is(AWAKENING))) return null;
         if (!(context.getLevel() instanceof ServerLevel level)) return net.minecraft.world.InteractionResult.SUCCESS;
+        Player player = context.getPlayer();
+        java.util.UUID owner = BookEntity.boundOwner(stack);
+        if (owner == null && player != null) owner = player.getUUID();
+        if (owner != null && dev.chickensplash.bookrooms.mob.BookStaffItem.full(level, owner)) {
+            if (player != null) player.sendOverlayMessage(Component.translatable("bookrooms.staff.too_many", BookEntity.MAX_PER_PLAYER));
+            return net.minecraft.world.InteractionResult.FAIL;
+        }
         BlockPos clicked = context.getClickedPos();
         // In the block's own space when it has no shape to stand on (grass, snow), else against the face clicked.
         BlockPos at = level.getBlockState(clicked).getCollisionShape(level, clicked).isEmpty() ? clicked : clicked.relative(context.getClickedFace());
-        if (bookType().spawn(level, at, EntitySpawnReason.SPAWN_ITEM_USE) == null) return net.minecraft.world.InteractionResult.FAIL;
-        stack.consume(1, context.getPlayer());
+        BookEntity book = bookType().spawn(level, at, EntitySpawnReason.SPAWN_ITEM_USE);
+        if (book == null) return net.minecraft.world.InteractionResult.FAIL;
+        book.awakened(stack, owner, owner != null ? level.getServer().getPlayerList().getPlayer(owner) : null);
+        stack.consume(1, player);
         level.playSound(null, at, net.minecraft.sounds.SoundEvents.BOOK_PAGE_TURN.value(), net.minecraft.sounds.SoundSource.NEUTRAL, 1f, 1f);
-        level.gameEvent(context.getPlayer(), net.minecraft.world.level.gameevent.GameEvent.ENTITY_PLACE, at);
+        level.gameEvent(player, net.minecraft.world.level.gameevent.GameEvent.ENTITY_PLACE, at);
         return net.minecraft.world.InteractionResult.SUCCESS;
     }
 

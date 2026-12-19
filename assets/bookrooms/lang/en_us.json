@@ -22,7 +22,6 @@
   "bookrooms.book_mode.retreat": "Retreat",
   "bookrooms.staff.claimed": "Flying book claimed · %s",
   "bookrooms.staff.claimed_nest": "%s flying books claimed · %s",
-  "bookrooms.staff.mode": "Flying book · %s",
   "bookrooms.staff.mode_nest": "Books in this nest · %s",
   "bookrooms.staff.not_yours": "These books belong to someone else",
   "bookrooms.staff.worn_out": "This staff is worn out: mend it to use it again",
@@ -39,5 +38,10 @@
   "bookrooms.dimension.minecraft.overworld": "Overworld",
   "bookrooms.dimension.minecraft.the_nether": "Nether",
   "bookrooms.dimension.minecraft.the_end": "The End",
-  "bookrooms.dimension.bookrooms.bookrooms": "Bookrooms"
+  "bookrooms.dimension.bookrooms.bookrooms": "Bookrooms",
+  "bookrooms.staff.unawakened": "Flying book bound back into its book of Awakening",
+  "bookrooms.staff.too_many": "You already have %s flying books, the most anyone can",
+  "bookrooms.awakening.bound": "Bound to %s",
+  "bookrooms.books.uses": "Staff: %s uses left · 1 per order",
+  "bookrooms.books.worn_out": "Staff worn out: mend it to give orders"
 }

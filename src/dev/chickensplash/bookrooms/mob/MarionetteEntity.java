@@ -537,6 +537,8 @@ public final class MarionetteEntity extends Monster implements LanternMob {
                 Vec3 ahead = Vec3.directionFromRotation(0, holdYaw);
                 held.setDeltaMovement(ahead.x * 0.15, -1, ahead.z * 0.15);
                 held.needsSync = true;
+                // A player moves itself: only a velocity sent to its client moves it.
+                held.syncVelocity = true;
                 // The higher it took them the less is added: a long drop is bad enough as it is.
                 held.fallDistance += Math.clamp(THROW_FALL + 1 - (getY() - hoistFrom), 0, THROW_FALL);
                 held = null;
@@ -557,6 +559,8 @@ public final class MarionetteEntity extends Monster implements LanternMob {
         if (to.lengthSqr() > 0.6 * 0.6) to = to.normalize().scale(0.6);
         held.setDeltaMovement(to);
         held.needsSync = true;
+        // A player moves itself: only a velocity sent to its client moves it.
+        held.syncVelocity = true;
         held.resetFallDistance();
     }
 

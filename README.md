@@ -25,9 +25,10 @@ Break a frame bookshelf or the portal itself to close it.
 ## Inside
 
 - **Five levels** of bookshelf corridors in five zones, from the tight, dark Narrows to The Webs, hung with cobwebs and cave spider spawners. Stairs, spiral towers and big openings link the levels. The only light is the odd lantern: bring torches.
-- **Things to find:** chests of books, lecterns, chiseled bookshelves and rare enchanting rooms. See [Loot](https://minecraft-mods.chickensplash.dpdns.org/bookrooms/wiki/loot.html).
-- **Flying books** nest in bookshelves and leave you alone, like bees, until you break a shelf near them. Claim them with a **book staff** and they follow you, guard your base or stay home. See [Mobs](https://minecraft-mods.chickensplash.dpdns.org/bookrooms/wiki/mobs.html#book).
-- **The Archivist** comes out of the shelves when you break them, and hunts everything it sees. See [Mobs](https://minecraft-mods.chickensplash.dpdns.org/bookrooms/wiki/mobs.html#archivist).
+- **Things to find:** chests of books, lecterns, chiseled bookshelves and rare enchanting rooms. See [Loot](https://minecraft-mods.chickensplash.dpdns.org/bookrooms/wiki/library-chests.html).
+- **Flying books** nest in bookshelves and leave you alone, like bees, until you break a shelf near them. Claim them with a **book staff** and they follow you, guard your base or stay home. See [Flying book](https://minecraft-mods.chickensplash.dpdns.org/bookrooms/wiki/flying-book.html).
+- **The Archivist** comes out of the shelves when you break them, and hunts everything it sees. See [Archivist](https://minecraft-mods.chickensplash.dpdns.org/bookrooms/wiki/archivist.html).
+- **Living lanterns:** 1 in 10 lanterns is a monster asleep. The **Chainwarden** drops from an iron one and drags you back on its chain; the **Marionette** hangs from a copper one, and hauls you up to the ceiling to throw you down. See [Living lanterns](https://minecraft-mods.chickensplash.dpdns.org/bookrooms/wiki/living-lanterns.html).
 - **Four enchantments** found only in the library: Withering, Venom, Frostbite and Awakening. See [Enchantments](https://minecraft-mods.chickensplash.dpdns.org/bookrooms/wiki/enchantments.html).
 - **`/bookrooms`** tells you the level and zone you're in.
 

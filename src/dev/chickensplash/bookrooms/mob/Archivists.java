@@ -37,6 +37,11 @@ public final class Archivists {
     private static final int NEAR_BREAKER = 6, WALK = 20;
     /** The most routes planned for one Archivist coming out, so a library full of shelves can't stall the server. */
     private static final int MAX_ROUTES = 24;
+    /**
+     * A soft cap, as an Evoker's on its vexes: with n Archivists already within CAP_RANGE of the shelf, one
+     * that rolls still only comes with a chance of (ARCHIVIST_CAP - n) / ARCHIVIST_CAP, so none come at ARCHIVIST_CAP.
+     */
+    static final int ARCHIVIST_CAP = 9, CAP_RANGE = 24;
 
     /**
      * Where one can come out or go in: the floor-level air block in front of a shelf, the way out of the
@@ -88,12 +93,20 @@ public final class Archivists {
         if (level == null) return;
         for (BlockPos pos : rolls) {
             if (level.getRandom().nextDouble() >= CHANCE) continue;
+            if (level.getRandom().nextInt(ARCHIVIST_CAP) < nearby(level, pos)) continue;
             ArchivistEntity archivist = Bookrooms.archivistType().create(level, EntitySpawnReason.TRIGGERED);
             if (archivist == null) continue;
             // With nowhere to come out near here, this one doesn't come.
             Spot spot = spawnSpot(level, pos, archivist);
             if (spot != null) archivist.emerge(level, spot);
         }
+    }
+
+    /** How many Archivists are within CAP_RANGE of a point (one that came out earlier this tick counts too). */
+    private static int nearby(ServerLevel level, BlockPos pos) {
+        double r = CAP_RANGE;
+        Vec3 at = Vec3.atCenterOf(pos);
+        return level.getEntitiesOfClass(ArchivistEntity.class, AABB.ofSize(at, 2 * r, 2 * r, 2 * r), a -> a.distanceToSqr(at) <= r * r).size();
     }
 
     /**

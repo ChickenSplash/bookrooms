@@ -2,6 +2,7 @@ package dev.chickensplash.bookrooms.mob;
 
 import dev.chickensplash.bookrooms.Bookrooms;
 
+import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.Holder;
@@ -125,19 +126,31 @@ public final class Nests {
     /** How far from its prey an Archivist's call reaches the books and nests already there, and how far it looks for shelves to fill. */
     private static final double CALL_RANGE = 16;
     private static final int CALL_SHELVES_RANGE = 10;
+    /**
+     * A soft cap on the call's new nests, as an Evoker's on its vexes: with n wild books already within
+     * CALL_RANGE of the prey (flying or in nests), it makes new ones with a chance of (BOOK_CAP - n) / BOOK_CAP,
+     * so none at BOOK_CAP. The books already there still come.
+     */
+    static final int BOOK_CAP = 36;
 
     /**
      * An Archivist's call: every book in the air and every nest within CALL_RANGE of its prey goes for them,
      * and the nearest plain bookshelves to them with an open face become nests of 2 or 3 books, as the
-     * generator makes them, which come out after them too. The books go home to those nests afterwards.
-     * Returns how many shelves it filled.
+     * generator makes them, which come out after them too (less often the more wild books are near: see
+     * BOOK_CAP). The books go home to those nests afterwards. Returns how many shelves it filled.
      */
     static int call(ServerLevel level, LivingEntity prey, int shelves) {
         if (!prey(prey)) return 0;
         Vec3 at = prey.position();
         double r = CALL_RANGE;
-        for (BookEntity book : level.getEntitiesOfClass(BookEntity.class, AABB.ofSize(at, 2 * r, 2 * r, 2 * r))) book.anger(prey);
-        for (BookNestBlockEntity nest : nests(level, at, r)) nest.releaseWild(level, prey);
+        List<BookEntity> books = level.getEntitiesOfClass(BookEntity.class, AABB.ofSize(at, 2 * r, 2 * r, 2 * r));
+        List<BookNestBlockEntity> nests = nests(level, at, r);
+        // Counted before the nests let theirs out, so no book counts twice.
+        int wild = (int) books.stream().filter(b -> !b.isOwned() && b.distanceToSqr(at) <= r * r).count();
+        for (BookNestBlockEntity nest : nests) if (nest.owner() == null) wild += nest.count();
+        for (BookEntity book : books) book.anger(prey);
+        for (BookNestBlockEntity nest : nests) nest.releaseWild(level, prey);
+        if (level.getRandom().nextInt(BOOK_CAP) < wild) return 0;
         BlockPos around = prey.blockPosition();
         java.util.List<BlockPos> found = new java.util.ArrayList<>();
         int range = CALL_SHELVES_RANGE;

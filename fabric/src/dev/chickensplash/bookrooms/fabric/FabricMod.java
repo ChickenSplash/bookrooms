@@ -27,10 +27,12 @@ public final class FabricMod implements ModInitializer {
         Registry.register(BuiltInRegistries.ENTITY_TYPE, Bookrooms.ARCHIVIST, mod.createArchivistType());
         Registry.register(BuiltInRegistries.ENTITY_TYPE, Bookrooms.CHAINWARDEN, mod.createChainwardenType());
         Registry.register(BuiltInRegistries.ENTITY_TYPE, Bookrooms.MARIONETTE, mod.createMarionetteType());
+        Registry.register(BuiltInRegistries.ENTITY_TYPE, Bookrooms.SOULWICK, mod.createSoulwickType());
         Registry.register(BuiltInRegistries.ITEM, Bookrooms.BOOK_EGG, mod.createSpawnEgg(Bookrooms.BOOK_EGG, Bookrooms.bookType()));
         Registry.register(BuiltInRegistries.ITEM, Bookrooms.ARCHIVIST_EGG, mod.createSpawnEgg(Bookrooms.ARCHIVIST_EGG, Bookrooms.archivistType()));
         Registry.register(BuiltInRegistries.ITEM, Bookrooms.CHAINWARDEN_EGG, mod.createSpawnEgg(Bookrooms.CHAINWARDEN_EGG, Bookrooms.chainwardenType()));
         Registry.register(BuiltInRegistries.ITEM, Bookrooms.MARIONETTE_EGG, mod.createSpawnEgg(Bookrooms.MARIONETTE_EGG, Bookrooms.marionetteType()));
+        Registry.register(BuiltInRegistries.ITEM, Bookrooms.SOULWICK_EGG, mod.createSpawnEgg(Bookrooms.SOULWICK_EGG, Bookrooms.soulwickType()));
         Registry.register(BuiltInRegistries.BLOCK, Bookrooms.NEST, mod.createNestBlock());
         Registry.register(BuiltInRegistries.ITEM, Bookrooms.NEST, mod.createNestItem());
         Registry.register(BuiltInRegistries.ITEM, Bookrooms.BOOK_STAFF, mod.createBookStaff());
@@ -40,8 +42,10 @@ public final class FabricMod implements ModInitializer {
         Registry.register(BuiltInRegistries.BLOCK_ENTITY_TYPE, Bookrooms.NEST, mod.createNestType());
         Registry.register(BuiltInRegistries.BLOCK, Bookrooms.CHAINWARDEN_LANTERN, mod.createChainwardenLantern());
         Registry.register(BuiltInRegistries.BLOCK, Bookrooms.MARIONETTE_LANTERN, mod.createMarionetteLantern());
+        Registry.register(BuiltInRegistries.BLOCK, Bookrooms.SOULWICK_LANTERN, mod.createSoulwickLantern());
         Registry.register(BuiltInRegistries.ITEM, Bookrooms.CHAINWARDEN_LANTERN, mod.createLanternItem(Bookrooms.CHAINWARDEN_LANTERN, Bookrooms.chainwardenLantern()));
         Registry.register(BuiltInRegistries.ITEM, Bookrooms.MARIONETTE_LANTERN, mod.createLanternItem(Bookrooms.MARIONETTE_LANTERN, Bookrooms.marionetteLantern()));
+        Registry.register(BuiltInRegistries.ITEM, Bookrooms.SOULWICK_LANTERN, mod.createLanternItem(Bookrooms.SOULWICK_LANTERN, Bookrooms.soulwickLantern()));
         Registry.register(BuiltInRegistries.BLOCK_ENTITY_TYPE, Bookrooms.LIVING_LANTERN, mod.createLanternType());
         Registry.register(BuiltInRegistries.DATA_COMPONENT_TYPE, Bookrooms.BOOKS, mod.createBooksComponent());
         Registry.register(BuiltInRegistries.LOOT_FUNCTION_TYPE, Bookrooms.GIBBERISH, GibberishFunction.CODEC);

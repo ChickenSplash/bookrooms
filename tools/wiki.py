@@ -71,14 +71,17 @@ NAMES = {"minecraft:book": "Book", "minecraft:paper": "Paper", "minecraft:writte
          "minecraft:enchanted_book": "Enchanted book", "minecraft:fire_aspect": "Fire Aspect",
          "bookrooms:book_staff": "Book staff", "bookrooms:book_nest": "Book nest",
          "bookrooms:chainwarden_lantern": "Chainwarden lantern", "bookrooms:marionette_lantern": "Marionette lantern",
+         "bookrooms:soulwick_lantern": "Soulwick lantern", "minecraft:soul_lantern": "Soul lantern", "minecraft:soul_sand": "Soul sand",
          "minecraft:iron_chain": "Iron chain", "minecraft:iron_nugget": "Iron nugget", "minecraft:lantern": "Lantern",
          "minecraft:copper_ingot": "Copper ingot", "minecraft:copper_nugget": "Copper nugget", "minecraft:copper_chain": "Copper chain"}
 ICONS = {"minecraft:book": T + "book.png", "minecraft:paper": T + "paper.png", "minecraft:written_book": T + "written_book.png",
          "minecraft:enchanted_book": T + "enchanted_book.png", "bookrooms:book_staff": "img/book_staff.png",
          "bookrooms:book_nest": T + "bookshelf.png", "minecraft:lantern": T + "lantern.png",
-         "bookrooms:chainwarden_lantern": T + "lantern.png", "bookrooms:marionette_lantern": T + "lantern.png"}
+         "bookrooms:chainwarden_lantern": T + "lantern.png", "bookrooms:marionette_lantern": T + "lantern.png",
+         "bookrooms:soulwick_lantern": T + "soul_lantern.png", "minecraft:soul_lantern": T + "soul_lantern.png", "minecraft:soul_sand": T + "soul_sand.png"}
 LINKS = {"bookrooms:book_staff": "book-staff.html", "bookrooms:book_nest": "book-nest.html",
-         "bookrooms:chainwarden_lantern": "living-lanterns.html", "bookrooms:marionette_lantern": "living-lanterns.html"}
+         "bookrooms:chainwarden_lantern": "living-lanterns.html", "bookrooms:marionette_lantern": "living-lanterns.html",
+         "bookrooms:soulwick_lantern": "living-lanterns.html"}
 EFFECTS = {"minecraft:poison": "Poison", "minecraft:wither": "Wither", "minecraft:freezing": "Freezing"}
 TAGS = {"#minecraft:enchantable/fire_aspect": "Swords, spears and maces"}
 RARITY = {10: "Common", 5: "Uncommon", 2: "Rare", 1: "Very rare"}
@@ -429,18 +432,41 @@ def ib_marionette():
     ], "Drag to turn it round")
 
 
+def ib_soulwick():
+    c = "mob/SoulwickEntity"
+    return infobox("Soulwick", mob_media("soulwick", ["Idle", "Drift", "Claw", "Fold"], "A 3D model of the Soulwick: a hooded wraith in a long, ragged slate cloak with no legs, a soul lantern burning blue inside its hood where its face should be"), [
+        ("head", "Statistics"),
+        ("Behaviour", "Hostile, roams"),
+        ("Health", hearts(D["sw_health"])),
+        ("Claw", hearts(D["sw_damage"]) + f', Slowness for {D["sw_chill"]} seconds'),
+        ("Size", f'{num(java(c, "WIDTH"))} × {num(java(c, "HEIGHT"))} blocks'),
+        ("Follows", f'Up to {D["sw_follow"]} blocks, on its own floor'),
+        ("Seen", f'Within {D["sw_visible"]} blocks'),
+        ("Walks through", "Bookshelves"),
+        ("Experience", num(java(c, "xpReward"))),
+        ("head", "Spawning"),
+        ("Sleeps as", '<a href="living-lanterns.html">A soul lantern</a>'),
+        ("How many", f'1 in {D["sw_one_in"]} soul lanterns'),
+        ("head", "Drops"),
+        ("Killed", drops_cell("entities/soulwick")),
+        ("head", "Technical"),
+        ("ID", code("bookrooms:soulwick")),
+    ], "Drag to turn it round")
+
+
 def ib_living_lanterns():
     return infobox("Living lanterns", img_media(T + "lantern.png", "A living lantern: it looks just like a lantern"), [
         ("head", "Blocks"),
-        ("Look like", "An iron lantern, a copper lantern"),
-        ("Hold", '<a href="chainwarden.html">Chainwarden</a>, <a href="marionette.html">Marionette</a>'),
+        ("Look like", "An iron lantern, a copper lantern, a soul lantern"),
+        ("Hold", '<a href="chainwarden.html">Chainwarden</a>, <a href="marionette.html">Marionette</a>, <a href="soulwick.html">Soulwick</a>'),
         ("Tool", "Pickaxe"),
-        ("Generate", f'1 in {D["lantern_one_in"]} iron lanterns, 1 in {D["lantern_one_in"]} copper ones'),
+        ("Generate", f'1 in {D["lantern_one_in"]} iron lanterns, 1 in {D["lantern_one_in"]} copper ones, 1 in {D["sw_one_in"]} soul ones'),
         ("head", "Drops"),
         ("Broken", "Itself with Silk Touch; otherwise its mob wakes"),
         ("head", "Technical"),
         ("IDs", code("bookrooms:chainwarden_lantern")),
         ("", code("bookrooms:marionette_lantern")),
+        ("", code("bookrooms:soulwick_lantern")),
     ])
 
 
@@ -661,6 +687,7 @@ PAGES = [
     {"slug": "archivist", "title": "Archivist", "group": "Mobs", "icon": "img/archivist_spawn_egg.png", "infobox": ib_archivist},
     {"slug": "chainwarden", "title": "Chainwarden", "group": "Mobs", "icon": "img/chainwarden_spawn_egg.png", "infobox": ib_chainwarden},
     {"slug": "marionette", "title": "Marionette", "group": "Mobs", "icon": "img/marionette_spawn_egg.png", "infobox": ib_marionette},
+    {"slug": "soulwick", "title": "Soulwick", "group": "Mobs", "icon": "img/soulwick_spawn_egg.png", "infobox": ib_soulwick},
     {"slug": "book-staff", "title": "Book staff", "group": "Items and blocks", "icon": "img/book_staff.png", "infobox": ib_book_staff},
     {"slug": "book-nest", "title": "Book nest", "group": "Items and blocks", "icon": T + "bookshelf.png", "infobox": ib_book_nest},
     {"slug": "living-lanterns", "title": "Living lanterns", "group": "Items and blocks", "icon": T + "lantern.png", "infobox": ib_living_lanterns},
@@ -718,6 +745,25 @@ D = {
     "mar_give_up": seconds(java("mob/MarionetteEntity", "GIVE_UP_AFTER")),
     "mar_forget": seconds(java("mob/MarionetteEntity", "FORGET_TICKS")),
     "lantern_standing": num(java("mob/Lanterns", "STANDING_RANGE")),
+    "sw_health": java("mob/SoulwickEntity", "MAX_HEALTH"),
+    "sw_damage": java("mob/SoulwickEntity", "ATTACK_DAMAGE"),
+    "sw_chill": seconds(java("mob/SoulwickEntity", "CHILL_TICKS")),
+    "sw_slash_wait": seconds(java("mob/SoulwickEntity", "SLASH_WAIT")),
+    "sw_follow": num(java("mob/SoulwickEntity", "FOLLOW")),
+    "sw_seek_height": num(java("mob/SoulwickEntity", "SEEK_HEIGHT")),
+    "sw_visible": num(java("mob/SoulwickEntity", "VISIBLE_RANGE")),
+    "sw_clear": num(java("mob/SoulwickEntity", "VISIBLE_RANGE") - java("mob/SoulwickEntity", "FADE_FROM")),
+    "sw_shelf_speed": pct(java("mob/SoulwickEntity", "SHELF_SPEED")),
+    "sw_roam": seconds(java("mob/SoulwickEntity", "ROAM_TICKS")),
+    "sw_roam_max": seconds(java("mob/SoulwickEntity", "ROAM_TICKS") * 2),
+    "sw_idle": seconds(java("mob/SoulwickEntity", "IDLE_TICKS")),
+    "sw_settle": seconds(java("mob/SoulwickEntity", "SETTLE_AFTER")),
+    "sw_ceiling": num(java("mob/SoulwickEntity", "CEILING_REACH")),
+    "sw_flicker_range": num(java("mob/SoulwickEntity", "FLICKER_RANGE")),
+    "sw_xp": num(java("mob/SoulwickEntity", "xpReward")),
+    "sw_one_in": num(java("Layout", "SOULWICK_ONE_IN")),
+    "sw_wander_range": num(java("mob/SoulLivingLanternBlock", "WANDER_RANGE")),
+    "sw_wander_every": num(round(java("mob/SoulLivingLanternBlock", "WANDER_ONE_IN") * 10 / 20 / 60)),
     "archivist_damage": java("mob/ArchivistEntity", "ATTACK_DAMAGE"),
     "archivist_xp": java("mob/ArchivistEntity", "xpReward"),
     "archivist_follow": num(java("mob/ArchivistEntity", "FOLLOW_RANGE")),
@@ -856,7 +902,7 @@ def splice(text, marker, content):
 
 
 (out / "img").mkdir(parents=True, exist_ok=True)
-for item in ("book_staff", "book_spawn_egg", "archivist_spawn_egg", "chainwarden_spawn_egg", "marionette_spawn_egg"):
+for item in ("book_staff", "book_spawn_egg", "archivist_spawn_egg", "chainwarden_spawn_egg", "marionette_spawn_egg", "soulwick_spawn_egg"):
     shutil.copy(root / f"assets/bookrooms/textures/item/{item}.png", out / f"img/{item}.png")
 written = set()
 for p in PAGES:

@@ -11,6 +11,8 @@ import dev.chickensplash.bookrooms.mob.CopperLivingLanternBlock;
 import dev.chickensplash.bookrooms.mob.LivingLanternBlock;
 import dev.chickensplash.bookrooms.mob.LivingLanternBlockEntity;
 import dev.chickensplash.bookrooms.mob.MarionetteEntity;
+import dev.chickensplash.bookrooms.mob.SoulLivingLanternBlock;
+import dev.chickensplash.bookrooms.mob.SoulwickEntity;
 import dev.chickensplash.bookrooms.mob.Nests;
 import com.mojang.brigadier.CommandDispatcher;
 import net.minecraft.commands.arguments.IntegerArgument;
@@ -128,13 +130,16 @@ public final class Bookrooms {
     }
 
     /**
-     * The living lanterns (see {@link LivingLanternBlock}): two mobs, the Chainwarden and the Marionette, each
-     * with the lantern it sleeps as, a block with its item; one block entity type serves both lanterns.
+     * The living lanterns (see {@link LivingLanternBlock}): three mobs, the Chainwarden, the Marionette and the
+     * Soulwick, each with the lantern it sleeps as, a block with its item; one block entity type serves all three lanterns.
      */
     public static final Identifier CHAINWARDEN = Identifier.fromNamespaceAndPath(ID, "chainwarden");
     public static final Identifier MARIONETTE = Identifier.fromNamespaceAndPath(ID, "marionette");
     public static final Identifier CHAINWARDEN_LANTERN = Identifier.fromNamespaceAndPath(ID, "chainwarden_lantern");
     public static final Identifier MARIONETTE_LANTERN = Identifier.fromNamespaceAndPath(ID, "marionette_lantern");
+    public static final Identifier SOULWICK = Identifier.fromNamespaceAndPath(ID, "soulwick");
+    public static final Identifier SOULWICK_LANTERN = Identifier.fromNamespaceAndPath(ID, "soulwick_lantern");
+    public static final Identifier SOULWICK_EGG = Identifier.fromNamespaceAndPath(ID, "soulwick_spawn_egg");
     public static final Identifier LIVING_LANTERN = Identifier.fromNamespaceAndPath(ID, "living_lantern");
     public static final Identifier CHAINWARDEN_EGG = Identifier.fromNamespaceAndPath(ID, "chainwarden_spawn_egg");
     public static final Identifier MARIONETTE_EGG = Identifier.fromNamespaceAndPath(ID, "marionette_spawn_egg");
@@ -142,6 +147,8 @@ public final class Bookrooms {
     private static EntityType<MarionetteEntity> marionetteType;
     private static LivingLanternBlock chainwardenLantern;
     private static CopperLivingLanternBlock marionetteLantern;
+    private static EntityType<SoulwickEntity> soulwickType;
+    private static SoulLivingLanternBlock soulwickLantern;
     private static BlockEntityType<LivingLanternBlockEntity> lanternType;
 
     /** Each loader calls these once, while entity types are being registered. */
@@ -158,6 +165,18 @@ public final class Bookrooms {
             .eyeHeight(MarionetteEntity.EYE_HEIGHT)
             .clientTrackingRange(10)
             .build(ResourceKey.create(Registries.ENTITY_TYPE, MARIONETTE));
+    }
+
+    public EntityType<SoulwickEntity> createSoulwickType() {
+        return soulwickType = EntityType.Builder.of(SoulwickEntity::new, MobCategory.MONSTER)
+            .sized(SoulwickEntity.WIDTH, SoulwickEntity.HEIGHT)
+            .eyeHeight(SoulwickEntity.EYE_HEIGHT)
+            .clientTrackingRange(10)
+            .build(ResourceKey.create(Registries.ENTITY_TYPE, SOULWICK));
+    }
+
+    public static EntityType<SoulwickEntity> soulwickType() {
+        return soulwickType;
     }
 
     public static EntityType<ChainwardenEntity> chainwardenType() {
@@ -180,6 +199,15 @@ public final class Bookrooms {
             .setId(ResourceKey.create(Registries.BLOCK, MARIONETTE_LANTERN)), Bookrooms::marionetteType);
     }
 
+    public SoulLivingLanternBlock createSoulwickLantern() {
+        return soulwickLantern = new SoulLivingLanternBlock(BlockBehaviour.Properties.ofFullCopy(Blocks.SOUL_LANTERN)
+            .setId(ResourceKey.create(Registries.BLOCK, SOULWICK_LANTERN)), Bookrooms::soulwickType);
+    }
+
+    public static SoulLivingLanternBlock soulwickLantern() {
+        return soulwickLantern;
+    }
+
     public static LivingLanternBlock chainwardenLantern() {
         return chainwardenLantern;
     }
@@ -188,7 +216,7 @@ public final class Bookrooms {
         return marionetteLantern;
     }
 
-    /** Each loader calls this for each of the two lanterns, while items are being registered. */
+    /** Each loader calls this for each of the three lanterns, while items are being registered. */
     public Item createLanternItem(Identifier id, LivingLanternBlock block) {
         Item item = new net.minecraft.world.item.BlockItem(block, new Item.Properties().setId(ResourceKey.create(Registries.ITEM, id)).useBlockDescriptionPrefix());
         Item.BY_BLOCK.put(block, item);
@@ -197,7 +225,7 @@ public final class Bookrooms {
 
     /** Each loader calls this once, while block entity types are being registered. */
     public BlockEntityType<LivingLanternBlockEntity> createLanternType() {
-        return lanternType = new BlockEntityType<>(LivingLanternBlockEntity::new, Set.of(chainwardenLantern, marionetteLantern));
+        return lanternType = new BlockEntityType<>(LivingLanternBlockEntity::new, Set.of(chainwardenLantern, marionetteLantern, soulwickLantern));
     }
 
     public static BlockEntityType<LivingLanternBlockEntity> lanternType() {
@@ -310,20 +338,22 @@ public final class Bookrooms {
     /**
      * What the mod adds to a tab of the creative inventory (from CreativeModeTabMixin): its spawn eggs to
      * Spawn Eggs, the book staff to Tools and Utilities, and to Functional Blocks a book nest holding 3 books (an empty one would turn straight
-     * back into a bookshelf) and the two living lanterns.
+     * back into a bookshelf) and the three living lanterns.
      */
     public static List<net.minecraft.world.item.ItemStack> creativeItems(Identifier tab) {
         if (!tab.getNamespace().equals("minecraft")) return List.of();
         var items = net.minecraft.core.registries.BuiltInRegistries.ITEM;
         if (tab.getPath().equals("spawn_eggs")) {
             return List.of(new net.minecraft.world.item.ItemStack(items.getValue(ARCHIVIST_EGG)), new net.minecraft.world.item.ItemStack(items.getValue(BOOK_EGG)),
-                new net.minecraft.world.item.ItemStack(items.getValue(CHAINWARDEN_EGG)), new net.minecraft.world.item.ItemStack(items.getValue(MARIONETTE_EGG)));
+                new net.minecraft.world.item.ItemStack(items.getValue(CHAINWARDEN_EGG)), new net.minecraft.world.item.ItemStack(items.getValue(MARIONETTE_EGG)),
+                new net.minecraft.world.item.ItemStack(items.getValue(SOULWICK_EGG)));
         }
         if (tab.getPath().equals("tools_and_utilities")) return List.of(new net.minecraft.world.item.ItemStack(items.getValue(BOOK_STAFF)));
         if (tab.getPath().equals("functional_blocks") && booksComponent != null) {
             var nest = new net.minecraft.world.item.ItemStack(items.getValue(NEST));
             nest.set(booksComponent, List.of(new net.minecraft.nbt.CompoundTag(), new net.minecraft.nbt.CompoundTag(), new net.minecraft.nbt.CompoundTag()));
-            return List.of(nest, new net.minecraft.world.item.ItemStack(items.getValue(CHAINWARDEN_LANTERN)), new net.minecraft.world.item.ItemStack(items.getValue(MARIONETTE_LANTERN)));
+            return List.of(nest, new net.minecraft.world.item.ItemStack(items.getValue(CHAINWARDEN_LANTERN)), new net.minecraft.world.item.ItemStack(items.getValue(MARIONETTE_LANTERN)),
+                new net.minecraft.world.item.ItemStack(items.getValue(SOULWICK_LANTERN)));
         }
         return List.of();
     }

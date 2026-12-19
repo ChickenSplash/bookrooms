@@ -4,11 +4,13 @@ import dev.chickensplash.bookrooms.mob.ArchivistEntity;
 import dev.chickensplash.bookrooms.mob.BookEntity;
 import dev.chickensplash.bookrooms.mob.ChainwardenEntity;
 import dev.chickensplash.bookrooms.mob.MarionetteEntity;
+import dev.chickensplash.bookrooms.mob.SoulwickEntity;
 import dev.chickensplash.bookrooms.Bookrooms;
 import dev.chickensplash.bookrooms.client.ArchivistRenderer;
 import dev.chickensplash.bookrooms.client.BookRenderer;
 import dev.chickensplash.bookrooms.client.ChainwardenRenderer;
 import dev.chickensplash.bookrooms.client.MarionetteRenderer;
+import dev.chickensplash.bookrooms.client.SoulwickRenderer;
 import net.minecraft.core.Registry;
 import net.minecraft.core.WritableRegistry;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
@@ -31,5 +33,7 @@ abstract class EntityRenderersMixin {
         Registry.register(registry, Bookrooms.CHAINWARDEN, chainwarden);
         EntityRendererProvider<MarionetteEntity> marionette = MarionetteRenderer::new;
         Registry.register(registry, Bookrooms.MARIONETTE, marionette);
+        EntityRendererProvider<SoulwickEntity> soulwick = SoulwickRenderer::new;
+        Registry.register(registry, Bookrooms.SOULWICK, soulwick);
     }
 }

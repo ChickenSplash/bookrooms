@@ -15,7 +15,7 @@
 - **Loot to find**: chests, lecterns, chiseled bookshelves and rare enchanting rooms
 - **Flying books** nest in bookshelves and leave you alone, like bees, until you break a shelf near them. Claim them with a **book staff** and they follow you, guard your base or stay home
 - **The Archivist** comes out of the shelves when you break them, and crawls after you through gaps you thought were safe
-- **Living lanterns:** 1 in 10 lanterns is a monster asleep. The **Chainwarden** drops from an iron one and drags you back on its chain; the **Marionette** hangs from a copper one, and hauls you up to the ceiling to throw you down
+- **Living lanterns:** some lanterns are monsters asleep. The **Chainwarden** drops from an iron one and drags you back on its chain; the **Marionette** hangs from a copper one, and hauls you up to the ceiling to throw you down; the **Soulwick** slips out of a soul lantern by itself and roams, through the bookshelves, unseen until it is close
 - **Four enchantments** found only in the library: Withering, Venom, Frostbite and Awakening
 
 Every mob, enchantment and drop, with the odds, is on the **[wiki](https://minecraft-mods.chickensplash.dpdns.org/bookrooms/wiki/)**.

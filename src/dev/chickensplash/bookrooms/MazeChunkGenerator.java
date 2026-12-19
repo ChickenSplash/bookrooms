@@ -107,6 +107,7 @@ public final class MazeChunkGenerator extends ChunkGenerator {
         s[Layout.WEATHERED_COPPER_LANTERN] = lantern(copper("weathered_copper_lantern"));
         s[Layout.OXIDIZED_COPPER_LANTERN] = lantern(copper("oxidized_copper_lantern"));
         s[Layout.CHAINWARDEN_LANTERN] = lantern(Bookrooms.chainwardenLantern());
+        s[Layout.SOULWICK_LANTERN] = lantern(Bookrooms.soulwickLantern());
         for (int stage = 0; stage < 4; stage++) {
             s[Layout.MARIONETTE_LANTERN + stage] = lantern(Bookrooms.marionetteLantern()).setValue(CopperLivingLanternBlock.STAGE, stage);
         }

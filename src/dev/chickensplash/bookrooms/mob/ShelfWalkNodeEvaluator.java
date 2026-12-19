@@ -1,0 +1,44 @@
+package dev.chickensplash.bookrooms.mob;
+
+import net.minecraft.core.BlockPos;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.level.pathfinder.PathType;
+import net.minecraft.world.level.pathfinder.PathfindingContext;
+import net.minecraft.world.level.pathfinder.WalkNodeEvaluator;
+
+/**
+ * The Soulwick's way-finding: a walker's, for which bookshelves (and chiseled ones, and book nests) are no
+ * more than air, as they are to its body ({@link SoulwickEntity#passesThrough}). So its way goes straight through
+ * the library's walls, but it still walks on floors, climbs stairs and goes round everything else. A place up
+ * inside a wall, a bookshelf standing on a bookshelf, is none: it goes through walls at the height of their floor,
+ * and never climbs them.
+ */
+final class ShelfWalkNodeEvaluator extends WalkNodeEvaluator {
+    @Override
+    public PathType getPathTypeOfMob(PathfindingContext context, int x, int y, int z, Mob mob) {
+        BlockPos.MutableBlockPos at = new BlockPos.MutableBlockPos();
+        boolean shelves = false;
+        for (int dy = 0; dy < entityHeight && !shelves; dy++) shelves = SoulwickEntity.isShelf(context.getBlockState(at.set(x, y + dy, z)));
+        if (!shelves) return super.getPathTypeOfMob(context, x, y, z, mob);
+        if (SoulwickEntity.isShelf(context.getBlockState(at.set(x, y, z))) && SoulwickEntity.isShelf(context.getBlockState(at.set(x, y - 1, z)))) {
+            return PathType.BLOCKED;
+        }
+        // Whatever else is where its body would be must be open, as for any walker.
+        for (int dy = 0; dy < entityHeight; dy++) {
+            if (SoulwickEntity.isShelf(context.getBlockState(at.set(x, y + dy, z)))) continue;
+            PathType type = context.getPathTypeFromState(x, y + dy, z);
+            if (type != PathType.OPEN) return PathType.BLOCKED;
+        }
+        // What it would stand on, as the game judges a place of open air.
+        return switch (context.getPathTypeFromState(x, y - 1, z)) {
+            case OPEN, WATER, LAVA, WALKABLE -> PathType.OPEN;
+            case FIRE -> PathType.FIRE;
+            case DAMAGING -> PathType.DAMAGING;
+            case STICKY -> PathType.STICKY;
+            case POWDER_SNOW -> PathType.ON_TOP_OF_POWDER_SNOW;
+            case DAMAGE_CAUTIOUS -> PathType.DAMAGE_CAUTIOUS;
+            case DROP_DOWN -> PathType.ON_TOP_OF_DROP_DOWN;
+            default -> PathType.WALKABLE;
+        };
+    }
+}

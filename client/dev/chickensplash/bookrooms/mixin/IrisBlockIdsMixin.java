@@ -31,6 +31,7 @@ abstract class IrisBlockIdsMixin {
         if (ids == null) return;
         try {
             for (BlockState state : Bookrooms.chainwardenLantern().getStateDefinition().getPossibleStates()) bookrooms$same(ids, state, Blocks.LANTERN);
+            for (BlockState state : Bookrooms.soulwickLantern().getStateDefinition().getPossibleStates()) bookrooms$same(ids, state, Blocks.SOUL_LANTERN);
             for (BlockState state : Bookrooms.marionetteLantern().getStateDefinition().getPossibleStates()) {
                 bookrooms$same(ids, state, BuiltInRegistries.BLOCK.getValue(Identifier.withDefaultNamespace((state.getValue(CopperLivingLanternBlock.WAXED) ? "waxed_" : "") + COPPER[state.getValue(CopperLivingLanternBlock.STAGE)])));
             }

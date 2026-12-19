@@ -66,7 +66,7 @@ import net.minecraft.world.phys.shapes.VoxelShape;
  *
  * <p><b>Waking.</b> Out of a hanging lantern it drifts down as the lantern, slowly, then its cloak pours out of it
  * (EMERGE_TICKS, and nothing can hurt it meanwhile). It hunts only what it sees within its follow range (FOLLOW
- * blocks, not the 32 of the other two), and only a few blocks up or down (SEEK_HEIGHT): it can't reach other floors.
+ * blocks, as the other two), and only a few blocks up or down (SEEK_HEIGHT): it can't reach other floors.
  * It strikes with a two-handed claw (SLASH_TICKS, landing on SLASH_HIT) that chills: a few seconds of Slowness.
  *
  * <p><b>Lanterns flicker.</b> As it roams, the plain and copper lanterns near it flicker to soul lanterns and back,
@@ -81,7 +81,7 @@ import net.minecraft.world.phys.shapes.VoxelShape;
  */
 public final class SoulwickEntity extends Monster implements LanternMob {
     /** How far it hunts: what it sees this near. The other living lanterns hunt to 32. */
-    public static final int FOLLOW = 20;
+    public static final int FOLLOW = 32;
     public static final AttributeSupplier ATTRIBUTES = Monster.createMonsterAttributes()
         .add(Attributes.MAX_HEALTH, 30)
         .add(Attributes.ATTACK_DAMAGE, 5)

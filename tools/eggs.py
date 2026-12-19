@@ -62,3 +62,37 @@ wide = [(15, 3, L, .6), (15, 4, L, .8), (15, 5, G, .9), (15, 6, L, .8), (14, 2, 
         (0, 9, K, 1), (0, 11, K, .9), (0, 13, K, .8)]
 egg("archivist", "archivist-f", archivist, wide, BIG)
 egg("book", "book-b", book)
+
+# Lantern iron, its lighter plate, the rust trim, the lantern's light and its hot middle.
+I, S, U, F, H = "#3e4453", "#606982", "#8b5230", "#f9c966", "#ffffd5"
+
+def chainwarden(x, y):
+    """Its helm and its chest: two lit eyes, a rust collar, and the lantern alight behind the cage's bars."""
+    if y == 3 and x in (6, 9): return F
+    if y == 5: return U
+    if 7 <= y <= 11 and 4 <= x <= 11: return I if x in (4, 6, 9, 11) or y in (7, 11) else H if y == 9 and x in (7, 8) else F
+    if y == 13: return U
+    return S if (x + 2 * y) % 7 == 0 else I
+
+# A fist on its chain hanging clear of the egg on one side, and a length of chain on the other.
+fists = [(0, 5, S, .8), (0, 6, I, .7), (0, 7, S, .8), (0, 8, I, .7), (0, 9, S, 1), (0, 10, I, 1), (0, 11, I, .75),
+         (15, 6, S, .7), (15, 7, I, .6), (15, 8, S, .7)]
+egg("chainwarden", "chainwarden-a", chainwarden, fists, BIG)
+
+# Copper, its seams, its lit edge, the copper lantern's green glass and its pale middle.
+C, M, B, N, O = "#b26247", "#84412b", "#d67b5b", "#99eb99", "#dcf8dc"
+
+def marionette(x, y):
+    """The puppet's face under its control bar: the bar across the top, a string down each side, two pale eyes and a jointed jaw."""
+    if y == 3: return M
+    if x in (4, 11) and 4 <= y <= 9: return M
+    if y == 6 and x in (6, 9): return O
+    if y == 7 and x in (6, 9): return N
+    if y == 10 and 5 <= x <= 10: return M
+    if y == 11 and x in (6, 9): return M
+    if y in (1, 2) and x in (7, 8): return N
+    return B if (x * 3 + y) % 8 == 0 else C
+
+# The link of chain it hangs by, standing clear of the top of the egg.
+link = [(7, 0, M, 1), (8, 0, C, 1)]
+egg("marionette", "marionette-a", marionette, link)

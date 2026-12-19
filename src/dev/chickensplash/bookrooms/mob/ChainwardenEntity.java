@@ -64,9 +64,11 @@ import net.minecraft.world.phys.shapes.VoxelShape;
  *
  * <p><b>Fighting.</b> It kills what the library's hunters kill ({@link Library#isPrey}), and the library's own
  * only when they hurt it. In reach it raises both fists and brings them down (SLAM_TICKS, landing on tick
- * SLAM_HIT): everything foreign under them is hit and thrown upward, as an iron golem throws. Now and then, with a clear
- * straight line to prey a few blocks off, it throws its right fist on its chain and drags the prey in to its
- * feet (PULL_TICKS); the chain never goes through a wall.
+ * SLAM_HIT): everything foreign under them is hit and thrown upward, as an iron golem throws. Prey further off
+ * (PULL_MIN blocks or more) with a clear straight line to it, however far within its follow range, gets its right
+ * fist thrown on its chain: caught, the prey is dragged all the way in to its feet, and it throws again a second or
+ * two after each pull, so running in the open never loses it. The chain never goes through a wall: getting a corner
+ * between them stops a throw, and breaks a drag.
  *
  * <p><b>Going back.</b> With nothing to kill for IDLE_TICKS it walks under a ceiling its chain can reach (the
  * place it hung, if that is one), throws its fist up (THROW_TICKS: hurt it or show it prey in that time and it
@@ -105,13 +107,16 @@ public final class ChainwardenEntity extends Monster implements LanternMob {
     private static final int SLAM_WAIT = 36;
     /** How hard what it hits is thrown upward (an iron golem's is 0.4), less the victim's knockback resistance. */
     private static final double THROW_UP = 0.5;
-    /** The chain pull: prey between these distances from its shoulders, and the fist still catches it this far off when it arrives. */
-    private static final double PULL_MIN = 2.5, PULL_RANGE = 4, PULL_CATCH = 4.5;
+    /**
+     * The chain pull: prey at least this far from its shoulders, and as far as its follow range. The fist still
+     * catches prey that has got this much further off by the time it arrives.
+     */
+    private static final double PULL_MIN = 4.5, PULL_SLACK = 3;
     /** What the fist does when it catches, how fast it drags (blocks a tick), and how far in front of itself it lets go. */
     private static final float PULL_DAMAGE = 4;
     private static final double PULL_SPEED = 0.6, PULL_TO = 1.8;
-    /** Ticks between pulls (this to half as much again), and into a fight before the first. */
-    private static final int PULL_WAIT = 100, PULL_FIRST = 30;
+    /** Ticks between pulls (this to half as much again), into a fight before the first, and the longest one drag lasts. */
+    private static final int PULL_WAIT = 20, PULL_FIRST = 10, DRAG_LIMIT = 100;
     /** Nothing to kill for this long (20 seconds) and it goes back; this much longer with no ceiling in reach (30 seconds) and it settles on the floor. */
     private static final int IDLE_TICKS = 400, SETTLE_AFTER = 600;
     /** A ceiling it can go back to is at most this many blocks above the floor it stands on, and it looks for one this far round itself. */
@@ -129,6 +134,8 @@ public final class ChainwardenEntity extends Monster implements LanternMob {
     private static final EntityDataAccessor<Float> ANCHOR = SynchedEntityData.defineId(ChainwardenEntity.class, EntityDataSerializers.FLOAT);
     /** What it is fighting: that entity's id plus one, or 0. The renderer draws the chain pull to it. */
     private static final EntityDataAccessor<Integer> PREY = SynchedEntityData.defineId(ChainwardenEntity.class, EntityDataSerializers.INT);
+    /** It has caught what it threw its fist at and is dragging it in: the pull holds at its last dragging tick for as long as this is set. */
+    private static final EntityDataAccessor<Boolean> DRAGGING = SynchedEntityData.defineId(ChainwardenEntity.class, EntityDataSerializers.BOOLEAN);
 
     /** Ticks since what it is doing last changed, and into the slam and the chain pull (-1 for none): all counted on both sides. */
     public int kindAge, slamTicks = -1, pullTicks = -1;
@@ -142,6 +149,7 @@ public final class ChainwardenEntity extends Monster implements LanternMob {
     private int idle, slamWait, pullWait = PULL_FIRST, searchWait, walking;
     private LivingEntity pulled;
     private boolean caught;
+    private int dragTicks;
     private final boolean ready;
 
     public ChainwardenEntity(EntityType<? extends ChainwardenEntity> type, Level level) {
@@ -156,6 +164,7 @@ public final class ChainwardenEntity extends Monster implements LanternMob {
         builder.define(KIND, NORMAL);
         builder.define(ANCHOR, 4f);
         builder.define(PREY, 0);
+        builder.define(DRAGGING, false);
     }
 
     public byte kind() {
@@ -272,7 +281,9 @@ public final class ChainwardenEntity extends Monster implements LanternMob {
         super.tick();
         kindAge++;
         if (slamTicks >= 0 && ++slamTicks >= SLAM_TICKS) slamTicks = -1;
-        if (pullTicks >= 0 && ++pullTicks >= PULL_TICKS) pullTicks = -1;
+        // A drag lasts as long as it takes: the pull waits on its last dragging tick until the prey is in or lost.
+        boolean held = pullTicks == PULL_DRAG_END - 1 && entityData.get(DRAGGING);
+        if (pullTicks >= 0 && !held && ++pullTicks >= PULL_TICKS) pullTicks = -1;
         if (!(level() instanceof ServerLevel level)) {
             Entity prey = prey();
             if (prey != null) pullAt = prey.getBoundingBox().getCenter();
@@ -439,22 +450,31 @@ public final class ChainwardenEntity extends Monster implements LanternMob {
     private boolean canPull(LivingEntity target) {
         Vec3 from = shoulders(), to = target.getBoundingBox().getCenter();
         double distance = from.distanceTo(to);
-        return distance >= PULL_MIN && distance <= PULL_RANGE && clear(from, to);
+        return distance >= PULL_MIN && distance <= getAttributeValue(Attributes.FOLLOW_RANGE) && clear(from, to);
+    }
+
+    private void drag(boolean dragging) {
+        caught = dragging;
+        entityData.set(DRAGGING, dragging);
     }
 
     private void startPull(ServerLevel level, LivingEntity target) {
         pulled = target;
-        caught = false;
+        drag(false);
+        dragTicks = 0;
         pullTicks = 0;
         level.broadcastEntityEvent(this, PULL_EVENT);
         sound(Blocks.IRON_CHAIN, BlockSoundSet::placeSound, 1, 1.4f);
     }
 
-    /** The chain pull as it runs: the fist catches its prey when it gets there (if the line is still clear), drags it to its feet, and lets go. */
+    /**
+     * The chain pull as it runs: the fist catches its prey when it gets there (if the line is still clear) and drags
+     * it to its feet, for as long as that takes; a wall between them, or DRAG_LIMIT, lets the prey go.
+     */
     private void pull(ServerLevel level) {
         if (pullTicks < 0) {
             pulled = null;
-            caught = false;
+            drag(false);
             pullWait = PULL_WAIT + random.nextInt(PULL_WAIT / 2);
             // It has its prey where it wants it.
             slamWait = 0;
@@ -462,32 +482,40 @@ public final class ChainwardenEntity extends Monster implements LanternMob {
         }
         LivingEntity prey = pulled;
         if (!prey.isAlive() || prey.level() != level) {
-            caught = false;
+            drag(false);
             return;
         }
         Vec3 from = shoulders(), to = prey.getBoundingBox().getCenter();
         if (pullTicks == PULL_HIT) {
-            caught = from.distanceTo(to) <= PULL_CATCH && clear(from, to) && (prey == getTarget() || Library.isLivePrey(prey));
-            if (!caught) return;
+            boolean hit = from.distanceTo(to) <= getAttributeValue(Attributes.FOLLOW_RANGE) + PULL_SLACK && clear(from, to)
+                && (prey == getTarget() || Library.isLivePrey(prey));
+            if (!hit) return;
+            drag(true);
             prey.hurtServer(level, damageSources().mobAttack(this), PULL_DAMAGE);
             sound(Blocks.IRON_CHAIN, BlockSoundSet::breakSound, 1, 0.9f);
         } else if (caught && pullTicks > PULL_HIT && pullTicks < PULL_DRAG_END) {
-            if (!clear(from, to)) {
-                caught = false;
+            if (!clear(from, to) || ++dragTicks > DRAG_LIMIT) {
+                drag(false);
                 return;
             }
-            if (pullTicks % 3 == 0) sound(Blocks.IRON_CHAIN, BlockSoundSet::stepSound, 1, 1.2f);
+            if (dragTicks % 3 == 0) sound(Blocks.IRON_CHAIN, BlockSoundSet::stepSound, 1, 1.2f);
             Vec3 away = new Vec3(prey.getX() - getX(), 0, prey.getZ() - getZ());
             away = away.lengthSqr() > 1.0e-4 ? away.normalize() : Vec3.directionFromRotation(0, yBodyRot);
             Vec3 move = position().add(away.scale(PULL_TO)).subtract(prey.position());
             double length = move.length();
-            if (length < 0.3) return;
+            if (length < 0.5) {
+                // In: the chain comes back and the fists go up.
+                drag(false);
+                return;
+            }
             // Along the floor: lifted only for prey that is below it, or by the small hop that keeps it from catching on the ground.
             double lift = move.y > 0.5 ? Math.min(0.5, move.y * 0.4) : prey.onGround() ? 0.12 : prey.getDeltaMovement().y;
             move = move.scale(Math.min(PULL_SPEED, length * 0.5) / length);
             prey.setDeltaMovement(move.x, lift, move.z);
             prey.resetFallDistance();
             prey.needsSync = true;
+            // A player moves itself: only a velocity sent to its client moves it.
+            prey.syncVelocity = true;
         }
     }
 
@@ -691,9 +719,14 @@ public final class ChainwardenEntity extends Monster implements LanternMob {
         }
     }
 
-    /** It walks at what it is fighting; in reach it slams, and with a clear line from a few blocks off it sometimes pulls instead. It stands still for both. */
+    /**
+     * It walks at what it is fighting; in reach it slams, and with a clear line to prey further off it throws its fist and
+     * drags it in. It stands still for both, and where its way ends short of prey it can't get to (a corridor too narrow
+     * for it), facing it: walking on from the end of such a way only turned it round and round on the spot.
+     */
     private final class Fight extends Goal {
         private int repath;
+        private boolean atEnd;
 
         Fight() {
             setFlags(EnumSet.of(Flag.MOVE, Flag.LOOK));
@@ -738,10 +771,16 @@ public final class ChainwardenEntity extends Monster implements LanternMob {
                 startPull(level, target);
                 return;
             }
-            if (--repath <= 0 || navigation.isDone()) {
+            if (--repath <= 0) {
                 repath = 10;
-                navigation.moveTo(target, 1.0);
+                Path path = navigation.createPath(target, 0);
+                // As near as it can get, and no way on: it waits there.
+                atEnd = path != null && !path.canReach() && path.getEndNode() != null
+                    && path.getEndNode().asBlockPos().distToCenterSqr(getX(), path.getEndNode().y, getZ()) < 1.5 * 1.5;
+                if (atEnd || path == null) navigation.stop();
+                else navigation.moveTo(path, 1.0);
             }
+            if (atEnd || navigation.isDone()) face(target);
         }
     }
 

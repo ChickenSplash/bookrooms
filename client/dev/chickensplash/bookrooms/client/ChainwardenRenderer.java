@@ -109,7 +109,8 @@ public final class ChainwardenRenderer extends MobRenderer<ChainwardenEntity, Ch
     /** It is drawn well outside its hitbox: its fists, the chain to its prey, and all of it when it hauls itself up from a lantern-sized one. */
     @Override
     protected AABB getBoundingBoxForCulling(ChainwardenEntity entity, float partial) {
-        double side = entity.pullTicks >= 0 ? 6 : 2.5, top = Math.max(3.5, entity.anchor() + 0.5);
+        // A thrown fist goes as far as what it is thrown at.
+        double side = entity.pullTicks >= 0 ? Math.max(6, entity.pullPoint(partial).distanceTo(entity.position()) + 1.5) : 2.5, top = Math.max(3.5, entity.anchor() + 0.5);
         return new AABB(entity.getX() - side, entity.getY() - 0.5, entity.getZ() - side, entity.getX() + side, entity.getY() + top, entity.getZ() + side);
     }
 
@@ -154,7 +155,7 @@ public final class ChainwardenRenderer extends MobRenderer<ChainwardenEntity, Ch
          * A piece of chain (a quarter of a block of the game's chain, whose pixels the pieces carry in turn), how many
          * the right arm has to pay out and the left has, and the length an arm hangs at.
          */
-        private static final int SEGMENT = 4, SEGMENTS_R = 18, SEGMENTS_L = 5, CHAIN = 18;
+        private static final int SEGMENT = 4, SEGMENTS_R = 128, SEGMENTS_L = 5, CHAIN = 18;
         /** Leg length (the height of its hips), a fist, half a shoulder plate. */
         private static final float LEG = 16, FIST = 7, PAULDRON = 3;
         /** Above its hips: the lantern's underside and the shoulders; how far out the shoulders are; the lantern's size in its chest and its height. */

@@ -27,8 +27,9 @@ ROOT = Path(__file__).resolve().parent.parent
 random.seed(11)
 
 # How many pieces of chain the right arm has to pay out (4 pixels each, a quarter of a block of the game's
-# chain): its reach when it throws a fist. The left arm only ever hangs, so it has just enough for that.
-SEGMENTS_R, SEGMENTS_L, SEGMENT = 18, 5, 4
+# chain): its reach when it throws a fist, 32 blocks, as far as it follows prey. The left arm only ever hangs, so
+# it has just enough for that.
+SEGMENTS_R, SEGMENTS_L, SEGMENT = 128, 5, 4
 
 # ---- the model: name, pivot, boxes (from, size, painter, faces), children ----
 def part(name, pivot, boxes=(), children=()):

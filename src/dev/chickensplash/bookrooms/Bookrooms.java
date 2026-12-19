@@ -155,6 +155,7 @@ public final class Bookrooms {
     public EntityType<MarionetteEntity> createMarionetteType() {
         return marionetteType = EntityType.Builder.of(MarionetteEntity::new, MobCategory.MONSTER)
             .sized(MarionetteEntity.WIDTH, MarionetteEntity.HEIGHT)
+            .eyeHeight(MarionetteEntity.EYE_HEIGHT)
             .clientTrackingRange(10)
             .build(ResourceKey.create(Registries.ENTITY_TYPE, MARIONETTE));
     }

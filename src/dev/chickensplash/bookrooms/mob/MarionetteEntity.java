@@ -89,7 +89,7 @@ public final class MarionetteEntity extends Monster implements LanternMob {
         .add(Attributes.MAX_HEALTH, 50)
         .add(Attributes.ATTACK_DAMAGE, 8)
         .add(Attributes.KNOCKBACK_RESISTANCE, 0.8)
-        .add(Attributes.MOVEMENT_SPEED, 0.27)
+        .add(Attributes.MOVEMENT_SPEED, 0.3)
         .add(Attributes.FOLLOW_RANGE, 32)
         .build();
 

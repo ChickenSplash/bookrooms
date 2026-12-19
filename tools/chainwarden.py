@@ -26,8 +26,9 @@ from PIL import Image
 ROOT = Path(__file__).resolve().parent.parent
 random.seed(11)
 
-# How many links of chain the right arm has to pay out (6 pixels each): its reach when it throws a fist.
-SEGMENTS_R, SEGMENTS_L, SEGMENT = 12, 3, 6
+# How many pieces of chain the right arm has to pay out (4 pixels each, a quarter of a block of the game's
+# chain): its reach when it throws a fist. The left arm only ever hangs, so it has just enough for that.
+SEGMENTS_R, SEGMENTS_L, SEGMENT = 18, 5, 4
 
 # ---- the model: name, pivot, boxes (from, size, painter, faces), children ----
 def part(name, pivot, boxes=(), children=()):
@@ -41,7 +42,7 @@ def sheets(y, h, paint_a, paint_b):
     return [box((-1.5, y, 0), (3, h, 0), paint_a, ["north"]), box((0, y, -1.5), (0, h, 3), paint_b, ["west"])]
 
 def arm(side, x, segments):
-    segs = [part(f"seg_{side}{i}", (0, i * SEGMENT, 0), sheets(0, SEGMENT, "chain_a", "chain_b")) for i in range(segments)]
+    segs = [part(f"seg_{side}{i}", (0, i * SEGMENT, 0), sheets(0, SEGMENT, f"chain_a{i % 4}", f"chain_b{i % 4}")) for i in range(segments)]
     fist = part(f"fist_{side}", (0, 18, 0), [box((-3.5, 0, -3.5), (7, 7, 7), "fist"), box((-2.5, -1, -2.5), (5, 2, 5), "cuff")])
     return part(f"arm_{side}", (x, -15, 0), [], [
         part(f"pauldron_{side}", (0, 0, 0), [box((-3, -3, -3), (6, 6, 6), "pauldron")]),
@@ -332,12 +333,32 @@ def chain(shift):
                     SH.dot(x0 + x, y0 + y, IRON_LIGHT if (y + shift) % 6 == 4 else IRON_DARK)
     return paint
 
+# The game's own iron chain, pixel for pixel (block/iron_chain.png): its two 3-wide strips side by side, one for
+# each of the crossed sheets, 16 pixels to a block. L, M and D are its three irons.
+CHAIN_TILE = ["...D.D", "LMMDDM", "M.D...", "DDMLMM", "...M.D", "...D.D", "LMMDDM", "M.D...",
+              "D.D...", "DDMMMM", "...M.D", "...D.D", "LMMDDM", "M.D...", "DDMLMM", "...M.D"]
+CHAIN_IRON = {"L": IRON_LIGHT, "M": IRON, "D": IRON_DARK}
+
+def arm_chain(strip, piece):
+    """
+    One piece of an arm's chain: a quarter of the game's chain, from one of its two strips. Pieces are counted
+    up from the fist, so piece 0 is the bottom quarter of the block and four of them stacked are the game's chain.
+    """
+    def paint(x0, y0, w, h, face):
+        top = 16 - SEGMENT * (piece + 1)
+        for y in range(h):
+            for x in range(min(w, 3)):
+                c = CHAIN_TILE[top + y][3 * strip + x]
+                if c != ".":
+                    SH.dot(x0 + x, y0 + y, CHAIN_IRON[c])
+    return paint
+
 def ring(x0, y0, w, h, face):
     for x, y in ((1, 0), (0, 1), (2, 1), (0, 2), (2, 2)):
         SH.dot(x0 + x, y0 + y, IRON if x != 2 else IRON_DARK)
 
 PAINT = {"leg": leg_paint, "boot": boot, "pelvis": pelvis, "cage": cage, "yoke": yoke, "sill": sill, "helm": helm, "crest": crest,
-         "pauldron": pauldron, "fist": fist, "cuff": cuff, "glass": glass, "cap": cap, "chain_a": chain(0), "chain_b": chain(3),
+         "pauldron": pauldron, "fist": fist, "cuff": cuff, "glass": glass, "cap": cap, **{f"chain_{'ab'[strip]}{piece}": arm_chain(strip, piece) for strip in (0, 1) for piece in range(4)},
          "loop": chain(0), "link_a": chain(1), "link_b": chain(4), "ring": ring}
 
 # ---- every box gets a place on the texture (boxes painted alike share one), in the game's layout:

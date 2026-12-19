@@ -150,8 +150,11 @@ public final class ChainwardenRenderer extends MobRenderer<ChainwardenEntity, Ch
 
     static final class Model extends EntityModel<State> {
         // ---- the model's measures, as tools/chainwarden.py builds it (pixels) ----
-        /** A link of chain, how many the right arm has to pay out and the left has, and the length an arm hangs at. */
-        private static final int SEGMENT = 6, SEGMENTS_R = 12, SEGMENTS_L = 3, CHAIN = 18;
+        /**
+         * A piece of chain (a quarter of a block of the game's chain, whose pixels the pieces carry in turn), how many
+         * the right arm has to pay out and the left has, and the length an arm hangs at.
+         */
+        private static final int SEGMENT = 4, SEGMENTS_R = 18, SEGMENTS_L = 5, CHAIN = 18;
         /** Leg length (the height of its hips), a fist, half a shoulder plate. */
         private static final float LEG = 16, FIST = 7, PAULDRON = 3;
         /** Above its hips: the lantern's underside and the shoulders; how far out the shoulders are; the lantern's size in its chest and its height. */
@@ -240,7 +243,7 @@ public final class ChainwardenRenderer extends MobRenderer<ChainwardenEntity, Ch
             part.xScale = part.yScale = part.zScale = g;
         }
 
-        /** A chain so long: whole links back from the fist, and at the shoulder one drawn short. The sheets are turned as the game's chains are. */
+        /** A chain so long: whole pieces back from the fist, and at the shoulder one drawn short. The sheets are turned as the game's chains are. */
         private static void chain(ModelPart[] segs, ModelPart fist, float length, float fistSize) {
             int whole = Mth.floor(length / SEGMENT + 0.0001f);
             float rest = length - whole * SEGMENT;

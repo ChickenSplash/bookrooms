@@ -69,11 +69,16 @@ def slugify(text):
 T = "../textures/"
 NAMES = {"minecraft:book": "Book", "minecraft:paper": "Paper", "minecraft:written_book": "Written book",
          "minecraft:enchanted_book": "Enchanted book", "minecraft:fire_aspect": "Fire Aspect",
-         "bookrooms:book_staff": "Book staff", "bookrooms:book_nest": "Book nest"}
+         "bookrooms:book_staff": "Book staff", "bookrooms:book_nest": "Book nest",
+         "bookrooms:chainwarden_lantern": "Chainwarden lantern", "bookrooms:marionette_lantern": "Marionette lantern",
+         "minecraft:iron_chain": "Iron chain", "minecraft:iron_nugget": "Iron nugget", "minecraft:lantern": "Lantern",
+         "minecraft:copper_ingot": "Copper ingot", "minecraft:copper_nugget": "Copper nugget", "minecraft:copper_chain": "Copper chain"}
 ICONS = {"minecraft:book": T + "book.png", "minecraft:paper": T + "paper.png", "minecraft:written_book": T + "written_book.png",
          "minecraft:enchanted_book": T + "enchanted_book.png", "bookrooms:book_staff": "img/book_staff.png",
-         "bookrooms:book_nest": T + "bookshelf.png"}
-LINKS = {"bookrooms:book_staff": "book-staff.html", "bookrooms:book_nest": "book-nest.html"}
+         "bookrooms:book_nest": T + "bookshelf.png", "minecraft:lantern": T + "lantern.png",
+         "bookrooms:chainwarden_lantern": T + "lantern.png", "bookrooms:marionette_lantern": T + "lantern.png"}
+LINKS = {"bookrooms:book_staff": "book-staff.html", "bookrooms:book_nest": "book-nest.html",
+         "bookrooms:chainwarden_lantern": "living-lanterns.html", "bookrooms:marionette_lantern": "living-lanterns.html"}
 EFFECTS = {"minecraft:poison": "Poison", "minecraft:wither": "Wither", "minecraft:freezing": "Freezing"}
 TAGS = {"#minecraft:enchantable/fire_aspect": "Swords, spears and maces"}
 RARITY = {10: "Common", 5: "Uncommon", 2: "Rare", 1: "Very rare"}
@@ -154,7 +159,7 @@ def note_of(entry):
 
 
 def shown_id(entry):
-    return "minecraft:enchanted_book" if "enchant" in json.dumps(entry.get("modifier", "")) else entry["name"]
+    return "minecraft:enchanted_book" if re.search(r"enchant_(randomly|with_levels)", json.dumps(entry.get("modifier", ""))) else entry["name"]
 
 
 def item_label(entry):
@@ -374,6 +379,69 @@ def ib_archivist():
     ], "Drag to turn it round")
 
 
+def seconds(ticks):
+    return num(ticks / 20)
+
+
+def ib_chainwarden():
+    c = "mob/ChainwardenEntity"
+    return infobox("Chainwarden", img_media("../shots/chainwarden.webp", "The Chainwarden: an iron cage on two legs round a lit lantern, with a helm and a heavy fist on a chain for each arm", shot=True), [
+        ("head", "Statistics"),
+        ("Behaviour", "Hostile"),
+        ("Health", hearts(D["cw_health"])),
+        ("Armour", num(java(c, "ARMOR"))),
+        ("Slam", hearts(D["cw_damage"]) + ", thrown upward"),
+        ("Chain pull", hearts(D["cw_pull"]) + ", dragged in"),
+        ("Pull range", f'{D["cw_pull_min"]} to {D["cw_follow"]} blocks, clear line'),
+        ("Size", f'{num(java(c, "WIDTH"))} × {num(java(c, "HEIGHT"))} blocks'),
+        ("Follows", f'Up to {D["cw_follow"]} blocks'),
+        ("Experience", num(java(c, "xpReward"))),
+        ("head", "Spawning"),
+        ("Sleeps as", '<a href="living-lanterns.html">An iron lantern</a>'),
+        ("How many", f'1 in {D["lantern_one_in"]} iron lanterns'),
+        ("head", "Drops"),
+        ("Killed", drops_cell("entities/chainwarden")),
+        ("head", "Technical"),
+        ("ID", code("bookrooms:chainwarden")),
+    ])
+
+
+def ib_marionette():
+    c = "mob/MarionetteEntity"
+    return infobox("Marionette", img_media("../shots/marionette.webp", "The Marionette: a jointed copper puppet hanging on strings under a copper lantern, on a chain from the ceiling", shot=True), [
+        ("head", "Statistics"),
+        ("Behaviour", "Hostile"),
+        ("Health", hearts(D["mar_health"])),
+        ("Strike", hearts(D["mar_damage"])),
+        ("Hoist", f'Lifts up to {D["mar_rise"]} blocks, then throws down'),
+        ("Size", f'{num(java(c, "WIDTH"))} × {num(java(c, "HEIGHT"))} blocks'),
+        ("Follows", f'Up to {num(java(c, "FOLLOW_RANGE"))} blocks, under its own ceiling'),
+        ("Experience", num(java(c, "xpReward"))),
+        ("head", "Spawning"),
+        ("Sleeps as", '<a href="living-lanterns.html">A copper lantern</a>'),
+        ("How many", f'1 in {D["lantern_one_in"]} copper lanterns'),
+        ("head", "Drops"),
+        ("Killed", drops_cell("entities/marionette")),
+        ("head", "Technical"),
+        ("ID", code("bookrooms:marionette")),
+    ])
+
+
+def ib_living_lanterns():
+    return infobox("Living lanterns", img_media(T + "lantern.png", "A living lantern: it looks just like a lantern"), [
+        ("head", "Blocks"),
+        ("Look like", "An iron lantern, a copper lantern"),
+        ("Hold", '<a href="chainwarden.html">Chainwarden</a>, <a href="marionette.html">Marionette</a>'),
+        ("Tool", "Pickaxe"),
+        ("Generate", f'1 in {D["lantern_one_in"]} iron lanterns, 1 in {D["lantern_one_in"]} copper ones'),
+        ("head", "Drops"),
+        ("Broken", "Itself with Silk Touch; otherwise its mob wakes"),
+        ("head", "Technical"),
+        ("IDs", code("bookrooms:chainwarden_lantern")),
+        ("", code("bookrooms:marionette_lantern")),
+    ])
+
+
 def ib_book_staff():
     return infobox("Book staff", img_media("img/book_staff.png", "The book staff: a wooden wand with a gold tip and a red bookmark ribbon"), [
         ("head", "Item"),
@@ -589,8 +657,11 @@ PAGES = [
         ("Lanterns", "Plain, soul and copper"), ("Lecterns", "Corners and dead ends"), ("Chiseled shelves", f'1 in {layout("CHISELED_ONE_IN")} wall columns'), ("Spawners", "The Webs only")], "spawner")},
     {"slug": "flying-book", "title": "Flying book", "group": "Mobs", "icon": "img/book_spawn_egg.png", "infobox": ib_flying_book},
     {"slug": "archivist", "title": "Archivist", "group": "Mobs", "icon": "img/archivist_spawn_egg.png", "infobox": ib_archivist},
+    {"slug": "chainwarden", "title": "Chainwarden", "group": "Mobs", "icon": "img/chainwarden_spawn_egg.png", "infobox": ib_chainwarden},
+    {"slug": "marionette", "title": "Marionette", "group": "Mobs", "icon": "img/marionette_spawn_egg.png", "infobox": ib_marionette},
     {"slug": "book-staff", "title": "Book staff", "group": "Items and blocks", "icon": "img/book_staff.png", "infobox": ib_book_staff},
     {"slug": "book-nest", "title": "Book nest", "group": "Items and blocks", "icon": T + "bookshelf.png", "infobox": ib_book_nest},
+    {"slug": "living-lanterns", "title": "Living lanterns", "group": "Items and blocks", "icon": T + "lantern.png", "infobox": ib_living_lanterns},
     {"slug": "enchantments", "title": "All enchantments", "group": "Enchantments", "icon": T + "enchanted_book.png", "infobox": ib_enchantments},
     *[{"slug": e, "title": name("bookrooms:" + e), "group": "Enchantments", "icon": T + "enchanted_book.png",
        "infobox": (lambda e=e: ib_enchantment(e)), "source": "enchantment", "ench": e} for e in ENCH],
@@ -614,6 +685,37 @@ D = {
     "book_damage": java("mob/BookEntity", "ATTACK_DAMAGE"),
     "book_xp": java("mob/BookEntity", "xpReward"),
     "archivist_health": java("mob/ArchivistEntity", "MAX_HEALTH"),
+    "lantern_one_in": num(java("Layout", "LIVING_LANTERN_ONE_IN")),
+    "lantern_rest": seconds(java("mob/Lanterns", "REST_TICKS")),
+    "cw_health": java("mob/ChainwardenEntity", "MAX_HEALTH"),
+    "cw_damage": java("mob/ChainwardenEntity", "ATTACK_DAMAGE"),
+    "cw_pull": java("mob/ChainwardenEntity", "PULL_DAMAGE"),
+    "cw_pull_min": num(java("mob/ChainwardenEntity", "PULL_MIN")),
+    "cw_follow": num(java("mob/ChainwardenEntity", "FOLLOW_RANGE")),
+    "cw_xp": num(java("mob/ChainwardenEntity", "xpReward")),
+    "cw_slam_wait": seconds(java("mob/ChainwardenEntity", "SLAM_WAIT")),
+    "cw_pull_wait": seconds(java("mob/ChainwardenEntity", "PULL_WAIT")),
+    "cw_pull_wait_max": seconds(java("mob/ChainwardenEntity", "PULL_WAIT") * 1.5),
+    "cw_drag_limit": seconds(java("mob/ChainwardenEntity", "DRAG_LIMIT")),
+    "cw_idle": seconds(java("mob/ChainwardenEntity", "IDLE_TICKS")),
+    "cw_settle": seconds(java("mob/ChainwardenEntity", "SETTLE_AFTER")),
+    "cw_ceiling": num(java("mob/ChainwardenEntity", "CEILING_REACH")),
+    "cw_width": num(java("mob/ChainwardenEntity", "WIDTH")),
+    "cw_height": num(java("mob/ChainwardenEntity", "HEIGHT")),
+    "mar_health": java("mob/MarionetteEntity", "MAX_HEALTH"),
+    "mar_damage": java("mob/MarionetteEntity", "ATTACK_DAMAGE"),
+    "mar_rise": num(java("mob/MarionetteEntity", "HOIST_MAX_RISE")),
+    "mar_throw": num(java("mob/MarionetteEntity", "THROW_FALL")),
+    "mar_xp": num(java("mob/MarionetteEntity", "xpReward")),
+    "mar_hoist_wait": seconds(java("mob/MarionetteEntity", "HOIST_WAIT")),
+    "mar_hoist_wait_max": seconds(java("mob/MarionetteEntity", "HOIST_WAIT") * 2),
+    "mar_hoist_first": seconds(java("mob/MarionetteEntity", "HOIST_WAIT") / 2),
+    "mar_min_drop": num(java("mob/MarionetteEntity", "MIN_DROP")),
+    "mar_max_drop": num(java("mob/MarionetteEntity", "MAX_DROP")),
+    "mar_idle": seconds(java("mob/MarionetteEntity", "IDLE_TICKS")),
+    "mar_give_up": seconds(java("mob/MarionetteEntity", "GIVE_UP_AFTER")),
+    "mar_forget": seconds(java("mob/MarionetteEntity", "FORGET_TICKS")),
+    "lantern_standing": num(java("mob/Lanterns", "STANDING_RANGE")),
     "archivist_damage": java("mob/ArchivistEntity", "ATTACK_DAMAGE"),
     "archivist_xp": java("mob/ArchivistEntity", "xpReward"),
     "archivist_follow": num(java("mob/ArchivistEntity", "FOLLOW_RANGE")),
@@ -753,7 +855,7 @@ def splice(text, marker, content):
 
 
 (out / "img").mkdir(parents=True, exist_ok=True)
-for item in ("book_staff", "book_spawn_egg", "archivist_spawn_egg"):
+for item in ("book_staff", "book_spawn_egg", "archivist_spawn_egg", "chainwarden_spawn_egg", "marionette_spawn_egg"):
     shutil.copy(root / f"assets/bookrooms/textures/item/{item}.png", out / f"img/{item}.png")
 written = set()
 for p in PAGES:

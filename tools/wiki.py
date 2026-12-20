@@ -475,6 +475,7 @@ def ib_book_staff():
         ("head", "Item"),
         ("Type", "Tool"),
         ("Durability", f'{D["staff_uses"]} uses, never breaks'),
+        ("Rarity", 'Rare (an aqua name)'),
         ("Stacks", "No"),
         ("Takes", "Unbreaking, Mending"),
         ("head", "Obtaining"),

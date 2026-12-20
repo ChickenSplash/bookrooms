@@ -292,7 +292,7 @@ public final class Bookrooms {
     /** Each loader calls this once, while items are being registered: 250 uses, as an iron tool; enchantable as one too. */
     public Item createBookStaff() {
         return new dev.chickensplash.bookrooms.mob.BookStaffItem(new Item.Properties().setId(ResourceKey.create(Registries.ITEM, BOOK_STAFF))
-            .durability(250).enchantable(14));
+            .durability(250).enchantable(14).rarity(net.minecraft.world.item.Rarity.RARE));
     }
 
     /** The book staff's menu of a player's books (see {@link dev.chickensplash.bookrooms.mob.BooksMenu}). */

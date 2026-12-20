@@ -753,7 +753,6 @@ D = {
     "sw_seek_height": num(java("mob/SoulwickEntity", "SEEK_HEIGHT")),
     "sw_visible": num(java("mob/SoulwickEntity", "VISIBLE_RANGE")),
     "sw_clear": num(java("mob/SoulwickEntity", "VISIBLE_RANGE") - java("mob/SoulwickEntity", "FADE_FROM")),
-    "sw_shelf_speed": pct(java("mob/SoulwickEntity", "SHELF_SPEED")),
     "sw_roam": seconds(java("mob/SoulwickEntity", "ROAM_TICKS")),
     "sw_roam_max": seconds(java("mob/SoulwickEntity", "ROAM_TICKS") * 2),
     "sw_idle": seconds(java("mob/SoulwickEntity", "IDLE_TICKS")),

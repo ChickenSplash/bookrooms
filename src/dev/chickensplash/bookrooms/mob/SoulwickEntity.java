@@ -60,7 +60,7 @@ import net.minecraft.world.phys.shapes.VoxelShape;
  * <p><b>A ghost.</b> It walks through bookshelves (and chiseled ones, and book nests) as through air
  * ({@link #passesThrough}, kept by EntityCollisionContextMixin), and finds its way through them too
  * ({@link ShelfWalkNodeEvaluator}); everything else it goes round as any walker does, so it never goes from one floor
- * to another but by the stairs. Inside a shelf it is slower (SHELF_SPEED), can't strike, and sheds soul particles,
+ * to another but by the stairs. Inside a shelf it can't strike and sheds soul particles,
  * the one sign of it beyond its sight. Players only see it from VISIBLE_RANGE blocks or nearer, faintly (its
  * renderer); further off it is not drawn at all.
  *
@@ -83,7 +83,7 @@ public final class SoulwickEntity extends Monster implements LanternMob {
     /** How far it hunts: what it sees this near. The other living lanterns hunt to 32. */
     public static final int FOLLOW = 32;
     public static final AttributeSupplier ATTRIBUTES = Monster.createMonsterAttributes()
-        .add(Attributes.MAX_HEALTH, 30)
+        .add(Attributes.MAX_HEALTH, 20)
         .add(Attributes.ATTACK_DAMAGE, 5)
         .add(Attributes.MOVEMENT_SPEED, 0.21)
         .add(Attributes.STEP_HEIGHT, 1)
@@ -105,8 +105,6 @@ public final class SoulwickEntity extends Monster implements LanternMob {
     public static final double VISIBLE_RANGE = 5, FADE_FROM = 2;
     /** How fast it drifts down, blocks a tick. */
     private static final double DRIFT_SPEED = 0.08;
-    /** Its speed inside a shelf, as a share of its own. */
-    private static final float SHELF_SPEED = 0.6f;
     private static final byte SLASH_EVENT = 4;
     /** The claw: reach (to its prey's edge), wait between, and the Slowness it leaves (ticks). */
     private static final double SLASH_REACH = 1.6;
@@ -234,12 +232,6 @@ public final class SoulwickEntity extends Monster implements LanternMob {
                 return new PathFinder(nodeEvaluator, maxVisitedNodes);
             }
         };
-    }
-
-    /** Slower in a shelf. */
-    @Override
-    public void setSpeed(float speed) {
-        super.setSpeed(kind() == NORMAL && inShelf() ? speed * SHELF_SPEED : speed);
     }
 
     /** It never jumps inside a shelf: that would lift its feet over the shelf below and stand it up in the wall. */
@@ -553,6 +545,10 @@ public final class SoulwickEntity extends Monster implements LanternMob {
     @Override
     protected void readAdditionalSaveData(ValueInput in) {
         super.readAdditionalSaveData(in);
+        // One saved before its health changed comes back with today's.
+        var health = getAttribute(Attributes.MAX_HEALTH);
+        if (health != null) health.setBaseValue(ATTRIBUTES.getBaseValue(Attributes.MAX_HEALTH));
+        if (getHealth() > getMaxHealth()) setHealth(getMaxHealth());
         setKind(in.getByteOr("Kind", NORMAL));
         kindAge = in.getIntOr("KindAge", 0);
         idle = in.getIntOr("Idle", 0);

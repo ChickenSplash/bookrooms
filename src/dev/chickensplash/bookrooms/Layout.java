@@ -682,8 +682,9 @@ final class Layout {
             int x0 = gx * LANTERN_GRID, z0 = gz * LANTERN_GRID;
             Zone zone = zone(seed, Math.floorDiv(x0, REGION), Math.floorDiv(z0, REGION), level);
             if (r.nextDouble() >= zone.lantern) return NONE;
-            int roll = r.nextInt(20);
-            int kind = roll < 16 ? LANTERN : roll < 18 ? SOUL_LANTERN : COPPER_LANTERN + r.nextInt(4);
+            // Plain 6 in 10, soul 2 in 10, copper 2 in 10.
+            int roll = r.nextInt(10);
+            int kind = roll < 6 ? LANTERN : roll < 8 ? SOUL_LANTERN : COPPER_LANTERN + r.nextInt(4);
             // Try the middle part of the square from a random start, so narrow corridors get one too.
             int side = LANTERN_GRID - 2 * LANTERN_MARGIN, start = r.nextInt(side * side);
             for (int i = 0; i < side * side; i++) {

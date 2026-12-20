@@ -447,7 +447,7 @@ public final class SoulwickEntity extends Monster implements LanternMob {
         slashTicks = 0;
         slashWait = SLASH_WAIT;
         level.broadcastEntityEvent(this, SLASH_EVENT);
-        playSound(SoundEvents.VEX_CHARGE, 0.8f, 0.6f);
+        playSound(SoundEvents.SOUL_ESCAPE.value(), 1, 1.3f);
     }
 
     /** The claw lands: what it is fighting, if still in reach and in sight, is hit and chilled. */
@@ -585,14 +585,15 @@ public final class SoulwickEntity extends Monster implements LanternMob {
         return 0.5f + random.nextFloat() * 0.2f;
     }
 
+    /** Every sound it makes is the soul's escape (the soul particle's whoosh), at different pitches. */
     @Override
     protected SoundEvent getHurtSound(DamageSource source) {
-        return SoundEvents.VEX_HURT;
+        return SoundEvents.SOUL_ESCAPE.value();
     }
 
     @Override
     protected SoundEvent getDeathSound() {
-        return SoundEvents.VEX_DEATH;
+        return SoundEvents.SOUL_ESCAPE.value();
     }
 
     /** It has no feet to step with. */

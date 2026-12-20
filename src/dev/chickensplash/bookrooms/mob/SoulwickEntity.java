@@ -307,7 +307,7 @@ public final class SoulwickEntity extends Monster implements LanternMob {
         flicker(level);
         switch (kind()) {
             case DRIFTING -> {
-                if (kindAge == 1) playSound(SoundEvents.SOUL_ESCAPE.value(), 0.6f, 0.7f);
+                if (kindAge == 1) playSound(Bookrooms.SOULWICK_STIR, 1, 0.7f);
                 setDeltaMovement(0, -DRIFT_SPEED, 0);
                 if (onGround() || kindAge > DRIFT_LIMIT) {
                     setDeltaMovement(Vec3.ZERO);
@@ -315,18 +315,18 @@ public final class SoulwickEntity extends Monster implements LanternMob {
                 }
             }
             case EMERGING -> {
-                if (kindAge % 6 == 1) playSound(SoundEvents.SOUL_ESCAPE.value(), 0.5f, 0.6f + kindAge * 0.02f);
+                if (kindAge % 6 == 1) playSound(Bookrooms.SOULWICK_STIR, 1, 0.6f + kindAge * 0.02f);
                 if (kindAge % 3 == 0) level.sendParticles(ParticleTypes.SOUL, getX(), getY() + 0.3, getZ(), 1, 0.2, 0.3, 0.2, 0.01);
                 if (kindAge >= EMERGE_TICKS) setKind(NORMAL);
             }
             case RISING -> {
                 setDeltaMovement(Vec3.ZERO);
                 setPos(getX(), Mth.lerp(Math.min(1, kindAge / (double) RISE_TICKS), riseFrom, roost == null ? riseFrom : roost.getY()), getZ());
-                if (kindAge % 6 == 1) playSound(SoundEvents.SOUL_ESCAPE.value(), 0.5f, 1.2f - kindAge * 0.015f);
+                if (kindAge % 6 == 1) playSound(Bookrooms.SOULWICK_STIR, 1, 1.2f - kindAge * 0.015f);
                 if (kindAge >= RISE_TICKS) sleep(level, roost, true);
             }
             case SETTLING -> {
-                if (kindAge % 6 == 1) playSound(SoundEvents.SOUL_ESCAPE.value(), 0.4f, 0.8f);
+                if (kindAge % 6 == 1) playSound(Bookrooms.SOULWICK_STIR, 1, 0.8f);
                 if (kindAge >= SETTLE_TICKS) sleep(level, blockPosition(), false);
             }
             default -> awake(level);
@@ -336,7 +336,7 @@ public final class SoulwickEntity extends Monster implements LanternMob {
     /** It turns into its lantern at pos. Where it can't (something is in the way by now) it is a Soulwick a while longer. */
     private void sleep(ServerLevel level, BlockPos pos, boolean hanging) {
         if (pos != null && Lanterns.hang(level, pos, lantern(hanging), this)) {
-            playSound(SoundEvents.SOUL_ESCAPE.value(), 0.6f, 1.4f);
+            playSound(Bookrooms.SOULWICK_STIR, 1, 1.4f);
             // As a soul lantern being put up (the same sounds as a lantern), as the other two do going back in.
             Blocks.SOUL_LANTERN.defaultBlockState().getSounds(level).placeSound()
                 .ifPresent(sound -> level.playSound(null, pos, sound.value(), getSoundSource(), 1, 0.8f));
@@ -439,7 +439,7 @@ public final class SoulwickEntity extends Monster implements LanternMob {
         slashTicks = 0;
         slashWait = SLASH_WAIT;
         level.broadcastEntityEvent(this, SLASH_EVENT);
-        playSound(SoundEvents.SOUL_ESCAPE.value(), 1, 1.3f);
+        playSound(Bookrooms.SOULWICK_CLAW, 1, 1.3f);
     }
 
     /** The claw lands: what it is fighting, if still in reach and in sight, is hit and chilled. */
@@ -563,7 +563,7 @@ public final class SoulwickEntity extends Monster implements LanternMob {
 
     @Override
     protected SoundEvent getAmbientSound() {
-        return kind() == NORMAL ? SoundEvents.SOUL_ESCAPE.value() : null;
+        return kind() == NORMAL ? Bookrooms.SOULWICK_AMBIENT : null;
     }
 
     @Override
@@ -572,24 +572,19 @@ public final class SoulwickEntity extends Monster implements LanternMob {
     }
 
     @Override
-    protected float getSoundVolume() {
-        return 0.5f;
-    }
-
-    @Override
     public float getVoicePitch() {
         return 0.5f + random.nextFloat() * 0.2f;
     }
 
-    /** Every sound it makes is the soul's escape (the soul particle's whoosh), at different pitches. */
+    /** Its sounds are its own (Bookrooms.SOULWICK_*), at different pitches. */
     @Override
     protected SoundEvent getHurtSound(DamageSource source) {
-        return SoundEvents.SOUL_ESCAPE.value();
+        return Bookrooms.SOULWICK_HURT;
     }
 
     @Override
     protected SoundEvent getDeathSound() {
-        return SoundEvents.SOUL_ESCAPE.value();
+        return Bookrooms.SOULWICK_DEATH;
     }
 
     /** It has no feet to step with. */

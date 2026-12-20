@@ -297,6 +297,21 @@ public final class Bookrooms {
 
     /** The book staff's menu of a player's books (see {@link dev.chickensplash.bookrooms.mob.BooksMenu}). */
     public static final Identifier BOOKS_MENU = Identifier.fromNamespaceAndPath(ID, "books");
+
+    /**
+     * The Soulwick's own sounds (assets/bookrooms/sounds.json says which files they play: for now the game's Soul
+     * Speed whooshes at full volume, where the game's own soul escape plays them at a quarter). Swap the files
+     * there to give it new ones, with no code change.
+     */
+    public static final net.minecraft.sounds.SoundEvent SOULWICK_AMBIENT = sound("entity.soulwick.ambient"),
+        SOULWICK_HURT = sound("entity.soulwick.hurt"), SOULWICK_DEATH = sound("entity.soulwick.death"),
+        SOULWICK_CLAW = sound("entity.soulwick.claw"), SOULWICK_STIR = sound("entity.soulwick.stir");
+    /** Every sound of the mod's own, for the loaders to register. */
+    public static final List<net.minecraft.sounds.SoundEvent> SOUNDS = List.of(SOULWICK_AMBIENT, SOULWICK_HURT, SOULWICK_DEATH, SOULWICK_CLAW, SOULWICK_STIR);
+
+    private static net.minecraft.sounds.SoundEvent sound(String name) {
+        return net.minecraft.sounds.SoundEvent.createVariableRangeEvent(Identifier.fromNamespaceAndPath(ID, name));
+    }
     private static net.minecraft.world.inventory.MenuType<dev.chickensplash.bookrooms.mob.BooksMenu> booksMenu;
 
     /**

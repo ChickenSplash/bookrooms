@@ -46,5 +46,10 @@
   "bookrooms.staff.too_many": "You already have %s flying books, the most anyone can",
   "bookrooms.awakening.bound": "Bound to %s",
   "bookrooms.books.uses": "Staff: %s uses left · 1 per order",
-  "bookrooms.books.worn_out": "Staff worn out: mend it to give orders"
+  "bookrooms.books.worn_out": "Staff worn out: mend it to give orders",
+  "subtitles.bookrooms.soulwick.ambient": "Soulwick whispers",
+  "subtitles.bookrooms.soulwick.hurt": "Soulwick hurts",
+  "subtitles.bookrooms.soulwick.death": "Soulwick fades",
+  "subtitles.bookrooms.soulwick.claw": "Soulwick claws",
+  "subtitles.bookrooms.soulwick.stir": "Soulwick stirs"
 }

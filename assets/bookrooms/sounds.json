@@ -1,0 +1,222 @@
+{
+  "entity.soulwick.ambient": {
+    "sounds": [
+      {
+        "name": "minecraft:enchant/soulspeed/soulspeed1"
+      },
+      {
+        "name": "minecraft:enchant/soulspeed/soulspeed2"
+      },
+      {
+        "name": "minecraft:enchant/soulspeed/soulspeed3"
+      },
+      {
+        "name": "minecraft:enchant/soulspeed/soulspeed4"
+      },
+      {
+        "name": "minecraft:enchant/soulspeed/soulspeed5"
+      },
+      {
+        "name": "minecraft:enchant/soulspeed/soulspeed6"
+      },
+      {
+        "name": "minecraft:enchant/soulspeed/soulspeed7"
+      },
+      {
+        "name": "minecraft:enchant/soulspeed/soulspeed8"
+      },
+      {
+        "name": "minecraft:enchant/soulspeed/soulspeed9"
+      },
+      {
+        "name": "minecraft:enchant/soulspeed/soulspeed10"
+      },
+      {
+        "name": "minecraft:enchant/soulspeed/soulspeed11"
+      },
+      {
+        "name": "minecraft:enchant/soulspeed/soulspeed12"
+      },
+      {
+        "name": "minecraft:enchant/soulspeed/soulspeed13"
+      }
+    ],
+    "subtitle": "subtitles.bookrooms.soulwick.ambient"
+  },
+  "entity.soulwick.hurt": {
+    "sounds": [
+      {
+        "name": "minecraft:enchant/soulspeed/soulspeed1"
+      },
+      {
+        "name": "minecraft:enchant/soulspeed/soulspeed2"
+      },
+      {
+        "name": "minecraft:enchant/soulspeed/soulspeed3"
+      },
+      {
+        "name": "minecraft:enchant/soulspeed/soulspeed4"
+      },
+      {
+        "name": "minecraft:enchant/soulspeed/soulspeed5"
+      },
+      {
+        "name": "minecraft:enchant/soulspeed/soulspeed6"
+      },
+      {
+        "name": "minecraft:enchant/soulspeed/soulspeed7"
+      },
+      {
+        "name": "minecraft:enchant/soulspeed/soulspeed8"
+      },
+      {
+        "name": "minecraft:enchant/soulspeed/soulspeed9"
+      },
+      {
+        "name": "minecraft:enchant/soulspeed/soulspeed10"
+      },
+      {
+        "name": "minecraft:enchant/soulspeed/soulspeed11"
+      },
+      {
+        "name": "minecraft:enchant/soulspeed/soulspeed12"
+      },
+      {
+        "name": "minecraft:enchant/soulspeed/soulspeed13"
+      }
+    ],
+    "subtitle": "subtitles.bookrooms.soulwick.hurt"
+  },
+  "entity.soulwick.death": {
+    "sounds": [
+      {
+        "name": "minecraft:enchant/soulspeed/soulspeed1"
+      },
+      {
+        "name": "minecraft:enchant/soulspeed/soulspeed2"
+      },
+      {
+        "name": "minecraft:enchant/soulspeed/soulspeed3"
+      },
+      {
+        "name": "minecraft:enchant/soulspeed/soulspeed4"
+      },
+      {
+        "name": "minecraft:enchant/soulspeed/soulspeed5"
+      },
+      {
+        "name": "minecraft:enchant/soulspeed/soulspeed6"
+      },
+      {
+        "name": "minecraft:enchant/soulspeed/soulspeed7"
+      },
+      {
+        "name": "minecraft:enchant/soulspeed/soulspeed8"
+      },
+      {
+        "name": "minecraft:enchant/soulspeed/soulspeed9"
+      },
+      {
+        "name": "minecraft:enchant/soulspeed/soulspeed10"
+      },
+      {
+        "name": "minecraft:enchant/soulspeed/soulspeed11"
+      },
+      {
+        "name": "minecraft:enchant/soulspeed/soulspeed12"
+      },
+      {
+        "name": "minecraft:enchant/soulspeed/soulspeed13"
+      }
+    ],
+    "subtitle": "subtitles.bookrooms.soulwick.death"
+  },
+  "entity.soulwick.claw": {
+    "sounds": [
+      {
+        "name": "minecraft:enchant/soulspeed/soulspeed1"
+      },
+      {
+        "name": "minecraft:enchant/soulspeed/soulspeed2"
+      },
+      {
+        "name": "minecraft:enchant/soulspeed/soulspeed3"
+      },
+      {
+        "name": "minecraft:enchant/soulspeed/soulspeed4"
+      },
+      {
+        "name": "minecraft:enchant/soulspeed/soulspeed5"
+      },
+      {
+        "name": "minecraft:enchant/soulspeed/soulspeed6"
+      },
+      {
+        "name": "minecraft:enchant/soulspeed/soulspeed7"
+      },
+      {
+        "name": "minecraft:enchant/soulspeed/soulspeed8"
+      },
+      {
+        "name": "minecraft:enchant/soulspeed/soulspeed9"
+      },
+      {
+        "name": "minecraft:enchant/soulspeed/soulspeed10"
+      },
+      {
+        "name": "minecraft:enchant/soulspeed/soulspeed11"
+      },
+      {
+        "name": "minecraft:enchant/soulspeed/soulspeed12"
+      },
+      {
+        "name": "minecraft:enchant/soulspeed/soulspeed13"
+      }
+    ],
+    "subtitle": "subtitles.bookrooms.soulwick.claw"
+  },
+  "entity.soulwick.stir": {
+    "sounds": [
+      {
+        "name": "minecraft:enchant/soulspeed/soulspeed1"
+      },
+      {
+        "name": "minecraft:enchant/soulspeed/soulspeed2"
+      },
+      {
+        "name": "minecraft:enchant/soulspeed/soulspeed3"
+      },
+      {
+        "name": "minecraft:enchant/soulspeed/soulspeed4"
+      },
+      {
+        "name": "minecraft:enchant/soulspeed/soulspeed5"
+      },
+      {
+        "name": "minecraft:enchant/soulspeed/soulspeed6"
+      },
+      {
+        "name": "minecraft:enchant/soulspeed/soulspeed7"
+      },
+      {
+        "name": "minecraft:enchant/soulspeed/soulspeed8"
+      },
+      {
+        "name": "minecraft:enchant/soulspeed/soulspeed9"
+      },
+      {
+        "name": "minecraft:enchant/soulspeed/soulspeed10"
+      },
+      {
+        "name": "minecraft:enchant/soulspeed/soulspeed11"
+      },
+      {
+        "name": "minecraft:enchant/soulspeed/soulspeed12"
+      },
+      {
+        "name": "minecraft:enchant/soulspeed/soulspeed13"
+      }
+    ],
+    "subtitle": "subtitles.bookrooms.soulwick.stir"
+  }
+}

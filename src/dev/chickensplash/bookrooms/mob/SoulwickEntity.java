@@ -102,7 +102,7 @@ public final class SoulwickEntity extends Monster implements LanternMob {
     /** The claw: its length and the tick it lands. */
     public static final int SLASH_TICKS = 14, SLASH_HIT = 6;
     /** Players see it from this near, fully from FADE_FROM nearer than that (its renderer). */
-    public static final double VISIBLE_RANGE = 12, FADE_FROM = 4;
+    public static final double VISIBLE_RANGE = 5, FADE_FROM = 2;
     /** How fast it drifts down, blocks a tick. */
     private static final double DRIFT_SPEED = 0.08;
     /** Its speed inside a shelf, as a share of its own. */
@@ -256,11 +256,14 @@ public final class SoulwickEntity extends Monster implements LanternMob {
 
     // ---- waking ----
 
-    /** Room to come out where its lantern would come down, shelves being no obstacle. */
+    /**
+     * Room to come out where its lantern would come down, shelves being no obstacle, nor the lantern itself (still
+     * there when this is asked: a standing one is in the way of the body that replaces it, as the Chainwarden's is).
+     */
     @Override
     public boolean hasRoom(ServerLevel level, BlockPos lantern, BlockState state) {
         double floor = state.getValue(LanternBlock.HANGING) ? floorUnder(level, lantern) : lantern.getY();
-        return !Double.isNaN(floor) && fits(level, lantern.getX() + 0.5, floor, lantern.getZ() + 0.5);
+        return !Double.isNaN(floor) && fits(level, lantern.getX() + 0.5, floor, lantern.getZ() + 0.5, lantern);
     }
 
     /** The top of the first thing to stand on under a block, or NaN within MAX_DROP. */
@@ -274,12 +277,12 @@ public final class SoulwickEntity extends Monster implements LanternMob {
         return Double.NaN;
     }
 
-    /** Whether it could stand here: nothing it can't pass through where its body would be. */
-    private static boolean fits(ServerLevel level, double x, double y, double z) {
+    /** Whether it could stand here: nothing it can't pass through where its body would be (but the block at ignore, if given). */
+    private static boolean fits(ServerLevel level, double x, double y, double z, BlockPos ignore) {
         AABB box = STANDING.makeBoundingBox(x, y, z).deflate(0.01, 0, 0.01).setMinY(y + 0.01);
         for (BlockPos pos : BlockPos.betweenClosed(BlockPos.containing(box.minX, box.minY, box.minZ), BlockPos.containing(box.maxX, box.maxY, box.maxZ))) {
             BlockState state = level.getBlockState(pos);
-            if (isShelf(state)) continue;
+            if (isShelf(state) || pos.equals(ignore)) continue;
             VoxelShape shape = state.getCollisionShape(level, pos);
             if (!shape.isEmpty() && shape.move(pos).bounds().intersects(box)) return false;
         }
@@ -342,6 +345,9 @@ public final class SoulwickEntity extends Monster implements LanternMob {
     private void sleep(ServerLevel level, BlockPos pos, boolean hanging) {
         if (pos != null && Lanterns.hang(level, pos, lantern(hanging), this)) {
             playSound(SoundEvents.SOUL_ESCAPE.value(), 0.6f, 1.4f);
+            // As a soul lantern being put up (the same sounds as a lantern), as the other two do going back in.
+            Blocks.SOUL_LANTERN.defaultBlockState().getSounds(level).placeSound()
+                .ifPresent(sound -> level.playSound(null, pos, sound.value(), getSoundSource(), 1, 0.8f));
             return;
         }
         if (kind() == RISING) setPos(getX(), riseFrom, getZ());
@@ -469,7 +475,7 @@ public final class SoulwickEntity extends Monster implements LanternMob {
         if (!Lanterns.canHang(level, pos, lantern(true))) return false;
         double floor = floorUnder(level, pos);
         return !Double.isNaN(floor) && pos.getY() + 1 - floor >= HEIGHT && pos.getY() - floor <= CEILING_REACH
-            && !isShelf(level.getBlockState(BlockPos.containing(pos.getX(), floor, pos.getZ()))) && fits(level, pos.getX() + 0.5, floor, pos.getZ() + 0.5);
+            && !isShelf(level.getBlockState(BlockPos.containing(pos.getX(), floor, pos.getZ()))) && fits(level, pos.getX() + 0.5, floor, pos.getZ() + 0.5, null);
     }
 
     /** The block to hang in over a column, looking up from about its own feet, or null. */

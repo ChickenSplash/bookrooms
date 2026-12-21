@@ -1,7 +1,6 @@
 # Publishing a GitHub release uploads its three jars to Modrinth and CurseForge, one version per
 # loader (<version>+fabric, <version>+neoforge, <version>+forge), with the release notes as the changelog.
-# Nothing is built here: the jars are the ones attached to the release (build.sh needs a
-# Minecraft server's jars, so it runs locally). Secrets: MODRINTH_TOKEN (Modrinth PAT with Create
+# Nothing is built here: the jars are the ones attached to the release, built and tried locally. Secrets: MODRINTH_TOKEN (Modrinth PAT with Create
 # versions, Read projects, Read versions) and CURSEFORGE_TOKEN (CurseForge author API token).
 name: Publish to Modrinth and CurseForge
 

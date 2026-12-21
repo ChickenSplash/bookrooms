@@ -6,3 +6,7 @@ dev/data/
 .env
 __pycache__/
 test-forge/data/
+.gradle/
+buildSrc/build/
+# Stonecutter's per-version projects: only their build output lives there.
+versions/

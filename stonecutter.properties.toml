@@ -1,0 +1,18 @@
+# What each Minecraft version and loader builds against. Read in the build scripts as
+# sc.properties["..."]; a [loader."version"] table adds to (and wins over) a ["version"] one.
+
+["26.4"]
+# The game's resource and data pack formats, for Forge's pack.mcmeta.
+pack.min = 104
+pack.max = 129
+
+[fabric."26.4"]
+deps.fabric_loader = "0.20.1"
+deps.fabric_api = "0.169.3+26.4"
+loomx.loom_version = "1.20.2"
+
+[neoforge."26.4"]
+deps.neoforge = "26.4.0.19-beta"
+
+[forge."26.4"]
+deps.forge = "26.4-67.0.6"

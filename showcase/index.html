@@ -137,9 +137,9 @@ p{max-width:62ch}
 
 <section class="band alt" id="trailer">
   <div class="in">
-    <h2>Watch the trailer</h2>
-    <a class="trailer" id="trailer-link" href="https://www.youtube.com/watch?v=v54zYLFuDqY" data-video="v54zYLFuDqY">
-      <img src="trailer.webp" width="1280" height="720" alt="The Archivist rearing up in a corridor of bookshelves with books flying at the camera, and the words: Don't break the shelves">
+    <h2>Watch the video</h2>
+    <a class="trailer" id="trailer-link" href="https://www.youtube.com/watch?v=Zq9Tc1OKExg" data-video="Zq9Tc1OKExg">
+      <img src="video.webp" width="1280" height="720" alt="An Archivist standing at the end of a long corridor of bookshelves under a soul lantern, and the words: A new dimension">
       <span class="btn main"><svg viewBox="0 0 10 10" aria-hidden="true"><path d="M1 0l9 5-9 5z"/></svg>Play</span>
     </a>
   </div>
@@ -260,14 +260,14 @@ p{max-width:62ch}
 <!-- /site-footer -->
 
 <script>
-// The trailer: a picture and a link to YouTube until it is clicked, then the player in its place
+// The video: a picture and a link to YouTube until it is clicked, then the player in its place
 // (nothing is loaded from YouTube before that). The web server must allow the frame: its
 // Content-Security-Policy needs frame-src https://www.youtube-nocookie.com.
 document.getElementById('trailer-link').addEventListener('click', e => {
   const a = e.currentTarget, f = document.createElement('iframe');
   e.preventDefault();
   f.src = 'https://www.youtube-nocookie.com/embed/' + a.dataset.video + '?autoplay=1&rel=0';
-  f.title = 'Bookrooms trailer';
+  f.title = 'Bookrooms video';
   f.referrerPolicy = 'strict-origin-when-cross-origin';   // YouTube refuses to play without a referrer (the site sends none by default)
   f.allow = 'autoplay; encrypted-media; picture-in-picture; fullscreen';
   f.allowFullscreen = true;

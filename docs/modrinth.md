@@ -2,7 +2,7 @@
 
 ![A lantern-lit room of bookshelves with a dark corridor beyond](https://raw.githubusercontent.com/ChickenSplash/bookrooms/main/showcase/shots/room.webp)
 
-### 🌐 [Website and screenshots](https://minecraft-mods.chickensplash.dpdns.org/bookrooms/) · 📖 [Wiki](https://minecraft-mods.chickensplash.dpdns.org/bookrooms/wiki/)
+### ▶️ [Watch the video](https://www.youtube.com/watch?v=Zq9Tc1OKExg) · 🌐 [Website and screenshots](https://minecraft-mods.chickensplash.dpdns.org/bookrooms/) · 📖 [Wiki](https://minecraft-mods.chickensplash.dpdns.org/bookrooms/wiki/)
 
 ## Getting in
 

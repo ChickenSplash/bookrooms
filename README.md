@@ -6,9 +6,9 @@ A mod for Minecraft 26.4, for Fabric, NeoForge and Forge, that adds the Bookroom
 
 **Vanilla plus.** Install it on the server and on every player's client. Apart from the portal block, everything is built from vanilla blocks, so a world stays vanilla if the mod is removed.
 
-[![Watch the trailer: the Archivist rearing up among flying books, with the words "Don't break the shelves"](showcase/trailer.webp)](https://www.youtube.com/watch?v=v54zYLFuDqY)
+[![Watch the video: an Archivist at the end of a corridor of bookshelves, with the words "A new dimension"](showcase/video.webp)](https://www.youtube.com/watch?v=Zq9Tc1OKExg)
 
-**[Watch the trailer on YouTube](https://www.youtube.com/watch?v=v54zYLFuDqY)** · **[See the website and screenshots](https://minecraft-mods.chickensplash.dpdns.org/bookrooms/)** · **[Read the wiki](https://minecraft-mods.chickensplash.dpdns.org/bookrooms/wiki/)**
+**[Watch the video on YouTube](https://www.youtube.com/watch?v=Zq9Tc1OKExg)** · **[See the website and screenshots](https://minecraft-mods.chickensplash.dpdns.org/bookrooms/)** · **[Read the wiki](https://minecraft-mods.chickensplash.dpdns.org/bookrooms/wiki/)**
 
 ![A lectern in a long corridor](showcase/shots/lectern.webp)
 

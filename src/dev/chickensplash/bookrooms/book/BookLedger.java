@@ -1,5 +1,6 @@
 package dev.chickensplash.bookrooms.book;
 
+import dev.chickensplash.bookrooms.compat.Compat;
 import dev.chickensplash.bookrooms.compat.Tags;
 import dev.chickensplash.bookrooms.Bookrooms;
 
@@ -126,7 +127,10 @@ public final class BookLedger {
         e.name = Tags.read(tag, "CustomName", ComponentSerialization.CODEC).map(Component::getString).orElse(null);
         //?} else {
         /*// Saved as JSON text before 1.21.5.
+        //? if >1.20.1 {
         Component name = Tags.string(tag, "CustomName").map(json -> Component.Serializer.fromJson(json, level.registryAccess())).orElse(null);
+        //?} else
+        //Component name = Tags.string(tag, "CustomName").map(Component.Serializer::fromJson).orElse(null);
         e.name = name == null ? null : name.getString();
         *///?}
         e.ribbon = BookEntity.ribbonOf(tag).getId();
@@ -212,7 +216,7 @@ public final class BookLedger {
                 e.mode = BookEntity.Mode.of(o.get("mode").getAsString());
                 e.health = o.get("health").getAsFloat();
                 e.maxHealth = o.get("max_health").getAsFloat();
-                e.dimension = ResourceKey.create(Registries.DIMENSION, Identifier.parse(o.get("dimension").getAsString()));
+                e.dimension = ResourceKey.create(Registries.DIMENSION, Compat.id(o.get("dimension").getAsString()));
                 e.pos = new Vec3(o.get("x").getAsDouble(), o.get("y").getAsDouble(), o.get("z").getAsDouble());
                 if (o.has("nest")) e.nest = BlockPos.of(o.get("nest").getAsLong());
                 if (o.has("ability")) {

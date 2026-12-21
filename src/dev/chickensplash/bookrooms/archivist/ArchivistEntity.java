@@ -24,6 +24,7 @@ import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityDimensions;
+import dev.chickensplash.bookrooms.compat.Dimensions;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Pose;
@@ -82,11 +83,17 @@ public final class ArchivistEntity extends Monster {
 
     /** Added to its speed while it has prey, as an enderman's boost when it is angry (0.15 there). */
     public static final double ANGRY_SPEED = 0.05;
-    private static final Identifier ANGRY_SPEED_ID = Identifier.fromNamespaceAndPath(Bookrooms.ID, "archivist_angry");
+    //? if >=1.21 {
+    private static final Identifier ANGRY_SPEED_ID = Bookrooms.id("archivist_angry");
+    //?} else {
+    /*// (Before 1.21 a modifier is known by a UUID.)
+    private static final AttributeModifier ANGRY_SPEED_MODIFIER = new AttributeModifier(
+        java.util.UUID.fromString("3f1d5a55-5689-53c4-940e-7da86cfd721a"), "bookrooms:archivist_angry", ANGRY_SPEED, AttributeModifier.Operation.ADDITION);
+    *///?}
 
     public static final float HEIGHT = 2.9f, CRAWL_HEIGHT = 1.9f, WIDTH = 0.6f;
-    private static final EntityDimensions STANDING = EntityDimensions.scalable(WIDTH, HEIGHT).withEyeHeight(2.55f);
-    private static final EntityDimensions CRAWL = EntityDimensions.scalable(WIDTH, CRAWL_HEIGHT).withEyeHeight(1.3f);
+    private static final EntityDimensions STANDING = Dimensions.eyed(EntityDimensions.scalable(WIDTH, HEIGHT), 2.55f);
+    private static final EntityDimensions CRAWL = Dimensions.eyed(EntityDimensions.scalable(WIDTH, CRAWL_HEIGHT), 1.3f);
 
     /** What it is doing besides living: coming out of a shelf, or going back into one. */
     public static final byte NORMAL = 0, EMERGING = 1, LEAVING = 2, HIDDEN = 3;
@@ -151,8 +158,14 @@ public final class ArchivistEntity extends Monster {
     }
 
     @Override
+    //? if >=1.20.5 {
     protected void defineSynchedData(SynchedEntityData.Builder builder) {
         super.defineSynchedData(builder);
+    //?} else {
+    /*protected void defineSynchedData() {
+        super.defineSynchedData();
+        var builder = new dev.chickensplash.bookrooms.compat.SynchedData(entityData);
+    *///?}
         builder.define(CRAWLING, false);
         builder.define(STATE, NORMAL);
     }
@@ -181,6 +194,13 @@ public final class ArchivistEntity extends Monster {
     protected EntityDimensions getDefaultDimensions(Pose pose) {
         return ready && isCrawling() ? CRAWL : STANDING;
     }
+
+    //? if <1.20.5 {
+    /*@Override
+    protected float getStandingEyeHeight(Pose pose, EntityDimensions dimensions) {
+        return dev.chickensplash.bookrooms.compat.Dimensions.eyeHeight(dimensions, super.getStandingEyeHeight(pose, dimensions));
+    }
+    *///?}
 
     /** Routes are planned for a body 2 blocks high: it crawls wherever it can't stand. */
     @Override
@@ -251,10 +271,17 @@ public final class ArchivistEntity extends Monster {
         byte state = state();
         LivingEntity target = getTarget();
         AttributeInstance speed = getAttribute(Attributes.MOVEMENT_SPEED);
+        //? if >=1.21 {
         if (speed != null && (target != null) != speed.hasModifier(ANGRY_SPEED_ID)) {
             if (target == null) speed.removeModifier(ANGRY_SPEED_ID);
             else speed.addTransientModifier(new AttributeModifier(ANGRY_SPEED_ID, ANGRY_SPEED, AttributeModifier.Operation.ADD_VALUE));
         }
+        //?} else {
+        /*if (speed != null && (target != null) != speed.hasModifier(ANGRY_SPEED_MODIFIER)) {
+            if (target == null) speed.removeModifier(ANGRY_SPEED_MODIFIER.getId());
+            else speed.addTransientModifier(ANGRY_SPEED_MODIFIER);
+        }
+        *///?}
         if (state == EMERGING) {
             if (stateAge % 5 == 0) pages(level, 6);
             if (stateAge >= EMERGE_TICKS) setState(NORMAL);
@@ -426,14 +453,21 @@ public final class ArchivistEntity extends Monster {
      * Its arms are long, and on all fours its hands are well ahead of its body: it reaches as far as they
      * do, and over its head (a spider on the top row of a wall is within reach).
      */
-    @Override
     //? if >1.21.1 {
+    @Override
     protected AABB getAttackBoundingBox(double reach) {
         return super.getAttackBoundingBox(reach).inflate(0.6, 0, 0.6).expandTowards(0, REACH_UP, 0);
     }
-    //?} else {
-    /*protected AABB getAttackBoundingBox() {
+    //?} else if >1.20.1 {
+    /*@Override
+    protected AABB getAttackBoundingBox() {
         return super.getAttackBoundingBox().inflate(0.6, 0, 0.6).expandTowards(0, REACH_UP, 0);
+    }
+    *///?} else {
+    /*@Override
+    public boolean isWithinMeleeAttackRange(LivingEntity target) {
+        var box = dev.chickensplash.bookrooms.compat.Melee.attackBox(this).inflate(0.6, 0, 0.6).expandTowards(0, REACH_UP, 0);
+        return dev.chickensplash.bookrooms.compat.Melee.reaches(box, target);
     }
     *///?}
 
@@ -452,7 +486,7 @@ public final class ArchivistEntity extends Monster {
     /*@Override
     public void readAdditionalSaveData(CompoundTag tag) {
         super.readAdditionalSaveData(tag);
-        ValueInput in = new ValueInput(tag, registryAccess());
+        ValueInput in = new ValueInput(tag, level().registryAccess());
     *///?}
         setInvisible(false);
     }

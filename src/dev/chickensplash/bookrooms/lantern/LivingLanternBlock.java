@@ -60,11 +60,17 @@ public class LivingLanternBlock extends LanternBlock implements EntityBlock {
      * (Not playerDestroy, as the book nest uses: a lantern broken by hand drops nothing, so that is never called.)
      */
     @Override
+    //? if >1.20.1 {
     public BlockState playerWillDestroy(Level level, BlockPos pos, BlockState state, Player player) {
+    //?} else
+    //public void playerWillDestroy(Level level, BlockPos pos, BlockState state, Player player) {
         if (level instanceof ServerLevel server && !BookNestBlock.silkTouch(player.getMainHandItem())) {
             Lanterns.wake(server, pos, state, player, false);
         }
+        //? if >1.20.1 {
         return super.playerWillDestroy(level, pos, state, player);
+        //?} else
+        //super.playerWillDestroy(level, pos, state, player);
     }
 
     /** Broken by anything else (its ceiling gone, an explosion, a piston): it wakes. */

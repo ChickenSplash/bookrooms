@@ -1,5 +1,7 @@
 package dev.chickensplash.bookrooms.lantern;
 
+import dev.chickensplash.bookrooms.compat.Compat;
+
 import java.util.function.Supplier;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
@@ -82,7 +84,7 @@ public final class CopperLivingLanternBlock extends LivingLanternBlock {
                 server.setBlockAndUpdate(pos, state.setValue(WAXED, true));
                 server.levelEvent(null, LevelEvent.PARTICLES_WAX_ON, pos, 0);
                 server.playSound(null, pos, SoundEvents.HONEYCOMB_WAX_ON, SoundSource.BLOCKS);
-                stack.consume(1, player);
+                Compat.consume(stack, 1, player);
                 return InteractionResult.SUCCESS;
             }
             BlockState scraped = waxed ? state.setValue(WAXED, false) : state.setValue(STAGE, stage - 1);

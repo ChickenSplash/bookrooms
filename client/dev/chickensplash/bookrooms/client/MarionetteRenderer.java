@@ -69,7 +69,7 @@ public final class MarionetteRenderer extends MobRenderer<MarionetteEntity, Mari
     }
 
     private static Identifier texture(String name) {
-        return Identifier.fromNamespaceAndPath(Bookrooms.ID, "textures/entity/" + name + ".png");
+        return Bookrooms.id("textures/entity/" + name + ".png");
     }
 
     /** What the model needs to know about one Marionette for one frame. */

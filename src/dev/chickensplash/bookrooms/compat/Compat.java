@@ -27,6 +27,15 @@ import net.minecraft.world.level.LevelHeightAccessor;
 public final class Compat {
     private Compat() {}
 
+    /** An id from its text (namespace:path). (1.20.1's Forge marks the old way for removal, though it is the game's.) */
+    @SuppressWarnings("removal")
+    public static net.minecraft.resources.Identifier id(String text) {
+        //? if >=1.21 {
+        return net.minecraft.resources.Identifier.parse(text);
+        //?} else
+        //return new net.minecraft.resources.Identifier(text);
+    }
+
     /** A message over the player's hotbar. */
     public static void overlay(Player player, Component message) {
         //? if >1.21.1
@@ -139,8 +148,10 @@ public final class Compat {
     public static void wear(ItemStack stack, int amount, LivingEntity by, InteractionHand hand) {
         //? if >=1.21.2
         stack.hurtAndBreak(amount, by, hand);
-        //? else
+        //? else if >=1.20.5
         //stack.hurtAndBreak(amount, by, LivingEntity.getSlotForHand(hand));
+        //? else
+        //stack.hurtAndBreak(amount, by, entity -> entity.broadcastBreakEvent(hand));
     }
 
     /** The mob hits target as in melee (its own attack, sounds and knockback). */
@@ -174,6 +185,30 @@ public final class Compat {
         return owner == null ? null : owner.getUUID();
         //?} else
         //return pet.getOwnerUUID();
+    }
+
+    /** Uses up so many of a stack, unless the player is in creative (or there is none: a dispenser, say). */
+    public static void consume(ItemStack stack, int amount, Player player) {
+        //? if >=1.20.5 {
+        stack.consume(amount, player);
+        //?} else
+        //if (player == null || !player.getAbilities().instabuild) stack.shrink(amount);
+    }
+
+    /** Whether a player has endless items (creative). */
+    public static boolean infinite(Player player) {
+        //? if >=1.20.5 {
+        return player.hasInfiniteMaterials();
+        //?} else
+        //return player.getAbilities().instabuild;
+    }
+
+    /** An enchantment's name with its level (Fire Aspect II), as an enchanted book lists it. */
+    public static Component enchantmentName(Holder<net.minecraft.world.item.enchantment.Enchantment> enchantment, int level) {
+        //? if >=1.21 {
+        return net.minecraft.world.item.enchantment.Enchantment.getFullname(enchantment, level);
+        //?} else
+        //return enchantment.value().getFullname(level);
     }
 
     /** A use that did its work on the server (the client swings no arm for it). */

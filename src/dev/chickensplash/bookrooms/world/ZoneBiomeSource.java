@@ -24,7 +24,11 @@ import net.minecraft.world.level.biome.NoiseBiomeResolver;
 public final class ZoneBiomeSource extends BiomeSource implements NoiseBiomeResolver {
 //? else
 //public final class ZoneBiomeSource extends BiomeSource {
+    // (1.20.1's registry holds a codec, which must be this same one each time the game looks it up.)
+    //? if >1.20.1 {
     public static final MapCodec<ZoneBiomeSource> CODEC = RecordCodecBuilder.mapCodec(i -> i.group(
+    //?} else
+    //public static final com.mojang.serialization.Codec<ZoneBiomeSource> CODEC = RecordCodecBuilder.create(i -> i.group(
             Biome.CODEC.listOf().fieldOf("zones").forGetter(s -> s.zones))
         .apply(i, ZoneBiomeSource::new));
 
@@ -38,9 +42,15 @@ public final class ZoneBiomeSource extends BiomeSource implements NoiseBiomeReso
     }
 
     @Override
+    //? if >1.20.1 {
     protected MapCodec<? extends BiomeSource> codec() {
         return CODEC;
     }
+    //?} else {
+    /*protected com.mojang.serialization.Codec<? extends BiomeSource> codec() {
+        return CODEC;
+    }
+    *///?}
 
     @Override
     protected Stream<Holder<Biome>> collectPossibleBiomes() {

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Writes overlay/1.21.1/: the mod's data and assets as Minecraft 1.21.1 reads them, made from the 26.4 files.
+"""Writes overlay/1.21.1/ and overlay/1.20.1/: the mod's data and assets as those versions read them, made from the 26.4 files.
 
 The files in data/ and assets/ are written for 26.4. 1.21.1 reads some of them in an older shape, so its jar
 takes these in their place (the build puts overlay/<version>/ over data/ and assets/, and leaves out what
@@ -16,6 +16,13 @@ overlay/<version>/remove.txt lists; see buildSrc/src/main/kotlin/bookrooms.gradl
   blockstates     the Marionette's lantern as a plain lantern at every stage (1.21.1 has no copper lanterns)
   icon            textures/mob_effect/freezing.png for bookrooms:freezing
 Copper that 1.21.1 lacks: the Marionette drops a plain chain for its copper chain, and no copper nuggets.
+1.20.1 takes all of 1.21.1's, then more:
+  folders         loot_tables, recipes, tags/blocks and tags/items (the plural names)
+  loot tables     copy_nbt for copy_components (the nest's books as BlockEntityTag.books), enchant_randomly with a
+                  list for a tag (bookrooms:library_loot) or none for any (minecraft:on_random_loot),
+                  enchant_with_levels with treasure, looting_enchant, and the old silk touch predicate
+  recipe          the result as an item with its NBT
+  enchantments    none: the mod's are code in 1.20.1 (enchant/Enchantments), and so are the trades
 Run again after changing any of those files:
   python3 tools/overlay.py
 """
@@ -24,7 +31,8 @@ import shutil
 from pathlib import Path
 
 repo = Path(__file__).resolve().parent.parent
-out = repo / "overlay/1.21.1"
+out = repo / "overlay/1.21.1"  # the overlay being written (see build)
+old = False  # whether it is 1.20.1's, which takes the older shapes on top of 1.21.1's
 
 SILK_TOUCH = {"condition": "minecraft:match_tool", "predicate": {"predicates": {"minecraft:enchantments": [
     {"enchantments": "minecraft:silk_touch", "levels": {"min": 1}}]}}}
@@ -34,6 +42,10 @@ RENAMED = {"minecraft:iron_chain": "minecraft:chain", "minecraft:copper_chain": 
            "minecraft:freezing": "bookrooms:freezing"}
 # 26.4's own tags that 1.21.1 lacks, written out (bats_spawnable_on is new; 26.4's list is this one tag).
 EXPANDED = {"#minecraft:bats_spawnable_on": ["#minecraft:base_stone_overworld"]}
+# 1.20.1's names for some data folders.
+FOLDERS = {"loot_table": "loot_tables", "recipe": "recipes", "tags/block": "tags/blocks", "tags/item": "tags/items"}
+OLD_SILK_TOUCH = {"condition": "minecraft:match_tool", "predicate": {"enchantments": [
+    {"enchantment": "minecraft:silk_touch", "levels": {"min": 1}}]}}
 # Items 1.21.1 does not have: a loot pool that gives only these is left out.
 MISSING = {"minecraft:copper_nugget"}
 
@@ -42,8 +54,17 @@ def read(path):
     return json.loads((repo / path).read_text())
 
 
+def folder(path):
+    """The path where this overlay's version looks for it."""
+    path = str(path)
+    if old:
+        for new, older in FOLDERS.items():
+            path = path.replace(f"/{new}/", f"/{older}/")
+    return path
+
+
 def write(path, value):
-    target = out / path
+    target = out / folder(path)
     target.parent.mkdir(parents=True, exist_ok=True)
     target.write_text(json.dumps(value, indent=2) + "\n")
 
@@ -60,7 +81,7 @@ def renamed(value):
 def condition(value):
     """A loot condition, 26.4's {"type": ...} or a named predicate, as 1.21.1's {"condition": ...}."""
     if value == "minecraft:tool/can_silk_touch":
-        return SILK_TOUCH
+        return OLD_SILK_TOUCH if old else SILK_TOUCH
     if isinstance(value, str):
         raise SystemExit(f"no 1.21.1 form for the predicate {value}")
     result = {"condition" if k == "type" else k: v for k, v in value.items()}
@@ -93,7 +114,39 @@ def loot(value):
 
 
 def function(value):
-    return {"function": value["type"], **loot({k: v for k, v in value.items() if k != "type"})}
+    result = {"function": value["type"], **loot({k: v for k, v in value.items() if k != "type"})}
+    return older(result) if old else result
+
+
+def older(function):
+    """A 1.21.1 loot function as 1.20.1 has it."""
+    name = function["function"]
+    if name == "minecraft:copy_components":
+        if function != {"function": name, "include": ["bookrooms:books"], "source": "block_entity"}:
+            raise SystemExit(f"no 1.20.1 form for {function}")
+        return {"function": "minecraft:copy_nbt", "source": "block_entity",
+                "ops": [{"source": "books", "target": "BlockEntityTag.books", "op": "replace"}]}
+    if name == "minecraft:enchant_randomly":
+        options = function.pop("options", None)
+        if options is not None and options != "#minecraft:on_random_loot":
+            function["enchantments"] = enchantments_in(options)
+        return function
+    if name == "minecraft:enchant_with_levels":
+        if function.pop("options") != "#minecraft:on_random_loot":
+            raise SystemExit(f"no 1.20.1 form for {function}")
+        return {**function, "treasure": True}
+    if name == "minecraft:enchanted_count_increase":
+        if function.pop("enchantment") != "minecraft:looting":
+            raise SystemExit(f"no 1.20.1 form for {function}")
+        return {**function, "function": "minecraft:looting_enchant"}
+    return function
+
+
+def enchantments_in(tag):
+    """The enchantments in one of the mod's enchantment tags (#namespace:path), with any tags it names written out."""
+    namespace, path = tag.removeprefix("#").split(":")
+    values = read(f"data/{namespace}/tags/enchantment/{path}.json")["values"]
+    return [e for v in values for e in (enchantments_in(v) if v.startswith("#") else [v])]
 
 
 def gives_only_missing(pool):
@@ -121,6 +174,11 @@ def recipe():
     path = "data/bookrooms/recipe/awakening_book.json"
     value = read(path)
     value["ingredient"] = {"item": value["ingredient"]}
+    if old:
+        result = value["result"]
+        stored = result.pop("components")["minecraft:stored_enchantments"]
+        value["result"] = {"id": result["id"], "Count": result.get("count", 1),
+                           "tag": {"StoredEnchantments": [{"id": k, "lvl": v} for k, v in stored.items()]}}
     write(path, value)
 
 
@@ -197,10 +255,14 @@ def models():
 
 
 def tags():
-    """Block tags that name one of the game's tags 1.21.1 lacks, with that tag's contents in its place."""
+    """Block tags that name one of the game's tags 1.21.1 lacks, with that tag's contents in its place.
+    1.20.1 takes every block and item tag, in its own folders (but item enchantability is code there)."""
+    for path in sorted((repo / "data").glob("*/tags/item/**/*.json")) if old else []:
+        if "/enchantable/" not in str(path):
+            write(path.relative_to(repo), read(path.relative_to(repo)))
     for path in sorted((repo / "data").glob("*/tags/block/**/*.json")):
         tag = read(path.relative_to(repo))
-        if any(value in EXPANDED for value in tag["values"]):
+        if old or any(value in EXPANDED for value in tag["values"]):
             tag["values"] = [v for value in tag["values"] for v in EXPANDED.get(value, [value])]
             write(path.relative_to(repo), tag)
 
@@ -230,24 +292,42 @@ def icon():
     image.save(target)
 
 
-def main():
+def build(version):
+    global out, old
+    out, old = repo / f"overlay/{version}", version == "1.20.1"
     if out.exists():
         shutil.rmtree(out)
     loot_tables()
-    enchantments()
+    if not old:
+        enchantments()
     recipe()
     tags()
     biomes(dimension())
     models()
     blockstates()
     icon()
-    (out / "remove.txt").write_text(
-        "# What the 1.21.1 jar leaves out of data/ and assets/: things 1.21.1 does not read. Written by tools/overlay.py.\n"
-        "# Trades are code in 1.21.1 (see mixin/LibrarianTradesMixin).\n"
+    removed = (
+        f"# What the {version} jar leaves out of data/ and assets/: things {version} does not read. Written by tools/overlay.py.\n"
+        f"# Trades are code in {version} (see mixin/LibrarianTradesMixin).\n"
         "data/*/villager_trade/**\n"
         "data/minecraft/tags/villager_trade/**\n"
-        "# 26.x item definitions: 1.21.1 takes models/item/ (written here).\n"
+        f"# 26.x item definitions: {version} takes models/item/ (written here).\n"
         "assets/bookrooms/items/**\n")
+    if old:
+        removed += (
+            "# Enchantments are code in 1.20.1 (enchant/Enchantments), and so is which items take them.\n"
+            "data/bookrooms/enchantment/**\n"
+            "# The folders 1.20.1 knows by other names (written here under those).\n"
+            "data/*/loot_table/**\n"
+            "data/*/recipe/**\n"
+            "data/*/tags/block/**\n"
+            "data/*/tags/item/**\n")
+    (out / "remove.txt").write_text(removed)
+
+
+def main():
+    build("1.21.1")
+    build("1.20.1")
 
 
 if __name__ == "__main__":

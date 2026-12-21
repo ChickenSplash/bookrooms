@@ -7,7 +7,6 @@ import dev.chickensplash.bookrooms.world.Generated;
 import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.Holder;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntitySelector;
@@ -94,9 +93,8 @@ public final class Nests {
         return level.getBlockEntity(pos) instanceof BookNestBlockEntity nest && nest.enter(level, book);
     }
 
-    /** Every game event on the server passes through here (from ServerLevelMixin): only a bookshelf or a nest breaking matters. */
-    public static void heard(ServerLevel level, Holder<GameEvent> event, Vec3 at, GameEvent.Context context) {
-        if (event != GameEvent.BLOCK_DESTROY) return;
+    /** A block broken on the server (its game event, from ServerLevelMixin): a bookshelf or a nest breaking sets off the alarm. */
+    public static void broken(ServerLevel level, Vec3 at, GameEvent.Context context) {
         BlockState broken = context.affectedState();
         if (broken == null || !Generated.isShelf(broken)) return;
         Entity source = context.sourceEntity();

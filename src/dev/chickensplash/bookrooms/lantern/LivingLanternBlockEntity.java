@@ -65,11 +65,16 @@ public final class LivingLanternBlockEntity extends BlockEntity {
     @Override
     protected void loadAdditional(ValueInput in) {
         super.loadAdditional(in);
-    //?} else {
+    //?} else if >=1.20.5 {
     /*@Override
     protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.loadAdditional(tag, registries);
         ValueInput in = new ValueInput(tag, registries);
+    *///?} else {
+    /*@Override
+    public void load(CompoundTag tag) {
+        super.load(tag);
+        ValueInput in = new ValueInput(tag, net.minecraft.core.RegistryAccess.EMPTY);
     *///?}
         mob = in.read("mob", CompoundTag.CODEC).map(CompoundTag::copy).orElseGet(CompoundTag::new);
         rest = in.getIntOr("rest", 0);
@@ -79,11 +84,16 @@ public final class LivingLanternBlockEntity extends BlockEntity {
     @Override
     protected void saveAdditional(ValueOutput out) {
         super.saveAdditional(out);
-    //?} else {
+    //?} else if >=1.20.5 {
     /*@Override
     protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.saveAdditional(tag, registries);
         ValueOutput out = new ValueOutput(tag, registries);
+    *///?} else {
+    /*@Override
+    protected void saveAdditional(CompoundTag tag) {
+        super.saveAdditional(tag);
+        ValueOutput out = new ValueOutput(tag, net.minecraft.core.RegistryAccess.EMPTY);
     *///?}
         if (!mob.isEmpty()) out.store("mob", CompoundTag.CODEC, mob);
         if (rest > 0) out.putInt("rest", rest);

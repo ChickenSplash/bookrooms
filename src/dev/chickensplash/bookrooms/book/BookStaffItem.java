@@ -140,7 +140,7 @@ public final class BookStaffItem extends Item {
 
     /** Whether the staff can pay for one use: not worn out, or in creative (which costs nothing). Says so to the player when it can't. */
     static boolean canSpend(ItemStack staff, Player player) {
-        if (player.hasInfiniteMaterials() || usesLeft(staff) > 0) return true;
+        if (Compat.infinite(player) || usesLeft(staff) > 0) return true;
         Compat.overlay(player, Component.translatable("bookrooms.staff.worn_out"));
         return false;
     }
@@ -213,7 +213,7 @@ public final class BookStaffItem extends Item {
             if (!canSpend(stack, player)) return InteractionResult.FAIL;
             int room = room(server, player);
             if (room <= 0) return InteractionResult.FAIL;
-            int done = nest.claimWild(server, player, Math.min(room, player.hasInfiniteMaterials() ? Integer.MAX_VALUE : usesLeft(stack)));
+            int done = nest.claimWild(server, player, Math.min(room, Compat.infinite(player) ? Integer.MAX_VALUE : usesLeft(stack)));
             if (done == 0) return InteractionResult.FAIL;
             Compat.wear(stack, done, player, context.getHand());
             claimed(server, at);

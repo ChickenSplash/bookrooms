@@ -3,7 +3,8 @@ package dev.chickensplash.bookrooms.book;
 import dev.chickensplash.bookrooms.Content;
 
 import java.util.List;
-import net.minecraft.core.component.DataComponents;
+import dev.chickensplash.bookrooms.compat.Compat;
+import dev.chickensplash.bookrooms.compat.ItemData;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.SimpleContainer;
@@ -16,7 +17,6 @@ import net.minecraft.world.inventory.DataSlot;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import net.minecraft.world.item.component.CustomData;
 import net.minecraft.world.phys.Vec3;
 
 /**
@@ -92,7 +92,7 @@ public final class BooksMenu extends AbstractContainerMenu {
         shown = all.subList(0, Math.min(ROWS, all.size()));
         more.set(all.size() - shown.size());
         ItemStack staff = staff();
-        uses.set(player.hasInfiniteMaterials() ? -1 : staff == null ? 0 : BookStaffItem.usesLeft(staff));
+        uses.set(Compat.infinite(player) ? -1 : staff == null ? 0 : BookStaffItem.usesLeft(staff));
         for (int i = 0; i < ROWS; i++) books.setItem(i, i < shown.size() ? stack(shown.get(i)) : ItemStack.EMPTY);
     }
 
@@ -121,7 +121,7 @@ public final class BooksMenu extends AbstractContainerMenu {
             tag.putInt("ability_level", e.abilityLevel);
         }
         ItemStack stack = new ItemStack(Items.BOOK);
-        stack.set(DataComponents.CUSTOM_DATA, CustomData.of(tag));
+        ItemData.setCustomData(stack, tag);
         return stack;
     }
 

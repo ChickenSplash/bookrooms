@@ -19,7 +19,7 @@ public final class Tags {
         //? if >=1.21.5 {
         tag.store(key, codec, value);
         //?} else
-        //tag.put(key, codec.encodeStart(NbtOps.INSTANCE, value).getOrThrow());
+        //tag.put(key, codec.encodeStart(NbtOps.INSTANCE, value).result().orElseThrow());
     }
 
     public static <T> Optional<T> read(CompoundTag tag, String key, Codec<T> codec) {

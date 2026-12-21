@@ -20,7 +20,8 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.inventory.MenuAccess;
 //? if >1.21.1
 import net.minecraft.client.input.KeyEvent;
-import net.minecraft.core.component.DataComponents;
+import dev.chickensplash.bookrooms.compat.Compat;
+import dev.chickensplash.bookrooms.compat.ItemData;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
@@ -28,7 +29,6 @@ import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.component.CustomData;
 
 /**
  * The book staff's menu (see {@link BooksMenu}): the player's flying books in a list, drawn with the game's
@@ -163,9 +163,31 @@ public final class BooksScreen extends Screen implements MenuAccess<BooksMenu> {
         return false;
     }
 
+    /** A tick box with no label, which says when it is ticked or unticked. */
+    private Checkbox tickBox(boolean selected, java.util.function.Consumer<Boolean> changed) {
+        //? if >1.20.1 {
+        return Checkbox.builder(Component.empty(), font).selected(selected).onValueChange((box, on) -> changed.accept(on)).build();
+        //?} else {
+        /*return new Checkbox(0, 0, 20, 20, Component.empty(), selected, false) {
+            @Override
+            public void onPress() {
+                super.onPress();
+                changed.accept(selected());
+            }
+        };
+        *///?}
+    }
+
     private final class BookList extends ContainerObjectSelectionList<Row> {
         BookList(Minecraft minecraft, int width, int height, int y) {
+            //? if >1.20.1 {
             super(minecraft, width, height, y, ROW_HEIGHT);
+            //?} else {
+            /*// (1.20.1 takes the top and bottom, and draws dirt behind and edges unless told not to.)
+            super(minecraft, width, y + height, y, y + height, ROW_HEIGHT);
+            setRenderBackground(false);
+            setRenderTopAndBottom(false);
+            *///?}
         }
 
         /** A row for each book the menu holds; ticks of books no longer there are dropped. */
@@ -178,11 +200,10 @@ public final class BooksScreen extends Screen implements MenuAccess<BooksMenu> {
                 ids.add(row.id());
             }
             ticked.retainAll(ids);
-            for (Row row : rows) row.tick = Checkbox.builder(Component.empty(), font).selected(ticked.contains(row.id()))
-                .onValueChange((box, on) -> {
-                    if (on) ticked.add(row.id());
-                    else ticked.remove(row.id());
-                }).build();
+            for (Row row : rows) row.tick = tickBox(ticked.contains(row.id()), on -> {
+                if (on) ticked.add(row.id());
+                else ticked.remove(row.id());
+            });
             replaceEntries(rows);
         }
 
@@ -204,7 +225,7 @@ public final class BooksScreen extends Screen implements MenuAccess<BooksMenu> {
 
         private CompoundTag data() {
             ItemStack stack = menu.book(index);
-            return stack.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).copyTag();
+            return ItemData.customData(stack);
         }
 
         String id() {
@@ -265,9 +286,9 @@ public final class BooksScreen extends Screen implements MenuAccess<BooksMenu> {
         private Component ability(CompoundTag d) {
             String id = Tags.string(d, "ability").orElse("");
             if (id.isEmpty() || minecraft.level == null) return null;
-            var key = net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.ENCHANTMENT, net.minecraft.resources.Identifier.parse(id));
+            var key = net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.ENCHANTMENT, Compat.id(id));
             return minecraft.level.registryAccess().lookupOrThrow(net.minecraft.core.registries.Registries.ENCHANTMENT).get(key)
-                .map(h -> net.minecraft.world.item.enchantment.Enchantment.getFullname(h, Tags.intOr(d, "ability_level", 1)))
+                .map(h -> Compat.enchantmentName(h, Tags.intOr(d, "ability_level", 1)))
                 .map(c -> (Component) Component.literal(c.getString())).orElse(null);
         }
 

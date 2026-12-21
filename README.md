@@ -2,7 +2,7 @@
 
 # Bookrooms
 
-A mod for Minecraft 26.4 and 1.21.1, for Fabric, NeoForge and Forge, that adds the Bookrooms: an endless, dark library maze of bookshelves, five levels deep, lit by the odd hanging lantern.
+A mod for Minecraft 26.4, 1.21.1 and 1.20.1, for Fabric, NeoForge and Forge, that adds the Bookrooms: an endless, dark library maze of bookshelves, five levels deep, lit by the odd hanging lantern.
 
 **Vanilla plus.** Install it on the server and on every player's client. Apart from the portal block, everything is built from vanilla blocks, so a world stays vanilla if the mod is removed.
 
@@ -42,8 +42,11 @@ Each release has a jar for each Minecraft version and loader: pick the one for y
 | --- | --- | --- | --- |
 | 26.4 (Java 25) | `bookrooms-<version>+26.4-fabric.jar` | `bookrooms-<version>+26.4-neoforge.jar` | `bookrooms-<version>+26.4-forge.jar` (Forge 67+) |
 | 1.21.1 (Java 21) | `bookrooms-<version>+1.21.1-fabric.jar` | `bookrooms-<version>+1.21.1-neoforge.jar` | `bookrooms-<version>+1.21.1-forge.jar` (Forge 52+) |
+| 1.20.1 (Java 17) | `bookrooms-<version>+1.20.1-fabric.jar` | `bookrooms-<version>+1.20.1-neoforge.jar` (NeoForge 47.1) | `bookrooms-<version>+1.20.1-forge.jar` (Forge 47+) |
 
-On 1.21.1, which has no copper lanterns, the library hangs plain lanterns where it would hang copper ones (the Marionettes are still there), and portals are lit with a plain or soul lantern. See [On Minecraft 1.21.1](https://minecraft-mods.chickensplash.dpdns.org/bookrooms/wiki/#on-minecraft-1-21-1).
+On 1.21.1 and 1.20.1, which have no copper lanterns, the library hangs plain lanterns where it would hang copper ones (the Marionettes are still there), and portals are lit with a plain or soul lantern. See [On Minecraft 1.21.1 and 1.20.1](https://minecraft-mods.chickensplash.dpdns.org/bookrooms/wiki/#on-older-minecraft).
+
+The older versions are supported, but the mod is mainly tested on the latest (26.4).
 
 ## Removing it
 

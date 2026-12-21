@@ -16,10 +16,16 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 /** Every game event (the noises a sculk sensor hears) goes past the book nests too. */
 @Mixin(ServerLevel.class)
 abstract class ServerLevelMixin {
+    //? if >1.20.1 {
     @Inject(method = "gameEvent(Lnet/minecraft/core/Holder;Lnet/minecraft/world/phys/Vec3;Lnet/minecraft/world/level/gameevent/GameEvent$Context;)V",
         at = @At("HEAD"))
     private void bookrooms$heard(Holder<GameEvent> event, Vec3 at, GameEvent.Context context, CallbackInfo ci) {
-        Nests.heard((ServerLevel) (Object) this, event, at, context);
+    //?} else {
+    /*@Inject(method = "gameEvent(Lnet/minecraft/world/level/gameevent/GameEvent;Lnet/minecraft/world/phys/Vec3;Lnet/minecraft/world/level/gameevent/GameEvent$Context;)V",
+        at = @At("HEAD"))
+    private void bookrooms$heard(GameEvent event, Vec3 at, GameEvent.Context context, CallbackInfo ci) {
+    *///?}
+        if (event == GameEvent.BLOCK_DESTROY) Nests.broken((ServerLevel) (Object) this, at, context);
     }
 
     /** Every block change on the server, whatever made it: the Archivists count the bookshelves lost. */

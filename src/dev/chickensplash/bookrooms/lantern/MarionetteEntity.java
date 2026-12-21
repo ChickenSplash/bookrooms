@@ -26,6 +26,7 @@ import net.minecraft.world.Difficulty;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.damagesource.DamageTypes;
 import net.minecraft.world.entity.EntityDimensions;
+import dev.chickensplash.bookrooms.compat.Dimensions;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
@@ -167,8 +168,14 @@ public final class MarionetteEntity extends Monster implements LanternMob {
     }
 
     @Override
+    //? if >=1.20.5 {
     protected void defineSynchedData(SynchedEntityData.Builder builder) {
         super.defineSynchedData(builder);
+    //?} else {
+    /*protected void defineSynchedData() {
+        super.defineSynchedData();
+        var builder = new dev.chickensplash.bookrooms.compat.SynchedData(entityData);
+    *///?}
         builder.define(STATE, NORMAL);
         builder.define(UNFOLD, (byte) UNFOLD_TICKS);
         builder.define(STAGE, (byte) 0);
@@ -213,8 +220,15 @@ public final class MarionetteEntity extends Monster implements LanternMob {
     protected EntityDimensions getDefaultDimensions(Pose pose) {
         float height = HEIGHT;
         if (ready && anchorY() != NO_ANCHOR && (state() == WAKING || state() == RETURNING)) height = (float) Math.clamp(anchorY() - getY() - 0.01, 0.9, HEIGHT);
-        return EntityDimensions.scalable(WIDTH, height).withEyeHeight(Math.min(EYE_HEIGHT, height * 0.65f));
+        return Dimensions.eyed(EntityDimensions.scalable(WIDTH, height), Math.min(EYE_HEIGHT, height * 0.65f));
     }
+
+    //? if <1.20.5 {
+    /*@Override
+    protected float getStandingEyeHeight(Pose pose, EntityDimensions dimensions) {
+        return dev.chickensplash.bookrooms.compat.Dimensions.eyeHeight(dimensions, super.getStandingEyeHeight(pose, dimensions));
+    }
+    *///?}
 
     // ---------------------------------------------------------------------------------------------
     // The chain: where it can be.
@@ -351,6 +365,14 @@ public final class MarionetteEntity extends Monster implements LanternMob {
     // What it does.
     // ---------------------------------------------------------------------------------------------
 
+    //? if <=1.20.1 {
+    /*// Its reach, judged as from 1.20.5 (see compat/Melee).
+    @Override
+    public boolean isWithinMeleeAttackRange(LivingEntity target) {
+        return dev.chickensplash.bookrooms.compat.Melee.reaches(dev.chickensplash.bookrooms.compat.Melee.attackBox(this), target);
+    }
+    *///?}
+
     /** Its routes go only where its chain reaches. */
     @Override
     protected PathNavigation createNavigation(Level level) {
@@ -359,8 +381,13 @@ public final class MarionetteEntity extends Monster implements LanternMob {
             protected PathFinder createPathFinder(int maxNodes) {
                 nodeEvaluator = new WalkNodeEvaluator() {
                     @Override
+                    //? if >1.20.1 {
                     public PathType getPathTypeOfMob(PathfindingContext context, int x, int y, int z, Mob mob) {
-                        PathType type = super.getPathTypeOfMob(context, x, y, z, mob);
+                    //?} else {
+                    /*public net.minecraft.world.level.pathfinder.BlockPathTypes getBlockPathType(net.minecraft.world.level.BlockGetter level, int x, int y, int z, Mob mob) {
+                        PathfindingContext context = new PathfindingContext(level);
+                    *///?}
+                        var type = super.getPathTypeOfMob(context, x, y, z, mob);
                         if (type == PathType.BLOCKED) return type;
                         return anchorY() - y >= MIN_DROP && anchorY() - y <= MAX_DROP && chainReaches(context.level(), x, y, z) ? type : PathType.BLOCKED;
                     }
@@ -632,7 +659,10 @@ public final class MarionetteEntity extends Monster implements LanternMob {
         if (++hung < HANG_HOLD_TICKS) return;
         BlockPos pos = new BlockPos(getBlockX(), anchorY() - 1, getBlockZ());
         if (Lanterns.hang(level, pos, lantern(), this)) {
+            //? if >1.20.1 {
             level.playSound(null, pos, BlockSound.PLACE.lantern().orElse(SoundEvents.COPPER_BULB_TURN_OFF), getSoundSource(), 1, 0.9f);
+            //?} else
+            //level.playSound(null, pos, BlockSound.PLACE.lantern().orElse(SoundEvents.COPPER_PLACE), getSoundSource(), 1, 0.9f);
         } else {
             // Something is in the way now: out again.
             setState(WAKING);
@@ -707,7 +737,7 @@ public final class MarionetteEntity extends Monster implements LanternMob {
     /*@Override
     public void addAdditionalSaveData(CompoundTag tag) {
         super.addAdditionalSaveData(tag);
-        ValueOutput out = new ValueOutput(tag, registryAccess());
+        ValueOutput out = new ValueOutput(tag, level().registryAccess());
     *///?}
         out.putByte("Stage", (byte) stage());
         out.putBoolean("Waxed", waxed);
@@ -727,7 +757,7 @@ public final class MarionetteEntity extends Monster implements LanternMob {
     /*@Override
     public void readAdditionalSaveData(CompoundTag tag) {
         super.readAdditionalSaveData(tag);
-        ValueInput in = new ValueInput(tag, registryAccess());
+        ValueInput in = new ValueInput(tag, level().registryAccess());
     *///?}
         entityData.set(STAGE, (byte) Math.clamp(in.getByteOr("Stage", (byte) 0), 0, 3));
         waxed = in.getBooleanOr("Waxed", false);
@@ -752,13 +782,16 @@ public final class MarionetteEntity extends Monster implements LanternMob {
         sound.ifPresent(s -> playSound(s, volume, pitch));
     }
 
-    // The copper golem's voice (from 1.21.9); before it, copper blocks' sounds stand in, the same whatever its copper.
+    // The copper golem's voice (from 1.21.9); before it, copper blocks' sounds stand in, the same whatever its copper
+    // (and in 1.20.1, which has no copper bulbs, a copper block's placing for the bulb's click).
 
     private SoundEvent voiceSpin() {
         //? if >=1.21.9
         return voice(SoundEvents.COPPER_GOLEM_SPIN, SoundEvents.COPPER_GOLEM_WEATHERED_SPIN, SoundEvents.COPPER_GOLEM_OXIDIZED_SPIN);
-        //? else
+        //? else if >1.20.1
         //return SoundEvents.COPPER_BULB_TURN_ON;
+        //? else
+        //return SoundEvents.COPPER_PLACE;
     }
 
     private SoundEvent voiceHurt() {

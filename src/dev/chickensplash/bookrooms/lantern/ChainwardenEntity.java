@@ -29,6 +29,7 @@ import net.minecraft.world.Difficulty;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityDimensions;
+import dev.chickensplash.bookrooms.compat.Dimensions;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Pose;
@@ -87,14 +88,15 @@ public final class ChainwardenEntity extends Monster implements LanternMob {
         .add(Attributes.ATTACK_KNOCKBACK, 1)
         .add(Attributes.KNOCKBACK_RESISTANCE, 0.9)
         .add(Attributes.MOVEMENT_SPEED, 0.23)
+        //? if >=1.20.5
         .add(Attributes.STEP_HEIGHT, 1)
         .add(Attributes.FOLLOW_RANGE, 32)
         .build();
 
     public static final float WIDTH = 1.4f, HEIGHT = 2.8f;
-    private static final EntityDimensions STANDING = EntityDimensions.scalable(WIDTH, HEIGHT).withEyeHeight(2.45f);
+    private static final EntityDimensions STANDING = Dimensions.eyed(EntityDimensions.scalable(WIDTH, HEIGHT), 2.45f);
     /** A lantern's own size: what it is while it falls, unfolds and folds. */
-    private static final EntityDimensions LANTERN = EntityDimensions.scalable(0.375f, 0.5625f).withEyeHeight(0.3f);
+    private static final EntityDimensions LANTERN = Dimensions.eyed(EntityDimensions.scalable(0.375f, 0.5625f), 0.3f);
 
     /** What it is doing besides living: on its way down as a lantern, unfolding, throwing its fist at the ceiling, hauling itself up, folding down on the floor. */
     public static final byte NORMAL = 0, FALLING = 1, UNFOLDING = 2, THROWING = 3, HAULING = 4, SETTLING = 5;
@@ -158,12 +160,21 @@ public final class ChainwardenEntity extends Monster implements LanternMob {
     public ChainwardenEntity(EntityType<? extends ChainwardenEntity> type, Level level) {
         super(type, level);
         xpReward = 25;
+        // (Before 1.20.5 how high it steps is not an attribute.)
+        //? if <1.20.5
+        //setMaxUpStep(1);
         ready = true;
     }
 
     @Override
+    //? if >=1.20.5 {
     protected void defineSynchedData(SynchedEntityData.Builder builder) {
         super.defineSynchedData(builder);
+    //?} else {
+    /*protected void defineSynchedData() {
+        super.defineSynchedData();
+        var builder = new dev.chickensplash.bookrooms.compat.SynchedData(entityData);
+    *///?}
         builder.define(KIND, NORMAL);
         builder.define(ANCHOR, 4f);
         builder.define(PREY, 0);
@@ -201,6 +212,13 @@ public final class ChainwardenEntity extends Monster implements LanternMob {
         byte kind = kind();
         return kind == NORMAL || kind == THROWING ? STANDING : LANTERN;
     }
+
+    //? if <1.20.5 {
+    /*@Override
+    protected float getStandingEyeHeight(Pose pose, EntityDimensions dimensions) {
+        return dev.chickensplash.bookrooms.compat.Dimensions.eyeHeight(dimensions, super.getStandingEyeHeight(pose, dimensions));
+    }
+    *///?}
 
     @Override
     protected void registerGoals() {
@@ -673,7 +691,7 @@ public final class ChainwardenEntity extends Monster implements LanternMob {
     /*@Override
     public void addAdditionalSaveData(CompoundTag tag) {
         super.addAdditionalSaveData(tag);
-        ValueOutput out = new ValueOutput(tag, registryAccess());
+        ValueOutput out = new ValueOutput(tag, level().registryAccess());
     *///?}
         out.putByte("Kind", kind());
         out.putInt("KindAge", kindAge);
@@ -691,7 +709,7 @@ public final class ChainwardenEntity extends Monster implements LanternMob {
     /*@Override
     public void readAdditionalSaveData(CompoundTag tag) {
         super.readAdditionalSaveData(tag);
-        ValueInput in = new ValueInput(tag, registryAccess());
+        ValueInput in = new ValueInput(tag, level().registryAccess());
     *///?}
         setKind(in.getByteOr("Kind", NORMAL));
         kindAge = in.getIntOr("KindAge", 0);

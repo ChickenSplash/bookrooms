@@ -35,8 +35,8 @@ import net.minecraft.world.entity.Entity;
  * a lantern the size of the block it turns into.
  */
 public final class SoulwickRenderer extends MobRenderer<SoulwickEntity, SoulwickRenderer.State, SoulwickRenderer.Model> {
-    private static final Identifier TEXTURE = Identifier.fromNamespaceAndPath(Bookrooms.ID, "textures/entity/soulwick.png");
-    private static final Identifier GLOW = Identifier.fromNamespaceAndPath(Bookrooms.ID, "textures/entity/soulwick_glow.png");
+    private static final Identifier TEXTURE = Bookrooms.id("textures/entity/soulwick.png");
+    private static final Identifier GLOW = Bookrooms.id("textures/entity/soulwick_glow.png");
     /** How solid it looks at its clearest, of 1. */
     private static final float GHOST = 0.7f;
     /** It is lit by its own lantern at least this much, wherever it is. */

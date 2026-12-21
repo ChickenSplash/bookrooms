@@ -133,8 +133,13 @@ public abstract class MobRenderer<T extends Mob, S extends LivingEntityRenderSta
         }
 
         @Override
+        //? if >=1.21 {
         public void renderToBuffer(PoseStack pose, VertexConsumer buffer, int light, int overlay, int color) {
-            model.root().render(pose, buffer, light, overlay, ARGB.multiply(color, renderer.getModelTint(state)));
+        //?} else {
+        /^public void renderToBuffer(PoseStack pose, VertexConsumer buffer, int light, int overlay, float red, float green, float blue, float alpha) {
+            int color = Math.round(alpha * 255) << 24 | Math.round(red * 255) << 16 | Math.round(green * 255) << 8 | Math.round(blue * 255);
+        ^///?}
+            SubmitNodeCollector.draw(model.root(), pose, buffer, light, overlay, ARGB.multiply(color, renderer.getModelTint(state)));
         }
     }
 }

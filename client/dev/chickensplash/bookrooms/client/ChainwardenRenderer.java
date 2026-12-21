@@ -37,8 +37,8 @@ import net.minecraft.world.phys.Vec3;
  * the other. Angles are the game's own, lengths are pixels, times are ticks.
  */
 public final class ChainwardenRenderer extends MobRenderer<ChainwardenEntity, ChainwardenRenderer.State, ChainwardenRenderer.Model> {
-    private static final Identifier TEXTURE = Identifier.fromNamespaceAndPath(Bookrooms.ID, "textures/entity/chainwarden.png");
-    private static final Identifier GLOW = Identifier.fromNamespaceAndPath(Bookrooms.ID, "textures/entity/chainwarden_glow.png");
+    private static final Identifier TEXTURE = Bookrooms.id("textures/entity/chainwarden.png");
+    private static final Identifier GLOW = Bookrooms.id("textures/entity/chainwarden_glow.png");
     private static final BlockState STANDING = Blocks.LANTERN.defaultBlockState(), HANGING = STANDING.setValue(LanternBlock.HANGING, true);
     private static final BlockDisplayContext DISPLAY = BlockDisplayContext.create();
     /** Its shadow: its own, and a lantern's. */

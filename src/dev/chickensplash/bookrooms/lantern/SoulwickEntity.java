@@ -31,6 +31,7 @@ import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.EntityDimensions;
+import dev.chickensplash.bookrooms.compat.Dimensions;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Pose;
@@ -92,14 +93,15 @@ public final class SoulwickEntity extends Monster implements LanternMob {
         .add(Attributes.MAX_HEALTH, 20)
         .add(Attributes.ATTACK_DAMAGE, 5)
         .add(Attributes.MOVEMENT_SPEED, 0.21)
+        //? if >=1.20.5
         .add(Attributes.STEP_HEIGHT, 1)
         .add(Attributes.FOLLOW_RANGE, FOLLOW)
         .build();
 
     public static final float WIDTH = 0.8f, HEIGHT = 1.9f, EYE_HEIGHT = 1.6f;
-    private static final EntityDimensions STANDING = EntityDimensions.scalable(WIDTH, HEIGHT).withEyeHeight(EYE_HEIGHT);
+    private static final EntityDimensions STANDING = Dimensions.eyed(EntityDimensions.scalable(WIDTH, HEIGHT), EYE_HEIGHT);
     /** A lantern's own size: what it is while it drifts down, comes out, rises and folds. */
-    private static final EntityDimensions LANTERN = EntityDimensions.scalable(0.375f, 0.5625f).withEyeHeight(0.3f);
+    private static final EntityDimensions LANTERN = Dimensions.eyed(EntityDimensions.scalable(0.375f, 0.5625f), 0.3f);
 
     /** What it is doing besides living: drifting down as a lantern, coming out of it, rising back into one, folding down on the floor. */
     public static final byte NORMAL = 0, DRIFTING = 1, EMERGING = 2, RISING = 3, SETTLING = 4;
@@ -149,6 +151,9 @@ public final class SoulwickEntity extends Monster implements LanternMob {
     public SoulwickEntity(EntityType<? extends SoulwickEntity> type, Level level) {
         super(type, level);
         xpReward = 15;
+        // (Before 1.20.5 how high it steps is not an attribute.)
+        //? if <1.20.5
+        //setMaxUpStep(1);
         ready = true;
     }
 
@@ -172,8 +177,14 @@ public final class SoulwickEntity extends Monster implements LanternMob {
     }
 
     @Override
+    //? if >=1.20.5 {
     protected void defineSynchedData(SynchedEntityData.Builder builder) {
         super.defineSynchedData(builder);
+    //?} else {
+    /*protected void defineSynchedData() {
+        super.defineSynchedData();
+        var builder = new dev.chickensplash.bookrooms.compat.SynchedData(entityData);
+    *///?}
         builder.define(KIND, NORMAL);
         builder.define(ANCHOR, 3f);
     }
@@ -208,6 +219,13 @@ public final class SoulwickEntity extends Monster implements LanternMob {
         if (!ready) return STANDING;
         return kind() == NORMAL ? STANDING : LANTERN;
     }
+
+    //? if <1.20.5 {
+    /*@Override
+    protected float getStandingEyeHeight(Pose pose, EntityDimensions dimensions) {
+        return dev.chickensplash.bookrooms.compat.Dimensions.eyeHeight(dimensions, super.getStandingEyeHeight(pose, dimensions));
+    }
+    *///?}
 
     @Override
     protected void registerGoals() {
@@ -557,7 +575,7 @@ public final class SoulwickEntity extends Monster implements LanternMob {
     /*@Override
     public void addAdditionalSaveData(CompoundTag tag) {
         super.addAdditionalSaveData(tag);
-        ValueOutput out = new ValueOutput(tag, registryAccess());
+        ValueOutput out = new ValueOutput(tag, level().registryAccess());
     *///?}
         out.putByte("Kind", kind());
         out.putInt("KindAge", kindAge);
@@ -575,7 +593,7 @@ public final class SoulwickEntity extends Monster implements LanternMob {
     /*@Override
     public void readAdditionalSaveData(CompoundTag tag) {
         super.readAdditionalSaveData(tag);
-        ValueInput in = new ValueInput(tag, registryAccess());
+        ValueInput in = new ValueInput(tag, level().registryAccess());
     *///?}
         // One saved before its health changed comes back with today's.
         var health = getAttribute(Attributes.MAX_HEALTH);

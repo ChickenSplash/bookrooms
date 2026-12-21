@@ -32,7 +32,7 @@ final class ModelFile {
     }
 
     static LayerDefinition load(EntityRendererProvider.Context context, String name) {
-        Identifier id = Identifier.fromNamespaceAndPath(Bookrooms.ID, "entity_models/" + name + ".json");
+        Identifier id = Bookrooms.id("entity_models/" + name + ".json");
         try (Reader reader = context.getResourceManager().openAsReader(id)) {
             JsonObject json = GsonHelper.parse(reader);
             MeshDefinition mesh = new MeshDefinition();

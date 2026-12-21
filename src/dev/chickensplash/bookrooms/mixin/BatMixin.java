@@ -29,7 +29,7 @@ import org.spongepowered.asm.mixin.injection.Redirect;
 abstract class BatMixin {
     @Unique
     private static final TagKey<Block> BOOKROOMS_BATS_SPAWNABLE_ON =
-        TagKey.create(Registries.BLOCK, Identifier.fromNamespaceAndPath(Bookrooms.ID, "bats_spawnable_on"));
+        TagKey.create(Registries.BLOCK, Bookrooms.id("bats_spawnable_on"));
 
     //? if >1.21.1 {
     @Redirect(method = "checkBatSpawnRules", at = @At(value = "INVOKE",

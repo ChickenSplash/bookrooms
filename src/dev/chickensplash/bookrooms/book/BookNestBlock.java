@@ -6,6 +6,7 @@ import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+//? if >=1.21
 import net.minecraft.tags.EnchantmentTags;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
@@ -47,11 +48,17 @@ public final class BookNestBlock extends Block implements EntityBlock {
 
     /** In creative nothing drops, so the books just come out. */
     @Override
+    //? if >1.20.1 {
     public BlockState playerWillDestroy(Level level, BlockPos pos, BlockState state, Player player) {
+    //?} else
+    //public void playerWillDestroy(Level level, BlockPos pos, BlockState state, Player player) {
         if (level instanceof ServerLevel server && player.isCreative() && level.getBlockEntity(pos) instanceof BookNestBlockEntity nest) {
             nest.releaseAll(server, null);
         }
+        //? if >1.20.1 {
         return super.playerWillDestroy(level, pos, state, player);
+        //?} else
+        //super.playerWillDestroy(level, pos, state, player);
     }
 
     /** Broken by a player with a tool: without Silk Touch the books come out first, after them (as BeehiveBlock does). */
@@ -78,8 +85,11 @@ public final class BookNestBlock extends Block implements EntityBlock {
         return super.getDrops(state, params);
     }
 
-    /** The same enchantment tag that keeps bees in their nest. */
+    /** The same enchantment tag that keeps bees in their nest (before 1.21, Silk Touch, which is all it holds). */
     public static boolean silkTouch(ItemStack tool) {
+        //? if >=1.21 {
         return tool != null && EnchantmentHelper.hasTag(tool, EnchantmentTags.PREVENTS_BEE_SPAWNS_WHEN_MINING);
+        //?} else
+        //return tool != null && EnchantmentHelper.hasSilkTouch(tool);
     }
 }

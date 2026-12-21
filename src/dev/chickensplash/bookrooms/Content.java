@@ -18,6 +18,7 @@ import dev.chickensplash.bookrooms.book.BookNestItem;
 import dev.chickensplash.bookrooms.book.BookStaffItem;
 import dev.chickensplash.bookrooms.book.BookStaffRecipe;
 import dev.chickensplash.bookrooms.book.BooksMenu;
+//? if >=1.21
 import dev.chickensplash.bookrooms.enchant.FreezeEffect;
 import dev.chickensplash.bookrooms.lantern.ChainwardenEntity;
 import dev.chickensplash.bookrooms.lantern.CopperLivingLanternBlock;
@@ -37,15 +38,11 @@ import java.util.List;
 import java.util.Set;
 import java.util.function.Supplier;
 import net.minecraft.core.Registry;
-import net.minecraft.core.component.DataComponentType;
 import net.minecraft.core.particles.ColorParticleOption;
 import net.minecraft.core.particles.ParticleType;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.network.RegistryFriendlyByteBuf;
-import net.minecraft.network.codec.ByteBufCodecs;
-import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.sounds.SoundEvent;
@@ -64,6 +61,13 @@ import net.minecraft.world.item.crafting.RecipeSerializer;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
+import dev.chickensplash.bookrooms.compat.ItemData;
+//? if >=1.20.5 {
+import net.minecraft.core.component.DataComponentType;
+import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.codec.ByteBufCodecs;
+import net.minecraft.network.codec.StreamCodec;
+//?}
 
 /**
  * Everything the mod registers, in one table ({@link #entries}) that every loader's entry point walks, and
@@ -194,13 +198,18 @@ public final class Content {
         out.add(new Entry<>(Registries.ITEM, SOULWICK_LANTERN, () -> blockItem(SOULWICK_LANTERN, soulwickLantern)));
         out.add(new Entry<>(Registries.BLOCK_ENTITY_TYPE, LIVING_LANTERN, () -> lanternType = blockEntityType(LivingLanternBlockEntity::new,
             chainwardenLantern, marionetteLantern, soulwickLantern)));
+        //? if >=1.20.5 {
         out.add(new Entry<>(Registries.DATA_COMPONENT_TYPE, BOOKS, () -> booksComponent = DataComponentType.<List<CompoundTag>>builder()
             .persistent(BOOKS_CODEC).networkSynchronized(ByteBufCodecs.COMPOUND_TAG.apply(ByteBufCodecs.list())).build()));
+        //?}
         //? if >=1.21.2
         out.add(new Entry<>(Registries.LOOT_FUNCTION_TYPE, GIBBERISH, () -> GibberishFunction.CODEC));
         //? else
         //out.add(new Entry<>(Registries.LOOT_FUNCTION_TYPE, GIBBERISH, () -> GibberishFunction.TYPE));
+        //? if >=1.21 {
         out.add(new Entry<>(Registries.ENCHANTMENT_ENTITY_EFFECT_TYPE, FREEZE, () -> FreezeEffect.CODEC));
+        //?} else
+        //out.addAll(dev.chickensplash.bookrooms.enchant.Enchantments.entries());
         //? if <=1.21.1
         //out.add(new Entry<net.minecraft.world.effect.MobEffect>(Registries.MOB_EFFECT, FREEZING, dev.chickensplash.bookrooms.enchant.Freezing::new));
         return out;
@@ -220,6 +229,7 @@ public final class Content {
     private static BlockEntityType<LivingLanternBlockEntity> lanternType;
     private static BookNestBlock nestBlock;
     private static BlockEntityType<BookNestBlockEntity> nestType;
+    //? if >=1.20.5
     private static DataComponentType<List<CompoundTag>> booksComponent;
     private static ParticleType<ColorParticleOption> glyphType;
     private static MenuType<BooksMenu> booksMenu;
@@ -276,9 +286,11 @@ public final class Content {
         return nestType;
     }
 
+    //? if >=1.20.5 {
     public static DataComponentType<List<CompoundTag>> booksComponent() {
         return booksComponent;
     }
+    //?}
 
     public static MenuType<BooksMenu> booksMenu() {
         return booksMenu;
@@ -302,9 +314,12 @@ public final class Content {
                 new ItemStack(item(SOULWICK_EGG)));
         }
         if (tab.getPath().equals("tools_and_utilities")) return List.of(new ItemStack(item(BOOK_STAFF)));
+        //? if >=1.20.5
         if (tab.getPath().equals("functional_blocks") && booksComponent != null) {
+        //? else
+        //if (tab.getPath().equals("functional_blocks")) {
             var nest = new ItemStack(item(NEST));
-            nest.set(booksComponent, List.of(new CompoundTag(), new CompoundTag(), new CompoundTag()));
+            ItemData.setBooks(nest, List.of(new CompoundTag(), new CompoundTag(), new CompoundTag()));
             return List.of(nest, new ItemStack(item(CHAINWARDEN_LANTERN)), new ItemStack(item(MARIONETTE_LANTERN)),
                 new ItemStack(item(SOULWICK_LANTERN)));
         }
@@ -340,8 +355,10 @@ public final class Content {
     private static BlockBehaviour.Properties blockProperties(Block like, Identifier id) {
         //? if >=1.21.2
         return BlockBehaviour.Properties.ofFullCopy(like).setId(ResourceKey.create(Registries.BLOCK, id));
-        //? else
+        //? else if >=1.20.5
         //return BlockBehaviour.Properties.ofFullCopy(like);
+        //? else
+        //return BlockBehaviour.Properties.copy(like);
     }
 
     /** An item's properties (from 1.21.2 each item knows its own key, and a block's item says so to use the block's name). */
@@ -356,6 +373,7 @@ public final class Content {
     private static EntityType<BookEntity> createBookType() {
         return bookType = build(EntityType.Builder.of(BookEntity::new, MobCategory.CREATURE)
             .sized(0.5f, 0.35f)
+            //? if >=1.20.5
             .eyeHeight(0.2f)
             .clientTrackingRange(8)
             , BOOK);
@@ -364,6 +382,7 @@ public final class Content {
     private static EntityType<ArchivistEntity> createArchivistType() {
         return archivistType = build(EntityType.Builder.of(ArchivistEntity::new, MobCategory.MONSTER)
             .sized(ArchivistEntity.WIDTH, ArchivistEntity.HEIGHT)
+            //? if >=1.20.5
             .eyeHeight(2.55f)
             .clientTrackingRange(10)
             , ARCHIVIST);
@@ -379,6 +398,7 @@ public final class Content {
     private static EntityType<MarionetteEntity> createMarionetteType() {
         return marionetteType = build(EntityType.Builder.of(MarionetteEntity::new, MobCategory.MONSTER)
             .sized(MarionetteEntity.WIDTH, MarionetteEntity.HEIGHT)
+            //? if >=1.20.5
             .eyeHeight(MarionetteEntity.EYE_HEIGHT)
             .clientTrackingRange(10)
             , MARIONETTE);
@@ -387,6 +407,7 @@ public final class Content {
     private static EntityType<SoulwickEntity> createSoulwickType() {
         return soulwickType = build(EntityType.Builder.of(SoulwickEntity::new, MobCategory.MONSTER)
             .sized(SoulwickEntity.WIDTH, SoulwickEntity.HEIGHT)
+            //? if >=1.20.5
             .eyeHeight(SoulwickEntity.EYE_HEIGHT)
             .clientTrackingRange(10)
             , SOULWICK);
@@ -449,6 +470,7 @@ public final class Content {
     }
 
     private static ParticleType<ColorParticleOption> createGlyphType() {
+        //? if >=1.20.5 {
         return glyphType = new ParticleType<>(false) {
             @Override
             public MapCodec<ColorParticleOption> codec() {
@@ -460,12 +482,20 @@ public final class Content {
                 return ColorParticleOption.streamCodec(this);
             }
         };
+        //?} else {
+        /*return glyphType = new ParticleType<>(false, ColorParticleOption.DESERIALIZER) {
+            @Override
+            public Codec<ColorParticleOption> codec() {
+                return ColorParticleOption.codec(this);
+            }
+        };
+        *///?}
     }
 
     private static RecipeSerializer<BookStaffRecipe> createStaffRecipeSerializer() {
         //? if >=26.1 {
         return BookStaffRecipe.serializer = new RecipeSerializer<>(BookStaffRecipe.MAP_CODEC, BookStaffRecipe.STREAM_CODEC);
-        //?} else {
+        //?} else if >=1.20.5 {
         /*return BookStaffRecipe.serializer = new RecipeSerializer<>() {
             @Override
             public MapCodec<BookStaffRecipe> codec() {
@@ -477,7 +507,8 @@ public final class Content {
                 return BookStaffRecipe.STREAM_CODEC;
             }
         };
-        *///?}
+        *///?} else
+        //return BookStaffRecipe.serializer = new BookStaffRecipe.Serializer();
     }
 
     /**

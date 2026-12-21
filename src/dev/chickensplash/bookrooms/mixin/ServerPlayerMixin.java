@@ -3,6 +3,7 @@ package dev.chickensplash.bookrooms.mixin;
 import dev.chickensplash.bookrooms.book.BookEntity;
 import java.util.List;
 import net.minecraft.server.level.ServerPlayer;
+//? if >=1.21.2
 import net.minecraft.world.level.portal.TeleportTransition;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
@@ -27,13 +28,24 @@ abstract class ServerPlayerMixin {
     }
     //?} else {
     /*// Before 1.21.2 a player goes through a portal or by ender pearl with changeDimension, and by command with
-    // teleportTo (which calls changeDimension for another dimension: the inner one takes the books).
+    // teleportTo (which calls changeDimension for another dimension: the inner one takes the books). In 1.20.1
+    // Forge's (and so NeoForge's) player has only its own changeDimension, with a teleporter.
+    //? if >1.20.1 {
     @Inject(method = "changeDimension", at = @At("HEAD"))
+    //?} else if fabric
+    //@Inject(method = "changeDimension(Lnet/minecraft/server/level/ServerLevel;)Lnet/minecraft/world/entity/Entity;", at = @At("HEAD"))
+    //? else
+    //@Inject(method = "changeDimension(Lnet/minecraft/server/level/ServerLevel;Lnet/minecraftforge/common/util/ITeleporter;)Lnet/minecraft/world/entity/Entity;", at = @At("HEAD"), remap = false)
     private void bookrooms$beforeDimension(CallbackInfoReturnable<?> cir) {
         bookrooms$leaving();
     }
 
+    //? if >1.20.1 {
     @Inject(method = "changeDimension", at = @At("RETURN"))
+    //?} else if fabric
+    //@Inject(method = "changeDimension(Lnet/minecraft/server/level/ServerLevel;)Lnet/minecraft/world/entity/Entity;", at = @At("RETURN"))
+    //? else
+    //@Inject(method = "changeDimension(Lnet/minecraft/server/level/ServerLevel;Lnet/minecraftforge/common/util/ITeleporter;)Lnet/minecraft/world/entity/Entity;", at = @At("RETURN"), remap = false)
     private void bookrooms$afterDimension(CallbackInfoReturnable<?> cir) {
         bookrooms$arrived(null);
     }

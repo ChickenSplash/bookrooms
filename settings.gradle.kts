@@ -12,6 +12,7 @@ pluginManagement {
     // The loader plugins, applied by each loader's build script (fabric/, neoforge/, forge/).
     plugins {
         id("net.neoforged.moddev") version "2.0.151"
+        id("net.neoforged.moddev.legacyforge") version "2.0.151"
         id("net.minecraftforge.gradle") version "7.0.42"
     }
 }
@@ -27,8 +28,13 @@ plugins {
 stonecutter {
     create(rootProject) {
         fun versions(mc: String, vararg loaders: String) {
-            for (loader in loaders) version("$mc-$loader", mc).buildscript("$loader/build.gradle.kts")
+            for (loader in loaders) {
+                // 1.20.1's NeoForge was a fork of Forge: both build with forge/legacy.gradle.kts.
+                val script = if (mc == "1.20.1" && loader != "fabric") "forge/legacy.gradle.kts" else "$loader/build.gradle.kts"
+                version("$mc-$loader", mc).buildscript(script)
+            }
         }
+        versions("1.20.1", "fabric", "neoforge", "forge")
         versions("1.21.1", "fabric", "neoforge", "forge")
         versions("26.4", "fabric", "neoforge", "forge")
         vcsVersion = "26.4-fabric"

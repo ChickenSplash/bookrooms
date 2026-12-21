@@ -62,7 +62,10 @@ abstract class GlyphParticleMixin {
     private void bookrooms$glyph(CallbackInfo ci) {
         net.minecraft.client.particle.SpriteSet sprites = spriteSets.get(Identifier.withDefaultNamespace("enchant"));
         if (sprites == null) return;
+        //? if >1.20.1 {
         ParticleProvider<SimpleParticleType> enchant = new net.minecraft.client.particle.FlyTowardsPositionParticle.EnchantProvider(sprites);
+        //?} else
+        //ParticleProvider<SimpleParticleType> enchant = new net.minecraft.client.particle.EnchantmentTableParticle.Provider(sprites);
         ParticleProvider<ColorParticleOption> glyph = (option, level, x, y, z, xd, yd, zd) -> {
             Particle particle = enchant.createParticle(ParticleTypes.ENCHANT, level, x, y, z, xd, yd, zd);
             if (particle != null) {

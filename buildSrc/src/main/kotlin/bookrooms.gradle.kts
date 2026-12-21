@@ -54,7 +54,9 @@ tasks.withType<JavaCompile>().configureEach {
     options.compilerArgs.addAll(listOf("-Xlint:all,-classfile,-processing,-options", "-Werror", "-Xmaxerrs", "10000"))
     // NeoForge and Forge deprecate some vanilla methods in favour of their own (getSounds(level) for
     // getSounds(level, pos, entity)); the mod keeps to vanilla's, which the Fabric build still checks.
-    if (loader != "fabric") options.compilerArgs.add("-Xlint:-deprecation")
+    // 1.20.1 itself marks much of what a mod overrides as deprecated (a block's drops, its random ticks), and
+    // particle options' deserializer, which it has no other way to give.
+    if (loader != "fabric" || !atLeast("1.20.5")) options.compilerArgs.add("-Xlint:-deprecation")
 }
 
 // data/ and assets/ are written for the newest version. An older one that reads some of them in another
@@ -80,7 +82,11 @@ tasks.named<ProcessResources>("processResources") {
     val mixinJava = if (loader == "forge") minOf(javaVersion, 21) else javaVersion
     inputs.property("mixinJava", mixinJava)
     // Mixins that are empty on this version (their whole body is in a //? if), which the config must not name.
-    val emptyMixins = buildList { if (atLeast("1.21.2")) add("LibrarianTradesMixin") }
+    val emptyMixins = buildList {
+        if (atLeast("1.21.2")) add("LibrarianTradesMixin")
+        if (atLeast("1.21")) add("EntityPortalMixin")
+        if (!atLeast("1.20.2")) addAll(listOf("client.ClientPacketListenerMixin", "client.PortalLoadingScreenMixin"))
+    }
     inputs.property("emptyMixins", emptyMixins)
     from(repo.resolve("src/bookrooms.mixins.json")) {
         filter { it.replace("\"JAVA_25\"", "\"JAVA_$mixinJava\"") }

@@ -1,5 +1,8 @@
 package dev.chickensplash.bookrooms.mixin.client;
 
+// After 1.20.1 only: 1.20.1's loading screen has no portal swirl behind it. The build names this mixin in the
+// mixin config only where it has a body (buildSrc's bookrooms.gradle.kts).
+//? if >1.20.1 {
 import dev.chickensplash.bookrooms.client.PortalOverlay;
 //? if >1.21.1 {
 import net.minecraft.client.gui.screens.LevelLoadingScreen;
@@ -27,3 +30,4 @@ abstract class ClientPacketListenerMixin {
     *///?}
     }
 }
+//?}

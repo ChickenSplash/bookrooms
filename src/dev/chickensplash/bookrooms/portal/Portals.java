@@ -35,6 +35,7 @@ import net.minecraft.world.level.block.NetherPortalBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.portal.PortalShape;
+//? if >=1.21
 import net.minecraft.world.level.portal.TeleportTransition;
 import net.minecraft.world.level.storage.LevelResource;
 import net.minecraft.world.phys.BlockHitResult;
@@ -97,7 +98,7 @@ public final class Portals {
         static Frame parse(String line) {
             String[] p = line.trim().split(" ");
             if (p.length != 7) return null;
-            ResourceKey<Level> dim = ResourceKey.create(Registries.DIMENSION, Identifier.parse(p[0]));
+            ResourceKey<Level> dim = ResourceKey.create(Registries.DIMENSION, Compat.id(p[0]));
             return new Frame(dim, new BlockPos(Integer.parseInt(p[1]), Integer.parseInt(p[2]), Integer.parseInt(p[3])),
                 Integer.parseInt(p[4]), Integer.parseInt(p[5]), p[6].equals("z"));
         }
@@ -218,24 +219,52 @@ public final class Portals {
     // ---- Travel ----
 
     /** Where an entity standing in the portal block at pos goes, as the nether portal works it out. */
+    //? if >=1.21 {
     TeleportTransition destination(ServerLevel level, Entity entity, BlockPos pos) {
+    //?} else
+    //public net.minecraft.world.level.portal.PortalInfo destination(ServerLevel level, Entity entity, BlockPos pos) {
         Frame from = frameAt(level, pos);
         if (from == null || !linked(level)) return null;
         remember(from);
         Frame to = destination(level.getServer(), from);
         if (to == null) return null;
         ServerLevel there = level.getServer().getLevel(to.dim);
+        //? if >=1.21 {
         Vec3 arrival = PortalShape.findCollisionFreePosition(to.arrival(), there, entity, entity.getDimensions(entity.getPose()));
+        //?} else
+        //Vec3 arrival = freePosition(to.arrival(), there, entity, entity.getDimensions(entity.getPose()));
         // Keep the entity's motion and its heading relative to the portal.
         float turn = from.alongZ == to.alongZ ? 0 : 90;
         //? if >=1.21.2 {
         return new TeleportTransition(there, arrival, Vec3.ZERO, turn, 0, Relative.union(Relative.DELTA, Relative.ROTATION),
             TeleportTransition.PLAY_PORTAL_SOUND.then(TeleportTransition.PLACE_PORTAL_TICKET));
-        //?} else {
+        //?} else if >=1.21 {
         /*return new TeleportTransition(there, arrival, entity.getDeltaMovement(), entity.getYRot() + turn, entity.getXRot(),
             TeleportTransition.PLAY_PORTAL_SOUND.then(TeleportTransition.PLACE_PORTAL_TICKET));
+        *///?} else {
+        /*// Its chunk stays loaded a while, as at a nether portal (where the game's portal finder does this).
+        BlockPos at = BlockPos.containing(arrival);
+        there.getChunkSource().addRegionTicket(net.minecraft.server.level.TicketType.PORTAL, new net.minecraft.world.level.ChunkPos(at), 3, at);
+        return new net.minecraft.world.level.portal.PortalInfo(arrival, entity.getDeltaMovement(), entity.getYRot() + turn, entity.getXRot());
         *///?}
     }
+    //? if <1.21 {
+
+    /*// The level on the other side of a portal in this one.
+    public ServerLevel otherSide(ServerLevel level) {
+        return level.getServer().getLevel(level.dimension() == Bookrooms.DIMENSION ? Level.OVERWORLD : Bookrooms.DIMENSION);
+    }
+
+    // Where near this spot the entity fits, as the game's own portals place it (PortalShape keeps this to itself in 1.20.1).
+    private static Vec3 freePosition(Vec3 at, ServerLevel level, Entity entity, net.minecraft.world.entity.EntityDimensions size) {
+        if (size.width > 4 || size.height > 4) return at;
+        double half = size.height / 2.0;
+        Vec3 centre = at.add(0, half, 0);
+        var shape = net.minecraft.world.phys.shapes.Shapes.create(net.minecraft.world.phys.AABB.ofSize(centre, size.width, 0, size.width)
+            .expandTowards(0, 1, 0).inflate(1.0E-6));
+        return level.findFreePosition(entity, shape, centre, size.width, size.height, size.width).map(v -> v.subtract(0, half, 0)).orElse(at);
+    }
+    *///?}
 
     /** The portal on the other side: a lit one near the same x and z, or a new one. */
     private Frame destination(MinecraftServer server, Frame from) {

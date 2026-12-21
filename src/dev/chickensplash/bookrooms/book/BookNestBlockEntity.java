@@ -10,6 +10,7 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.core.BlockPos;
 //? if >=1.21.2
 import net.minecraft.core.component.DataComponentGetter;
+//? if >=1.20.5
 import net.minecraft.core.component.DataComponentMap;
 import net.minecraft.core.particles.BlockParticleOption;
 import net.minecraft.core.particles.ParticleTypes;
@@ -219,11 +220,16 @@ public final class BookNestBlockEntity extends BlockEntity {
     @Override
     protected void loadAdditional(ValueInput in) {
         super.loadAdditional(in);
-    //?} else {
+    //?} else if >=1.20.5 {
     /*@Override
     protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.loadAdditional(tag, registries);
         ValueInput in = new ValueInput(tag, registries);
+    *///?} else {
+    /*@Override
+    public void load(CompoundTag tag) {
+        super.load(tag);
+        ValueInput in = new ValueInput(tag, net.minecraft.core.RegistryAccess.EMPTY);
     *///?}
         books.clear();
         in.read("books", Content.BOOKS_CODEC).ifPresent(list -> list.forEach(book -> books.add(book.copy())));
@@ -233,16 +239,23 @@ public final class BookNestBlockEntity extends BlockEntity {
     @Override
     protected void saveAdditional(ValueOutput out) {
         super.saveAdditional(out);
-    //?} else {
+    //?} else if >=1.20.5 {
     /*@Override
     protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.saveAdditional(tag, registries);
         ValueOutput out = new ValueOutput(tag, registries);
+    *///?} else {
+    /*@Override
+    protected void saveAdditional(CompoundTag tag) {
+        super.saveAdditional(tag);
+        ValueOutput out = new ValueOutput(tag, net.minecraft.core.RegistryAccess.EMPTY);
     *///?}
         out.store("books", Content.BOOKS_CODEC, List.copyOf(books));
     }
 
-    /** The books travel on the item (a Silk Touch drop, pick block), as bees do on a bee nest. */
+    // The books travel on the item (a Silk Touch drop, pick block), as bees do on a bee nest. Before 1.20.5 the
+    // game does this itself: the item keeps the saved books under BlockEntityTag, and load reads them back.
+    //? if >=1.20.5 {
     @Override
     //? if >=1.21.2
     protected void applyImplicitComponents(DataComponentGetter components) {
@@ -276,4 +289,5 @@ public final class BookNestBlockEntity extends BlockEntity {
         tag.remove("books");
     }
     *///?}
+    //?}
 }

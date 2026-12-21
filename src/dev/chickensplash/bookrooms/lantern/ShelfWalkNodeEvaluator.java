@@ -15,7 +15,12 @@ import net.minecraft.world.level.pathfinder.WalkNodeEvaluator;
  */
 final class ShelfWalkNodeEvaluator extends WalkNodeEvaluator {
     @Override
+    //? if >1.20.1 {
     public PathType getPathTypeOfMob(PathfindingContext context, int x, int y, int z, Mob mob) {
+    //?} else {
+    /*public net.minecraft.world.level.pathfinder.BlockPathTypes getBlockPathType(net.minecraft.world.level.BlockGetter level, int x, int y, int z, Mob mob) {
+        PathfindingContext context = new PathfindingContext(level);
+    *///?}
         BlockPos.MutableBlockPos at = new BlockPos.MutableBlockPos();
         boolean shelves = false;
         for (int dy = 0; dy < entityHeight && !shelves; dy++) shelves = SoulwickEntity.isShelf(context.getBlockState(at.set(x, y + dy, z)));
@@ -26,8 +31,7 @@ final class ShelfWalkNodeEvaluator extends WalkNodeEvaluator {
         // Whatever else is where its body would be must be open, as for any walker.
         for (int dy = 0; dy < entityHeight; dy++) {
             if (SoulwickEntity.isShelf(context.getBlockState(at.set(x, y + dy, z)))) continue;
-            PathType type = context.getPathTypeFromState(x, y + dy, z);
-            if (type != PathType.OPEN) return PathType.BLOCKED;
+            if (context.getPathTypeFromState(x, y + dy, z) != PathType.OPEN) return PathType.BLOCKED;
         }
         // What it would stand on, as the game judges a place of open air.
         //? if >1.21.1 {
@@ -41,7 +45,7 @@ final class ShelfWalkNodeEvaluator extends WalkNodeEvaluator {
             case DROP_DOWN -> PathType.ON_TOP_OF_DROP_DOWN;
             default -> PathType.WALKABLE;
         };
-        //?} else {
+        //?} else if >1.20.1 {
         /*return switch (context.getPathTypeFromState(x, y - 1, z)) {
             case OPEN, WATER, LAVA, WALKABLE -> PathType.OPEN;
             case DAMAGE_FIRE -> PathType.DAMAGE_FIRE;
@@ -50,6 +54,16 @@ final class ShelfWalkNodeEvaluator extends WalkNodeEvaluator {
             case POWDER_SNOW -> PathType.DANGER_POWDER_SNOW;
             case DAMAGE_CAUTIOUS -> PathType.DAMAGE_CAUTIOUS;
             case TRAPDOOR -> PathType.DANGER_TRAPDOOR;
+            default -> PathType.WALKABLE;
+        };
+        *///?} else {
+        /*return switch (context.getPathTypeFromState(x, y - 1, z)) {
+            case OPEN, WATER, LAVA, WALKABLE -> PathType.OPEN;
+            case DAMAGE_FIRE -> PathType.DAMAGE_FIRE;
+            case DAMAGE_OTHER -> PathType.DAMAGE_OTHER;
+            case STICKY_HONEY -> PathType.STICKY_HONEY;
+            case POWDER_SNOW -> PathType.DANGER_POWDER_SNOW;
+            case DAMAGE_CAUTIOUS -> PathType.DAMAGE_CAUTIOUS;
             default -> PathType.WALKABLE;
         };
         *///?}

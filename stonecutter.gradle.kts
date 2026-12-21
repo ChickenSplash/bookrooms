@@ -19,6 +19,12 @@ stonecutter parameters {
             replace("Identifier", "ResourceLocation")
             replace(".identifier()", ".location()")
         }
+        // 1.21 brought these factories of ResourceLocation (since renamed Identifier); before, its constructor and
+        // these did. (Identifier.parse is Compat.id, as no replacement can span another's text.)
+        string(current.parsed < "1.21") {
+            replace("fromNamespaceAndPath(", "tryBuild(")
+            replace("withDefaultNamespace(", "tryParse(")
+        }
         // 1.21.9 brought copper chains, and the chain became the iron chain.
         string(current.parsed < "1.21.9") {
             replace("Blocks.IRON_CHAIN", "Blocks.CHAIN")
@@ -63,6 +69,41 @@ stonecutter parameters {
         // 1.21.2 renamed DimensionTransition to TeleportTransition (the new one also says what is relative).
         string(current.parsed < "1.21.2") {
             replace("TeleportTransition", "DimensionTransition")
+        }
+        // 1.20.5 brought ColorParticleOption; before, the mod's own (src/.../compat/) stands in.
+        string(current.parsed < "1.20.5") {
+            replace("import net.minecraft.core.particles.ColorParticleOption;", "import dev.chickensplash.bookrooms.compat.ColorParticleOption;")
+        }
+        // Math.clamp is Java 21's; before 1.20.5 the game runs on Java 17, and its own does the same.
+        string(current.parsed < "1.20.5") {
+            replace("Math.clamp(", "net.minecraft.util.Mth.clamp(")
+        }
+        // 1.20.1's melee goal measures reach itself: the mod's own (src/.../compat/) asks the mob, as later ones do.
+        string(current.parsed <= "1.20.1") {
+            replace("import net.minecraft.world.entity.ai.goal.MeleeAttackGoal;", "import dev.chickensplash.bookrooms.compat.MeleeAttackGoal;")
+        }
+        // 1.20.1 names a few of the game's classes otherwise.
+        string(current.parsed <= "1.20.1") {
+            replace("EnchantingTableBlockEntity", "EnchantmentTableBlockEntity")
+        }
+        // 1.20.1 way-finding: BlockPathTypes for PathType, and no PathfindingContext, so the mod's own stands in
+        // (src/.../compat/), and the game's way to judge a place for a mob takes the level instead.
+        string(current.parsed <= "1.20.1") {
+            replace("import net.minecraft.world.level.pathfinder.PathType;", "import net.minecraft.world.level.pathfinder.BlockPathTypes;")
+            replace("PathType.", "BlockPathTypes.")
+            replace("import net.minecraft.world.level.pathfinder.PathfindingContext;", "import dev.chickensplash.bookrooms.compat.PathfindingContext;")
+            replace("super.getPathTypeOfMob(context,", "super.getBlockPathType(context.level(),")
+        }
+        // In 1.20.1 a block's own behaviour (BlockBehaviour) is public, and an override can't narrow it.
+        string(current.parsed <= "1.20.1") {
+            replace("protected List<ItemStack> getDrops(", "public List<ItemStack> getDrops(")
+            replace("protected boolean isRandomlyTicking(", "public boolean isRandomlyTicking(")
+            replace("protected void randomTick(", "public void randomTick(")
+            replace("protected BlockState updateShape(", "public BlockState updateShape(")
+        }
+        // Before 1.20.5 an entity's size by pose is getDimensions, and a public method.
+        string(current.parsed < "1.20.5") {
+            replace("protected EntityDimensions getDefaultDimensions(Pose pose)", "public EntityDimensions getDimensions(Pose pose)")
         }
         // 1.21.6 saves through ValueInput and ValueOutput; before, the mod's own of the same shape stand in
         // (src/.../compat/), over a CompoundTag.

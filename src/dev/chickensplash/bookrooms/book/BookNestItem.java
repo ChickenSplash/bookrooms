@@ -1,6 +1,6 @@
 package dev.chickensplash.bookrooms.book;
 
-import dev.chickensplash.bookrooms.Content;
+import dev.chickensplash.bookrooms.compat.ItemData;
 
 import java.util.List;
 import java.util.function.Consumer;
@@ -26,10 +26,13 @@ public final class BookNestItem extends BlockItem {
     public void appendHoverText(ItemStack stack, TooltipContext context, TooltipDisplay display, Consumer<Component> lines, TooltipFlag flag) {
     //?} else {
     /*@Override
+    //? if >=1.20.5 {
     public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
+    //?} else
+    //public void appendHoverText(ItemStack stack, net.minecraft.world.level.Level level, List<Component> tooltip, TooltipFlag flag) {
         Consumer<Component> lines = tooltip::add;
     *///?}
-        int books = stack.getOrDefault(Content.booksComponent(), List.<CompoundTag>of()).size();
+        int books = ItemData.books(stack).size();
         lines.accept(Component.translatable("item.bookrooms.book_nest.books", books, BookNestBlockEntity.MAX).withStyle(ChatFormatting.GRAY));
     }
 }

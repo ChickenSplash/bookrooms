@@ -17,7 +17,7 @@ import net.minecraft.util.Mth;
  * which the showcase page draws from too, and tools/archivist.py paints the texture to that layout. Angles here are in degrees, as in the design page.
  */
 public final class ArchivistRenderer extends MobRenderer<ArchivistEntity, ArchivistRenderer.State, ArchivistRenderer.Model> {
-    private static final Identifier TEXTURE = Identifier.fromNamespaceAndPath(Bookrooms.ID, "textures/entity/archivist.png");
+    private static final Identifier TEXTURE = Bookrooms.id("textures/entity/archivist.png");
 
     public ArchivistRenderer(EntityRendererProvider.Context context) {
         super(context, new Model(ModelFile.load(context, "archivist").bakeRoot()), 0.5f);

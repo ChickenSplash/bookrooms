@@ -3,12 +3,18 @@ package dev.chickensplash.bookrooms.loot;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.SplittableRandom;
-import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
-import net.minecraft.server.network.Filterable;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+//? if >=1.20.5 {
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.server.network.Filterable;
 import net.minecraft.world.item.component.WrittenBookContent;
+//?} else {
+/*import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.StringTag;
+*///?}
 
 /** Written books full of words that look like words and mean nothing. */
 public final class Gibberish {
@@ -22,12 +28,26 @@ public final class Gibberish {
     public static ItemStack book(SplittableRandom r) {
         String title = capital(word(r)) + (r.nextBoolean() ? " " + capital(word(r)) : "");
         if (title.length() > 32) title = title.substring(0, 32);
-        List<Filterable<Component>> pages = new ArrayList<>();
+        List<Component> pages = new ArrayList<>();
         int count = 1 + r.nextInt(6);
-        for (int i = 0; i < count; i++) pages.add(Filterable.passThrough(Component.literal(page(r))));
+        for (int i = 0; i < count; i++) pages.add(Component.literal(page(r)));
+        String author = capital(word(r));
+        int generation = r.nextInt(3);
         ItemStack book = new ItemStack(Items.WRITTEN_BOOK);
-        book.set(DataComponents.WRITTEN_BOOK_CONTENT,
-            new WrittenBookContent(Filterable.passThrough(title), capital(word(r)), r.nextInt(3), pages, true));
+        //? if >=1.20.5 {
+        book.set(DataComponents.WRITTEN_BOOK_CONTENT, new WrittenBookContent(Filterable.passThrough(title), author, generation,
+            pages.stream().map(Filterable::passThrough).toList(), true));
+        //?} else {
+        /*// Before 1.20.5, in the book's NBT: each page as JSON text.
+        CompoundTag tag = book.getOrCreateTag();
+        tag.putString("title", title);
+        tag.putString("author", author);
+        tag.putInt("generation", generation);
+        ListTag lines = new ListTag();
+        for (Component page : pages) lines.add(StringTag.valueOf(Component.Serializer.toJson(page)));
+        tag.put("pages", lines);
+        tag.putBoolean("resolved", true);
+        *///?}
         return book;
     }
 

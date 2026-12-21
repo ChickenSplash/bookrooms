@@ -14,7 +14,14 @@ import net.minecraftforge.registries.RegisterEvent;
 /** The mod on Forge: registers everything in the mod's table, and passes Forge's events on to {@link Bookrooms}. */
 @Mod(Bookrooms.ID)
 public final class ForgeMod {
+    //? if >1.20.1 {
     public ForgeMod(FMLJavaModLoadingContext context) {
+    //?} else {
+    /*// 1.20.1's Forge (and the NeoForge of then) hands a mod's constructor nothing: the context is asked for.
+    @SuppressWarnings("removal")
+    public ForgeMod() {
+        FMLJavaModLoadingContext context = FMLJavaModLoadingContext.get();
+    *///?}
         Bookrooms mod = new Bookrooms();
         //? if >1.21.1 {
         RegisterEvent.getBus(context.getModBusGroup()).addListener(event -> {
@@ -39,7 +46,13 @@ public final class ForgeMod {
         bus.addListener((LevelEvent.Load event) -> {
             if (event.getLevel() instanceof ServerLevel level) mod.levelLoaded(level);
         });
+        //? if >1.20.1 {
         bus.addListener((TickEvent.ServerTickEvent.Post event) -> mod.tick(event.getServer()));
+        //?} else {
+        /^bus.addListener((TickEvent.ServerTickEvent event) -> {
+            if (event.phase == TickEvent.Phase.END) mod.tick(event.getServer());
+        });
+        ^///?}
         bus.addListener((RegisterCommandsEvent event) -> mod.commands(event.getDispatcher()));
         // Only watching: the click goes on as it would.
         bus.addListener((PlayerInteractEvent.RightClickBlock event) ->

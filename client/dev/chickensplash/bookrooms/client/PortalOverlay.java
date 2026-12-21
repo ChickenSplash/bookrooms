@@ -20,11 +20,18 @@ public final class PortalOverlay {
 
     private PortalOverlay() {}
 
+    /** The block at a corner of the player's box: its lowest one, or its highest. */
+    private static BlockPos corner(LocalPlayer player, boolean highest) {
+        var box = player.getBoundingBox();
+        return highest ? BlockPos.containing(box.maxX, box.maxY, box.maxZ) : BlockPos.containing(box.minX, box.minY, box.minZ);
+    }
+
+
     /** The overlay while waiting: note which portal the player is standing in, if any, then pick. */
     public static BlockState waiting(BlockState vanilla) {
         LocalPlayer player = Minecraft.getInstance().player;
         if (player != null) {
-            for (BlockPos pos : BlockPos.betweenClosed(BlockPos.containing(player.getBoundingBox().getMinPosition()), BlockPos.containing(player.getBoundingBox().getMaxPosition()))) {
+            for (BlockPos pos : BlockPos.betweenClosed(corner(player, false), corner(player, true))) {
                 BlockState state = player.level().getBlockState(pos);
                 if (state.is(Content.portalBlock())) {
                     ours = true;

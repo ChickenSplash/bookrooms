@@ -1,6 +1,21 @@
 # What each Minecraft version and loader builds against. Read in the build scripts as
 # sc.properties["..."]; a [loader."version"] table adds to (and wins over) a ["version"] one.
 
+["1.20.1"]
+pack.resource = 15
+pack.data = 15
+
+[fabric."1.20.1"]
+deps.fabric_loader = "0.20.1"
+deps.fabric_api = "0.92.13+1.20.1"
+loomx.loom_version = "1.20.2"
+
+[neoforge."1.20.1"]
+deps.neoforge = "1.20.1-47.1.106"
+
+[forge."1.20.1"]
+deps.forge = "1.20.1-47.4.32"
+
 ["1.21.1"]
 pack.resource = 34
 pack.data = 48

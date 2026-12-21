@@ -1,5 +1,7 @@
 package dev.chickensplash.bookrooms.enchant;
 
+// From 1.21, where enchantments are data (before, Frostbite does this itself: enchant/Enchantments).
+//? if >=1.21 {
 import dev.chickensplash.bookrooms.compat.Compat;
 import com.mojang.serialization.MapCodec;
 import net.minecraft.server.level.ServerLevel;
@@ -31,3 +33,4 @@ public final class FreezeEffect implements EnchantmentEntityEffect {
         return CODEC;
     }
 }
+//?}

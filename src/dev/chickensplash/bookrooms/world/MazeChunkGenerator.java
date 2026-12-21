@@ -25,9 +25,11 @@ import java.util.function.BiConsumer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.Holder;
-import net.minecraft.core.HolderSet;
 import net.minecraft.core.registries.Registries;
+//? if >=1.21 {
+import net.minecraft.core.HolderSet;
 import net.minecraft.tags.EnchantmentTags;
+//?}
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -74,9 +76,16 @@ import net.minecraft.world.level.levelgen.densityfunction.SamplerContext;
 /** Turns {@link Layout}'s block codes into vanilla blocks. */
 public final class MazeChunkGenerator extends ChunkGenerator {
     /** The library chests' loot table (data/bookrooms/loot_table/chests/library.json). */
+    //? if >=1.20.5 {
     private static final ResourceKey<LootTable> CHEST_LOOT = ResourceKey.create(Registries.LOOT_TABLE, Bookrooms.id("chests/library"));
+    //?} else
+    //private static final Identifier CHEST_LOOT = Bookrooms.id("chests/library");
 
+    // (1.20.1's registry holds a codec, which must be this same one each time the game looks it up.)
+    //? if >1.20.1 {
     public static final MapCodec<MazeChunkGenerator> CODEC = RecordCodecBuilder.mapCodec(i -> i.group(
+    //?} else
+    //public static final com.mojang.serialization.Codec<MazeChunkGenerator> CODEC = RecordCodecBuilder.create(i -> i.group(
             BiomeSource.CODEC.fieldOf("biome_source").forGetter(ChunkGenerator::getBiomeSource))
         .apply(i, MazeChunkGenerator::new));
 
@@ -175,9 +184,15 @@ public final class MazeChunkGenerator extends ChunkGenerator {
     }
 
     @Override
+    //? if >1.20.1 {
     protected MapCodec<? extends ChunkGenerator> codec() {
         return CODEC;
     }
+    //?} else {
+    /*protected com.mojang.serialization.Codec<? extends ChunkGenerator> codec() {
+        return CODEC;
+    }
+    *///?}
 
     //? if >1.21.1 {
     @Override
@@ -189,7 +204,10 @@ public final class MazeChunkGenerator extends ChunkGenerator {
     //?} else {
     /*// Before 26.1 the noise step has no seed, so the maze goes in at the surface step, the next one.
     @Override
+    //? if >1.20.1 {
     public CompletableFuture<ChunkAccess> fillFromNoise(Blender blender, RandomState randomState, StructureManager structures, ChunkAccess chunk) {
+    //?} else
+    //public CompletableFuture<ChunkAccess> fillFromNoise(java.util.concurrent.Executor executor, Blender blender, RandomState randomState, StructureManager structures, ChunkAccess chunk) {
         return CompletableFuture.completedFuture(chunk);
     }
 
@@ -256,8 +274,11 @@ public final class MazeChunkGenerator extends ChunkGenerator {
                             // A loot-table chest: it rolls the mod's own table when first opened (the stronghold
                             // library's books and paper, and written books of gibberish).
                             ChestBlockEntity chest = new ChestBlockEntity(pos.immutable(), state);
+                            //? if >=1.20.5 {
                             chest.setLootTable(CHEST_LOOT);
                             chest.setLootTableSeed(Seeded.random(seed, x, z, y, 13).nextLong());
+                            //?} else
+                            //chest.setLootTable(CHEST_LOOT, Seeded.random(seed, x, z, y, 13).nextLong());
                             chunk.setBlockEntity(chest);
                         } else if (column[y] == Codes.SPAWNER) {
                             SpawnerBlockEntity spawner = new SpawnerBlockEntity(pos.immutable(), state);
@@ -312,8 +333,10 @@ public final class MazeChunkGenerator extends ChunkGenerator {
      */
     private static void chiseled(ChunkAccess chunk, WorldGenRegion region, long seed, BlockPos pos, BlockState state) {
         RandomSource random = RandomSource.create(Seeded.random(seed, pos.getX(), pos.getZ(), pos.getY(), 10).nextLong());
+        //? if >=1.21 {
         Optional<HolderSet.Named<Enchantment>> pool =
             region.registryAccess().lookupOrThrow(Registries.ENCHANTMENT).get(EnchantmentTags.ON_RANDOM_LOOT);
+        //?}
         List<Integer> slots = new ArrayList<>(List.of(0, 1, 2, 3, 4, 5));
         Collections.shuffle(slots, new java.util.Random(random.nextLong()));
         int books = 1 + random.nextInt(6);
@@ -321,7 +344,10 @@ public final class MazeChunkGenerator extends ChunkGenerator {
         for (int i = 0; i < books; i++) {
             ItemStack book = new ItemStack(Items.BOOK);
             if (random.nextInt(ENCHANTED_ONE_IN) == 0) {
+                //? if >=1.21 {
                 book = EnchantmentHelper.enchantItem(random, book, 30, region.registryAccess(), pool);
+                //?} else
+                //book = EnchantmentHelper.enchantItem(random, book, 30, true);
             }
             int slot = slots.get(i);
             items[slot] = book;
@@ -337,8 +363,11 @@ public final class MazeChunkGenerator extends ChunkGenerator {
         /*// Its setItem moves the block in a level, and there is none yet: it takes them as from a save.
         net.minecraft.core.NonNullList<ItemStack> stacks = net.minecraft.core.NonNullList.withSize(6, ItemStack.EMPTY);
         for (int slot = 0; slot < 6; slot++) if (items[slot] != null) stacks.set(slot, items[slot]);
+        //? if >=1.20.5 {
         shelf.loadWithComponents(net.minecraft.world.ContainerHelper.saveAllItems(new net.minecraft.nbt.CompoundTag(), stacks, true,
             region.registryAccess()), region.registryAccess());
+        //?} else
+        //shelf.load(net.minecraft.world.ContainerHelper.saveAllItems(new net.minecraft.nbt.CompoundTag(), stacks, true));
         *///?}
         chunk.setBlockEntity(shelf);
     }

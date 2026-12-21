@@ -26,6 +26,7 @@ import net.minecraft.world.level.block.sounds.BlockSoundSets;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.PushReaction;
+//? if >=1.21
 import net.minecraft.world.level.portal.TeleportTransition;
 
 /**
@@ -101,8 +102,15 @@ public final class PortalBlock extends NetherPortalBlock {
         }
     }
 
+    //? if >=1.21 {
     @Override
     public TeleportTransition getPortalDestination(ServerLevel level, Entity entity, BlockPos pos) {
         return portals.destination(level, entity, pos);
     }
+    //?} else {
+    /*// Before 1.21 the game sends whatever is in a portal to the Nether: mixin/EntityPortalMixin asks this one instead.
+    public Portals portals() {
+        return portals;
+    }
+    *///?}
 }

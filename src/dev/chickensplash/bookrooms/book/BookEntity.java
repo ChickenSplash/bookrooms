@@ -10,6 +10,11 @@ import java.util.Locale;
 import java.util.Set;
 import java.util.UUID;
 import net.minecraft.core.UUIDUtil;
+import dev.chickensplash.bookrooms.compat.ItemData;
+import java.util.LinkedHashMap;
+import java.util.Map;
+import net.minecraft.core.Holder;
+//? if >1.21.1
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.EntityDataAccessor;
@@ -148,7 +153,7 @@ public final class BookEntity extends PathfinderMob implements OwnableEntity {
     /** The most books a player can have claimed at once: the staff, a nest and an Awakening book won't give them more. */
     public static final int MAX_PER_PLAYER = 48;
     /** The enchantments a book can be awakened with and keep as its ability: Fire Aspect, Venom, Withering, Frostbite (one at most, as on a sword). */
-    public static final TagKey<Enchantment> ABILITIES = TagKey.create(Registries.ENCHANTMENT, Identifier.fromNamespaceAndPath(Bookrooms.ID, "exclusive_set/affliction"));
+    public static final TagKey<Enchantment> ABILITIES = TagKey.create(Registries.ENCHANTMENT, Bookrooms.id("exclusive_set/affliction"));
 
     /**
      * Its ability, from the enchanted book of Awakening it was made from: an enchantment from ABILITIES and its
@@ -346,21 +351,21 @@ public final class BookEntity extends PathfinderMob implements OwnableEntity {
     }
 
     /** Its ability (see {@link #ability}), from the Awakening book: the first of its enchantments in ABILITIES, if any. */
-    void setAbility(net.minecraft.world.item.enchantment.ItemEnchantments enchantments) {
+    void setAbility(Map<Holder<Enchantment>, Integer> enchantments) {
         ability = null;
         abilityLevel = 0;
         for (var entry : enchantments.entrySet()) {
             if (!entry.getKey().is(ABILITIES)) continue;
             ability = entry.getKey().unwrapKey().orElse(null);
-            abilityLevel = entry.getIntValue();
+            abilityLevel = entry.getValue();
             break;
         }
         arm();
     }
 
     /** Its ability as the game knows it, or null. */
-    net.minecraft.core.Holder<Enchantment> ability() {
-        return ability == null ? null : registryAccess().lookupOrThrow(Registries.ENCHANTMENT).get(ability).orElse(null);
+    Holder<Enchantment> ability() {
+        return ability == null ? null : level().registryAccess().lookupOrThrow(Registries.ENCHANTMENT).get(ability).orElse(null);
     }
 
     int abilityLevel() {
@@ -372,10 +377,8 @@ public final class BookEntity extends PathfinderMob implements OwnableEntity {
         var holder = ability();
         ItemStack hand = ItemStack.EMPTY;
         if (holder != null) {
-            var enchantments = new net.minecraft.world.item.enchantment.ItemEnchantments.Mutable(net.minecraft.world.item.enchantment.ItemEnchantments.EMPTY);
-            enchantments.set(holder, abilityLevel);
             hand = new ItemStack(Items.BOOK);
-            hand.set(DataComponents.ENCHANTMENTS, enchantments.toImmutable());
+            ItemData.setEnchantments(hand, false, Map.of(holder, abilityLevel));
         }
         setItemSlot(EquipmentSlot.MAINHAND, hand);
         setDropChance(EquipmentSlot.MAINHAND, 0);
@@ -387,22 +390,22 @@ public final class BookEntity extends PathfinderMob implements OwnableEntity {
      * {@link Awakening#use}), so it comes back theirs. The book itself goes.
      */
     ItemStack toItem(Player by) {
-        var enchantments = new net.minecraft.world.item.enchantment.ItemEnchantments.Mutable(net.minecraft.world.item.enchantment.ItemEnchantments.EMPTY);
-        registryAccess().lookupOrThrow(Registries.ENCHANTMENT).get(Awakening.KEY).ifPresent(a -> enchantments.set(a, 1));
+        Map<Holder<Enchantment>, Integer> enchantments = new LinkedHashMap<>();
+        level().registryAccess().lookupOrThrow(Registries.ENCHANTMENT).get(Awakening.KEY).ifPresent(a -> enchantments.put(a, 1));
         var holder = ability();
-        if (holder != null) enchantments.set(holder, abilityLevel);
+        if (holder != null) enchantments.put(holder, abilityLevel);
         ItemStack stack = new ItemStack(Items.ENCHANTED_BOOK);
-        stack.set(DataComponents.STORED_ENCHANTMENTS, enchantments.toImmutable());
-        if (hasCustomName()) stack.set(DataComponents.CUSTOM_NAME, getCustomName());
+        ItemData.setEnchantments(stack, true, enchantments);
+        if (hasCustomName()) ItemData.setCustomName(stack, getCustomName());
         CompoundTag bound = new CompoundTag();
         Tags.store(bound, "owner", UUIDUtil.CODEC, owner);
         Tags.store(bound, "ribbon", DyeColor.CODEC, ribbon);
         CompoundTag data = new CompoundTag();
         data.put(BOUND, bound);
-        stack.set(DataComponents.CUSTOM_DATA, net.minecraft.world.item.component.CustomData.of(data));
-        stack.set(DataComponents.LORE, new net.minecraft.world.item.component.ItemLore(java.util.List.of(
+        ItemData.setCustomData(stack, data);
+        ItemData.setLore(stack, java.util.List.of(
             net.minecraft.network.chat.Component.translatable("bookrooms.awakening.bound", by.getName())
-                .withStyle(style -> style.withItalic(false).withColor(net.minecraft.ChatFormatting.GRAY)))));
+                .withStyle(style -> style.withItalic(false).withColor(net.minecraft.ChatFormatting.GRAY))));
         discard();
         return stack;
     }
@@ -412,13 +415,13 @@ public final class BookEntity extends PathfinderMob implements OwnableEntity {
 
     /** The owner an Awakening book is bound to, or null. */
     public static UUID boundOwner(ItemStack stack) {
-        CompoundTag data = stack.getOrDefault(DataComponents.CUSTOM_DATA, net.minecraft.world.item.component.CustomData.EMPTY).copyTag();
+        CompoundTag data = ItemData.customData(stack);
         return Tags.compound(data, BOUND).flatMap(b -> Tags.read(b, "owner", UUIDUtil.CODEC)).orElse(null);
     }
 
     /** The ribbon colour an Awakening book kept, or null. */
     public static DyeColor boundRibbon(ItemStack stack) {
-        CompoundTag data = stack.getOrDefault(DataComponents.CUSTOM_DATA, net.minecraft.world.item.component.CustomData.EMPTY).copyTag();
+        CompoundTag data = ItemData.customData(stack);
         return Tags.compound(data, BOUND).flatMap(b -> Tags.read(b, "ribbon", DyeColor.CODEC)).orElse(null);
     }
 
@@ -426,8 +429,8 @@ public final class BookEntity extends PathfinderMob implements OwnableEntity {
     public void awakened(ItemStack from, UUID who, Player player) {
         DyeColor kept = boundRibbon(from);
         if (kept != null) ribbon = kept;
-        if (from.has(DataComponents.CUSTOM_NAME)) setCustomName(from.get(DataComponents.CUSTOM_NAME));
-        setAbility(from.getOrDefault(DataComponents.STORED_ENCHANTMENTS, net.minecraft.world.item.enchantment.ItemEnchantments.EMPTY));
+        if (ItemData.customName(from) != null) setCustomName(ItemData.customName(from));
+        setAbility(ItemData.enchantments(from, true));
         if (who != null) claim(who, player);
     }
 
@@ -465,9 +468,23 @@ public final class BookEntity extends PathfinderMob implements OwnableEntity {
         return entityData.get(RIBBON);
     }
 
+    //? if <1.20.5 {
+    /*// Its eyes, as its type gives them from 1.20.5.
     @Override
+    protected float getStandingEyeHeight(net.minecraft.world.entity.Pose pose, net.minecraft.world.entity.EntityDimensions dimensions) {
+        return 0.2f;
+    }
+    *///?}
+
+    @Override
+    //? if >=1.20.5 {
     protected void defineSynchedData(SynchedEntityData.Builder builder) {
         super.defineSynchedData(builder);
+    //?} else {
+    /*protected void defineSynchedData() {
+        super.defineSynchedData();
+        var builder = new dev.chickensplash.bookrooms.compat.SynchedData(entityData);
+    *///?}
         builder.define(RIBBON, -1);
     }
 
@@ -484,7 +501,7 @@ public final class BookEntity extends PathfinderMob implements OwnableEntity {
         if (!ownedBy(player) || dye == ribbon) return InteractionResult.PASS;
         ribbon = dye;
         entityData.set(RIBBON, dye.getId());
-        stack.consume(1, player);
+        Compat.consume(stack, 1, player);
         BookLedger.seen(this);
         level().playSound(null, this, SoundEvents.DYE_USE, getSoundSource(), 1f, 1f);
         return Compat.serverSuccess();
@@ -616,7 +633,7 @@ public final class BookEntity extends PathfinderMob implements OwnableEntity {
     /*@Override
     public void addAdditionalSaveData(CompoundTag tag) {
         super.addAdditionalSaveData(tag);
-        ValueOutput out = new ValueOutput(tag, registryAccess());
+        ValueOutput out = new ValueOutput(tag, level().registryAccess());
     *///?}
         out.storeNullable("nest", BlockPos.CODEC, nest);
         out.storeNullable("owner", UUIDUtil.CODEC, owner);
@@ -640,7 +657,7 @@ public final class BookEntity extends PathfinderMob implements OwnableEntity {
     /*@Override
     public void readAdditionalSaveData(CompoundTag tag) {
         super.readAdditionalSaveData(tag);
-        ValueInput in = new ValueInput(tag, registryAccess());
+        ValueInput in = new ValueInput(tag, level().registryAccess());
     *///?}
         nest = in.read("nest", BlockPos.CODEC).orElse(null);
         owner = in.read("owner", UUIDUtil.CODEC).orElse(null);

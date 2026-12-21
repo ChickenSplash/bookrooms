@@ -23,8 +23,8 @@ import net.minecraft.util.Mth;
  * a sheet in the model that is clear in book.png and drawn again from book_ribbon.png in its dye colour.
  */
 public final class BookRenderer extends MobRenderer<BookEntity, BookRenderer.State, BookRenderer.Model> {
-    private static final Identifier TEXTURE = Identifier.fromNamespaceAndPath(Bookrooms.ID, "textures/entity/book.png");
-    private static final Identifier RIBBON = Identifier.fromNamespaceAndPath(Bookrooms.ID, "textures/entity/book_ribbon.png");
+    private static final Identifier TEXTURE = Bookrooms.id("textures/entity/book.png");
+    private static final Identifier RIBBON = Bookrooms.id("textures/entity/book_ribbon.png");
 
     public static final class State extends LivingEntityRenderState {
         /** The ribbon's DyeColor id, or -1 for a wild book. */

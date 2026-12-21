@@ -1,13 +1,13 @@
 package dev.chickensplash.bookrooms.enchant;
 
 import dev.chickensplash.bookrooms.compat.Compat;
+import dev.chickensplash.bookrooms.compat.ItemData;
 import dev.chickensplash.bookrooms.Bookrooms;
 import dev.chickensplash.bookrooms.Content;
 import dev.chickensplash.bookrooms.book.BookEntity;
 import dev.chickensplash.bookrooms.book.BookStaffItem;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceKey;
@@ -21,7 +21,6 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.item.enchantment.Enchantment;
-import net.minecraft.world.item.enchantment.ItemEnchantments;
 import net.minecraft.world.level.gameevent.GameEvent;
 
 /** Awakening: the enchantment only an enchanted book can hold, which turns the book into a flying one when used on a block. */
@@ -41,8 +40,7 @@ public final class Awakening {
     public static InteractionResult use(UseOnContext context) {
         ItemStack stack = context.getItemInHand();
         if (stack.getItem() != Items.ENCHANTED_BOOK) return null;
-        ItemEnchantments stored = stack.get(DataComponents.STORED_ENCHANTMENTS);
-        if (stored == null || stored.keySet().stream().noneMatch(enchantment -> enchantment.is(KEY))) return null;
+        if (ItemData.enchantments(stack, true).keySet().stream().noneMatch(enchantment -> enchantment.is(KEY))) return null;
         if (!(context.getLevel() instanceof ServerLevel level)) return InteractionResult.SUCCESS;
         Player player = context.getPlayer();
         UUID owner = BookEntity.boundOwner(stack);
@@ -57,7 +55,7 @@ public final class Awakening {
         BookEntity book = Content.bookType().spawn(level, at, EntitySpawnReason.SPAWN_ITEM_USE);
         if (book == null) return InteractionResult.FAIL;
         book.awakened(stack, owner, owner != null ? level.getServer().getPlayerList().getPlayer(owner) : null);
-        stack.consume(1, player);
+        Compat.consume(stack, 1, player);
         level.playSound(null, at, Compat.sound(SoundEvents.BOOK_PAGE_TURN), SoundSource.NEUTRAL, 1f, 1f);
         level.gameEvent(player, GameEvent.ENTITY_PLACE, at);
         return InteractionResult.SUCCESS;

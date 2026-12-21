@@ -1,11 +1,14 @@
 package dev.chickensplash.bookrooms.book;
 
+import net.minecraft.core.HolderLookup;
+import dev.chickensplash.bookrooms.compat.Compat;
 import dev.chickensplash.bookrooms.Content;
 
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.core.BlockPos;
+//? if >=1.21.2
 import net.minecraft.core.component.DataComponentGetter;
 import net.minecraft.core.component.DataComponentMap;
 import net.minecraft.core.particles.BlockParticleOption;
@@ -14,15 +17,12 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
-import net.minecraft.util.ProblemReporter;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.storage.TagValueInput;
-import net.minecraft.world.level.storage.TagValueOutput;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.Vec3;
@@ -168,9 +168,7 @@ public final class BookNestBlockEntity extends BlockEntity {
     /** A book flies in. False if the nest is full. */
     boolean enter(ServerLevel level, BookEntity book) {
         if (books.size() >= MAX) return false;
-        TagValueOutput out = TagValueOutput.createWithContext(ProblemReporter.DISCARDING, level.registryAccess());
-        book.saveWithoutId(out);
-        CompoundTag tag = out.buildResult();
+        CompoundTag tag = Compat.save(book, level);
         for (String key : FORGOTTEN) tag.remove(key);
         books.add(tag);
         // Before the book itself goes (it is discarded next), so the ledger keeps it.
@@ -187,10 +185,10 @@ public final class BookNestBlockEntity extends BlockEntity {
         setChanged();
         BlockPos door = after != null ? Nests.door(level, worldPosition, after.position()) : Nests.door(level, worldPosition);
         Vec3 at = Vec3.atCenterOf(door != null ? door : worldPosition);
-        BookEntity book = Content.bookType().create(level, EntitySpawnReason.TRIGGERED);
+        BookEntity book = Compat.create(Content.bookType(), level, EntitySpawnReason.TRIGGERED);
         if (book == null) return null;
-        if (!tag.isEmpty()) book.load(TagValueInput.create(ProblemReporter.DISCARDING, level.registryAccess(), tag));
-        book.snapTo(at.x + (level.getRandom().nextDouble() - 0.5) * 0.3, at.y - 0.2 + (level.getRandom().nextDouble() - 0.5) * 0.3,
+        if (!tag.isEmpty()) Compat.load(book, level, tag);
+        Compat.snapTo(book, at.x + (level.getRandom().nextDouble() - 0.5) * 0.3, at.y - 0.2 + (level.getRandom().nextDouble() - 0.5) * 0.3,
             at.z + (level.getRandom().nextDouble() - 0.5) * 0.3, level.getRandom().nextFloat() * 360, 0);
         book.left(worldPosition, after);
         level.addFreshEntity(book);
@@ -211,28 +209,45 @@ public final class BookNestBlockEntity extends BlockEntity {
         if (books.isEmpty()) return;
         LivingEntity target = after != null && Nests.prey(after) ? after : null;
         while (!books.isEmpty()) release(level, books.size() - 1, wild(books.get(books.size() - 1)) ? target : null);
-        level.playSound(null, worldPosition, SoundEvents.BOOK_PAGE_TURN.value(), SoundSource.BLOCKS, 1.2f, 0.7f);
+        level.playSound(null, worldPosition, Compat.sound(SoundEvents.BOOK_PAGE_TURN), SoundSource.BLOCKS, 1.2f, 0.7f);
         Vec3 at = Vec3.atCenterOf(worldPosition);
         level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, Blocks.BOOKSHELF.defaultBlockState()), at.x, at.y, at.z,
             30, 0.4, 0.4, 0.4, 0.1);
     }
 
+    //? if >=1.21.6 {
     @Override
     protected void loadAdditional(ValueInput in) {
         super.loadAdditional(in);
+    //?} else {
+    /*@Override
+    protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
+        super.loadAdditional(tag, registries);
+        ValueInput in = new ValueInput(tag, registries);
+    *///?}
         books.clear();
-        in.read("books", Content.BOOKS_CODEC).ifPresent(list -> list.forEach(tag -> books.add(tag.copy())));
+        in.read("books", Content.BOOKS_CODEC).ifPresent(list -> list.forEach(book -> books.add(book.copy())));
     }
 
+    //? if >=1.21.6 {
     @Override
     protected void saveAdditional(ValueOutput out) {
         super.saveAdditional(out);
+    //?} else {
+    /*@Override
+    protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
+        super.saveAdditional(tag, registries);
+        ValueOutput out = new ValueOutput(tag, registries);
+    *///?}
         out.store("books", Content.BOOKS_CODEC, List.copyOf(books));
     }
 
     /** The books travel on the item (a Silk Touch drop, pick block), as bees do on a bee nest. */
     @Override
+    //? if >=1.21.2
     protected void applyImplicitComponents(DataComponentGetter components) {
+    //? else
+    //protected void applyImplicitComponents(BlockEntity.DataComponentInput components) {
         super.applyImplicitComponents(components);
         books.clear();
         for (CompoundTag tag : components.getOrDefault(Content.booksComponent(), List.<CompoundTag>of())) {
@@ -246,10 +261,19 @@ public final class BookNestBlockEntity extends BlockEntity {
         components.set(Content.booksComponent(), books.stream().map(CompoundTag::copy).toList());
     }
 
+    //? if >=1.21.6 {
     @Override
     @SuppressWarnings("deprecation")
     public void removeComponentsFromTag(ValueOutput out) {
         super.removeComponentsFromTag(out);
         out.discard("books");
     }
+    //?} else {
+    /*@Override
+    @SuppressWarnings("deprecation")
+    public void removeComponentsFromTag(CompoundTag tag) {
+        super.removeComponentsFromTag(tag);
+        tag.remove("books");
+    }
+    *///?}
 }

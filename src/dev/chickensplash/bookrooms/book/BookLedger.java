@@ -1,5 +1,6 @@
 package dev.chickensplash.bookrooms.book;
 
+import dev.chickensplash.bookrooms.compat.Tags;
 import dev.chickensplash.bookrooms.Bookrooms;
 
 import com.google.gson.Gson;
@@ -19,6 +20,7 @@ import net.minecraft.core.UUIDUtil;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
+//? if >=1.21.5
 import net.minecraft.network.chat.ComponentSerialization;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
@@ -115,19 +117,25 @@ public final class BookLedger {
         boolean added = id == null;
         if (added) {
             id = UUID.randomUUID();
-            tag.store("book_id", UUIDUtil.CODEC, id);
+            Tags.store(tag, "book_id", UUIDUtil.CODEC, id);
         }
         Entry e = entry(level.getServer(), id, owner);
         e.entity = null;
         e.nest = pos.immutable();
-        e.name = tag.read("CustomName", ComponentSerialization.CODEC).map(Component::getString).orElse(null);
+        //? if >=1.21.5 {
+        e.name = Tags.read(tag, "CustomName", ComponentSerialization.CODEC).map(Component::getString).orElse(null);
+        //?} else {
+        /*// Saved as JSON text before 1.21.5.
+        Component name = Tags.string(tag, "CustomName").map(json -> Component.Serializer.fromJson(json, level.registryAccess())).orElse(null);
+        e.name = name == null ? null : name.getString();
+        *///?}
         e.ribbon = BookEntity.ribbonOf(tag).getId();
         e.mode = BookEntity.modeOf(tag);
-        e.health = tag.getFloatOr("Health", e.maxHealth);
+        e.health = Tags.floatOr(tag, "Health", e.maxHealth);
         e.dimension = level.dimension();
         e.pos = Vec3.atCenterOf(pos);
         e.ability = BookEntity.abilityOf(tag);
-        e.abilityLevel = tag.getIntOr("ability_level", 0);
+        e.abilityLevel = Tags.intOr(tag, "ability_level", 0);
         dirty = true;
         return added;
     }

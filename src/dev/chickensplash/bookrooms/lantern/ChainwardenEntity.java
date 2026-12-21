@@ -1,5 +1,8 @@
 package dev.chickensplash.bookrooms.lantern;
 
+import net.minecraft.nbt.CompoundTag;
+import dev.chickensplash.bookrooms.compat.BlockSound;
+import dev.chickensplash.bookrooms.compat.Compat;
 import dev.chickensplash.bookrooms.Content;
 import dev.chickensplash.bookrooms.Library;
 
@@ -42,7 +45,6 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.LanternBlock;
-import net.minecraft.world.level.block.sounds.BlockSoundSet;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.pathfinder.Path;
 import net.minecraft.world.level.storage.ValueInput;
@@ -228,7 +230,7 @@ public final class ChainwardenEntity extends Monster implements LanternMob {
         if (state.getValue(LanternBlock.HANGING)) {
             floor = Double.NaN;
             BlockPos.MutableBlockPos at = lantern.mutable();
-            for (int i = 1; i <= MAX_DROP && lantern.getY() - i >= level.getMinY(); i++) {
+            for (int i = 1; i <= MAX_DROP && lantern.getY() - i >= Compat.minY(level); i++) {
                 at.setY(lantern.getY() - i);
                 VoxelShape shape = level.getBlockState(at).getCollisionShape(level, at);
                 if (shape.isEmpty()) continue;
@@ -294,18 +296,18 @@ public final class ChainwardenEntity extends Monster implements LanternMob {
         if (pullWait > 0) pullWait--;
         switch (kind()) {
             case FALLING -> {
-                if (kindAge == 1) sound(Blocks.IRON_CHAIN, BlockSoundSet::breakSound, 1, 0.8f);
+                if (kindAge == 1) sound(Blocks.IRON_CHAIN, BlockSound.BREAK, 1, 0.8f);
                 if (onGround() || kindAge > FALL_LIMIT) land(level);
             }
             case UNFOLDING -> {
                 slide(0.2);
-                if (kindAge >= 8 && kindAge < 32 && kindAge % 6 == 2) sound(Blocks.IRON_CHAIN, BlockSoundSet::placeSound, 1, 0.7f + kindAge * 0.01f);
+                if (kindAge >= 8 && kindAge < 32 && kindAge % 6 == 2) sound(Blocks.IRON_CHAIN, BlockSound.PLACE, 1, 0.7f + kindAge * 0.01f);
                 if (kindAge == 34) playSound(SoundEvents.IRON_GOLEM_STEP, 1, 0.6f);
                 if (kindAge >= UNFOLD_TICKS) setKind(NORMAL);
             }
             case THROWING -> {
                 slide(0.3);
-                if (kindAge == 6) sound(Blocks.IRON_CHAIN, BlockSoundSet::hitSound, 1, 1.3f);
+                if (kindAge == 6) sound(Blocks.IRON_CHAIN, BlockSound.HIT, 1, 1.3f);
                 if (getTarget() != null || roost == null || kindAge % 2 == 0 && spotsPrey(level)) setKind(NORMAL);
                 else if (kindAge >= THROW_TICKS) {
                     if (Double.isNaN(roostFloor(level, roost))) {
@@ -318,12 +320,12 @@ public final class ChainwardenEntity extends Monster implements LanternMob {
                 }
             }
             case HAULING -> {
-                if (kindAge % 5 == 1) sound(Blocks.IRON_CHAIN, BlockSoundSet::stepSound, 1, 0.8f + kindAge * 0.01f);
+                if (kindAge % 5 == 1) sound(Blocks.IRON_CHAIN, BlockSound.STEP, 1, 0.8f + kindAge * 0.01f);
                 if (kindAge >= HAUL_TICKS) sleep(level, roost, true);
             }
             case SETTLING -> {
                 slide(0.2);
-                if (kindAge % 6 == 1) sound(Blocks.IRON_CHAIN, BlockSoundSet::stepSound, 1, 0.8f);
+                if (kindAge % 6 == 1) sound(Blocks.IRON_CHAIN, BlockSound.STEP, 1, 0.8f);
                 if (kindAge >= SETTLE_TICKS) sleep(level, blockPosition(), false);
             }
             default -> awake(level);
@@ -334,7 +336,7 @@ public final class ChainwardenEntity extends Monster implements LanternMob {
     private void land(ServerLevel level) {
         spot = fit(level, getX(), getY(), getZ(), null);
         playSound(SoundEvents.ANVIL_LAND, 0.5f, 0.8f);
-        sound(Blocks.LANTERN, BlockSoundSet::fallSound, 1, 0.8f);
+        sound(Blocks.LANTERN, BlockSound.FALL, 1, 0.8f);
         dust(level, position(), 12);
         if (spot == null && Lanterns.hang(level, blockPosition(), lantern(false), this)) return;
         setKind(UNFOLDING);
@@ -349,7 +351,7 @@ public final class ChainwardenEntity extends Monster implements LanternMob {
     /** It turns into its lantern at pos. Where it can't (something is in the way by now) it is a Chainwarden a while longer. */
     private void sleep(ServerLevel level, BlockPos pos, boolean hanging) {
         if (pos != null && Lanterns.hang(level, pos, lantern(hanging), this)) {
-            sound(Blocks.LANTERN, BlockSoundSet::placeSound, 1, 0.8f);
+            sound(Blocks.LANTERN, BlockSound.PLACE, 1, 0.8f);
             return;
         }
         roost = null;
@@ -411,7 +413,7 @@ public final class ChainwardenEntity extends Monster implements LanternMob {
         slamTicks = 0;
         slamWait = SLAM_WAIT;
         level.broadcastEntityEvent(this, SLAM_EVENT);
-        sound(Blocks.IRON_CHAIN, BlockSoundSet::hitSound, 1, 0.7f);
+        sound(Blocks.IRON_CHAIN, BlockSound.HIT, 1, 0.7f);
     }
 
     /** The fists land: everything foreign to the library under them (and what it is fighting, whatever that is) is hit and thrown upward. */
@@ -422,9 +424,9 @@ public final class ChainwardenEntity extends Monster implements LanternMob {
         Vec3 at = position().add(forward.scale(SLAM_FORWARD));
         AABB box = new AABB(at.x - SLAM_RADIUS, getY() - 0.5, at.z - SLAM_RADIUS, at.x + SLAM_RADIUS, getY() + 3, at.z + SLAM_RADIUS);
         for (LivingEntity entity : level.getEntitiesOfClass(LivingEntity.class, box, e -> e != this && e.isAlive() && (e == target || Library.isLivePrey(e)))) {
-            if (!hasLineOfSight(entity) || !doHurtTarget(level, entity)) continue;
-            entity.addDeltaMovement(0, THROW_UP * Math.max(0, 1 - entity.getAttributeValue(Attributes.KNOCKBACK_RESISTANCE)), 0);
-            entity.needsSync = true;
+            if (!hasLineOfSight(entity) || !Compat.attack(this, level, entity)) continue;
+            entity.addDeltaMovement(new Vec3(0, THROW_UP * Math.max(0, 1 - entity.getAttributeValue(Attributes.KNOCKBACK_RESISTANCE)), 0));
+            Compat.moved(entity);
         }
         playSound(SoundEvents.IRON_GOLEM_ATTACK, 1, 0.7f);
         playSound(SoundEvents.ANVIL_LAND, 0.35f, 0.6f);
@@ -465,7 +467,7 @@ public final class ChainwardenEntity extends Monster implements LanternMob {
         dragTicks = 0;
         pullTicks = 0;
         level.broadcastEntityEvent(this, PULL_EVENT);
-        sound(Blocks.IRON_CHAIN, BlockSoundSet::placeSound, 1, 1.4f);
+        sound(Blocks.IRON_CHAIN, BlockSound.PLACE, 1, 1.4f);
     }
 
     /**
@@ -492,14 +494,14 @@ public final class ChainwardenEntity extends Monster implements LanternMob {
                 && (prey == getTarget() || Library.isLivePrey(prey));
             if (!hit) return;
             drag(true);
-            prey.hurtServer(level, damageSources().mobAttack(this), PULL_DAMAGE);
-            sound(Blocks.IRON_CHAIN, BlockSoundSet::breakSound, 1, 0.9f);
+            Compat.hurt(prey, level, damageSources().mobAttack(this), PULL_DAMAGE);
+            sound(Blocks.IRON_CHAIN, BlockSound.BREAK, 1, 0.9f);
         } else if (caught && pullTicks > PULL_HIT && pullTicks < PULL_DRAG_END) {
             if (!clear(from, to) || ++dragTicks > DRAG_LIMIT) {
                 drag(false);
                 return;
             }
-            if (dragTicks % 3 == 0) sound(Blocks.IRON_CHAIN, BlockSoundSet::stepSound, 1, 1.2f);
+            if (dragTicks % 3 == 0) sound(Blocks.IRON_CHAIN, BlockSound.STEP, 1, 1.2f);
             Vec3 away = new Vec3(prey.getX() - getX(), 0, prey.getZ() - getZ());
             away = away.lengthSqr() > 1.0e-4 ? away.normalize() : Vec3.directionFromRotation(0, yBodyRot);
             Vec3 move = position().add(away.scale(PULL_TO)).subtract(prey.position());
@@ -514,9 +516,9 @@ public final class ChainwardenEntity extends Monster implements LanternMob {
             move = move.scale(Math.min(PULL_SPEED, length * 0.5) / length);
             prey.setDeltaMovement(move.x, lift, move.z);
             prey.resetFallDistance();
-            prey.needsSync = true;
+            Compat.moved(prey);
             // A player moves itself: only a velocity sent to its client moves it.
-            prey.syncVelocity = true;
+            Compat.pushed(prey);
         }
     }
 
@@ -606,9 +608,16 @@ public final class ChainwardenEntity extends Monster implements LanternMob {
     // ---- what it is ----
 
     /** Hurt while it throws its fist up, it stays down. */
+    //? if >=1.21.2 {
     @Override
     public boolean hurtServer(ServerLevel level, DamageSource source, float amount) {
         boolean hurt = super.hurtServer(level, source, amount);
+    //?} else {
+    /*@Override
+    public boolean hurt(DamageSource source, float amount) {
+        if (!(level() instanceof ServerLevel level)) return super.hurt(source, amount);
+        boolean hurt = super.hurt(source, amount);
+    *///?}
         if (hurt && kind() == THROWING && isAlive()) {
             idle = 0;
             roost = null;
@@ -618,11 +627,19 @@ public final class ChainwardenEntity extends Monster implements LanternMob {
     }
 
     /** As a lantern, and half one, nothing hurts it or shoves it (as a warden digging in or out). */
+    //? if >=1.21.2 {
     @Override
     public boolean isInvulnerableTo(ServerLevel level, DamageSource source) {
         byte kind = kind();
         return kind != NORMAL && kind != THROWING && !source.is(DamageTypeTags.BYPASSES_INVULNERABILITY) || super.isInvulnerableTo(level, source);
     }
+    //?} else {
+    /*@Override
+    public boolean isInvulnerableTo(DamageSource source) {
+        byte kind = kind();
+        return kind != NORMAL && kind != THROWING && !source.is(DamageTypeTags.BYPASSES_INVULNERABILITY) || super.isInvulnerableTo(source);
+    }
+    *///?}
 
     @Override
     public boolean isPushable() {
@@ -631,7 +648,10 @@ public final class ChainwardenEntity extends Monster implements LanternMob {
 
     /** A lantern falls any distance. */
     @Override
+    //? if >=1.21.5
     public boolean causeFallDamage(double distance, float multiplier, DamageSource source) {
+    //? else
+    //public boolean causeFallDamage(float distance, float multiplier, DamageSource source) {
         return false;
     }
 
@@ -645,9 +665,16 @@ public final class ChainwardenEntity extends Monster implements LanternMob {
         return true;
     }
 
+    //? if >=1.21.6 {
     @Override
     protected void addAdditionalSaveData(ValueOutput out) {
         super.addAdditionalSaveData(out);
+    //?} else {
+    /*@Override
+    public void addAdditionalSaveData(CompoundTag tag) {
+        super.addAdditionalSaveData(tag);
+        ValueOutput out = new ValueOutput(tag, registryAccess());
+    *///?}
         out.putByte("Kind", kind());
         out.putInt("KindAge", kindAge);
         out.putFloat("Anchor", anchor());
@@ -656,9 +683,16 @@ public final class ChainwardenEntity extends Monster implements LanternMob {
         out.storeNullable("Roost", BlockPos.CODEC, roost);
     }
 
+    //? if >=1.21.6 {
     @Override
     protected void readAdditionalSaveData(ValueInput in) {
         super.readAdditionalSaveData(in);
+    //?} else {
+    /*@Override
+    public void readAdditionalSaveData(CompoundTag tag) {
+        super.readAdditionalSaveData(tag);
+        ValueInput in = new ValueInput(tag, registryAccess());
+    *///?}
         setKind(in.getByteOr("Kind", NORMAL));
         kindAge = in.getIntOr("KindAge", 0);
         entityData.set(ANCHOR, in.getFloatOr("Anchor", 4));
@@ -667,15 +701,15 @@ public final class ChainwardenEntity extends Monster implements LanternMob {
         roost = in.read("Roost", BlockPos.CODEC).orElse(null);
     }
 
-    private void sound(Block block, Function<BlockSoundSet, Optional<Holder<SoundEvent>>> which, float volume, float pitch) {
-        which.apply(block.defaultBlockState().getSounds(level())).ifPresent(sound -> playSound(sound, volume, pitch));
+    private void sound(Block block, BlockSound which, float volume, float pitch) {
+        which.of(block, level()).ifPresent(sound -> playSound(sound, volume, pitch));
     }
 
     /** A rattle of chain now and then. */
     @Override
     protected SoundEvent getAmbientSound() {
         if (kind() != NORMAL) return null;
-        return Blocks.IRON_CHAIN.defaultBlockState().getSounds(level()).hitSound().map(Holder::value).orElse(null);
+        return BlockSound.HIT.of(Blocks.IRON_CHAIN, level()).orElse(null);
     }
 
     @Override
@@ -822,7 +856,7 @@ public final class ChainwardenEntity extends Monster implements LanternMob {
                 spot = at;
                 entityData.set(ANCHOR, (float) (roost.getY() + 1 - getY()));
                 setKind(THROWING);
-                sound(Blocks.IRON_CHAIN, BlockSoundSet::placeSound, 1, 1.2f);
+                sound(Blocks.IRON_CHAIN, BlockSound.PLACE, 1, 1.2f);
             } else if (distance < 1.5 * 1.5) {
                 // The last step is taken straight: a route counts as finished a little short of the middle of the block.
                 navigation.stop();

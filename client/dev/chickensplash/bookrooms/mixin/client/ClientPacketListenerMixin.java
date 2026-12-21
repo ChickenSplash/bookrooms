@@ -1,7 +1,10 @@
 package dev.chickensplash.bookrooms.mixin.client;
 
 import dev.chickensplash.bookrooms.client.PortalOverlay;
+//? if >1.21.1 {
 import net.minecraft.client.gui.screens.LevelLoadingScreen;
+//?} else
+//import net.minecraft.client.gui.screens.ReceivingLevelScreen;
 import net.minecraft.client.multiplayer.ClientPacketListener;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.level.Level;
@@ -15,7 +18,12 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 abstract class ClientPacketListenerMixin {
     @Inject(method = "determineLevelLoadingReason", at = @At("HEAD"), cancellable = true)
     private void bookrooms$reason(boolean dead, ResourceKey<Level> from, ResourceKey<Level> to,
+    //? if >1.21.1 {
             CallbackInfoReturnable<LevelLoadingScreen.Reason> cir) {
         if (!dead && PortalOverlay.travelling(from, to)) cir.setReturnValue(LevelLoadingScreen.Reason.NETHER_PORTAL);
+    //?} else {
+            /*CallbackInfoReturnable<ReceivingLevelScreen.Reason> cir) {
+        if (!dead && PortalOverlay.travelling(from, to)) cir.setReturnValue(ReceivingLevelScreen.Reason.NETHER_PORTAL);
+    *///?}
     }
 }

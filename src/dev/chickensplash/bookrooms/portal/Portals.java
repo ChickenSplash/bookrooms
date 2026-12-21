@@ -1,5 +1,6 @@
 package dev.chickensplash.bookrooms.portal;
 
+import dev.chickensplash.bookrooms.compat.Compat;
 import dev.chickensplash.bookrooms.Content;
 import dev.chickensplash.bookrooms.world.Generated;
 import dev.chickensplash.bookrooms.Bookrooms;
@@ -23,6 +24,7 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.Entity;
+//? if >=1.21.2
 import net.minecraft.world.entity.Relative;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.BlockItem;
@@ -226,8 +228,13 @@ public final class Portals {
         Vec3 arrival = PortalShape.findCollisionFreePosition(to.arrival(), there, entity, entity.getDimensions(entity.getPose()));
         // Keep the entity's motion and its heading relative to the portal.
         float turn = from.alongZ == to.alongZ ? 0 : 90;
+        //? if >=1.21.2 {
         return new TeleportTransition(there, arrival, Vec3.ZERO, turn, 0, Relative.union(Relative.DELTA, Relative.ROTATION),
             TeleportTransition.PLAY_PORTAL_SOUND.then(TeleportTransition.PLACE_PORTAL_TICKET));
+        //?} else {
+        /*return new TeleportTransition(there, arrival, entity.getDeltaMovement(), entity.getYRot() + turn, entity.getXRot(),
+            TeleportTransition.PLAY_PORTAL_SOUND.then(TeleportTransition.PLACE_PORTAL_TICKET));
+        *///?}
     }
 
     /** The portal on the other side: a lit one near the same x and z, or a new one. */
@@ -309,7 +316,7 @@ public final class Portals {
             }
         }
         int y = level.getHeight(Heightmap.Types.MOTION_BLOCKING, x0, z0);
-        y = Math.max(level.getMinY() + 2, Math.min(y, level.getMaxY() - from.h - 3));
+        y = Math.max(Compat.minY(level) + 2, Math.min(y, Compat.maxY(level) - from.h - 3));
         Frame f = new Frame(level.dimension(), new BlockPos(x0, y, z0), from.w, from.h, from.alongZ);
         for (int i = -1; i <= f.w; i++) {
             for (int d = -1; d <= 1; d++) {
@@ -323,7 +330,7 @@ public final class Portals {
 
     /** Ground under the frame and a block either side is sturdy and dry, and the space above is free. */
     private static boolean fits(ServerLevel level, Frame f) {
-        if (f.origin.getY() + f.h + 1 >= level.getMaxY() || f.origin.getY() - 1 <= level.getMinY()) return false;
+        if (f.origin.getY() + f.h + 1 >= Compat.maxY(level) || f.origin.getY() - 1 <= Compat.minY(level)) return false;
         for (int i = -1; i <= f.w; i++) {
             for (int d = -1; d <= 1; d++) {
                 BlockPos ground = f.at(i, -1, d);

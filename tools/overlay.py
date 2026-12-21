@@ -1,0 +1,254 @@
+#!/usr/bin/env python3
+"""Writes overlay/1.21.1/: the mod's data and assets as Minecraft 1.21.1 reads them, made from the 26.4 files.
+
+The files in data/ and assets/ are written for 26.4. 1.21.1 reads some of them in an older shape, so its jar
+takes these in their place (the build puts overlay/<version>/ over data/ and assets/, and leaves out what
+overlay/<version>/remove.txt lists; see buildSrc/src/main/kotlin/bookrooms.gradle.kts):
+  loot tables     "functions" for "modifier", "conditions" for "condition", "function" and "condition" for
+                  the "type" of each; the named predicate minecraft:tool/can_silk_touch written out in full
+  enchantments    the same for "requirements"; #minecraft:enchantable/sword for melee_weapon (no spears);
+                  the mod's own bookrooms:freezing for the game's Freezing effect, which 1.21.1 lacks
+  recipe          the ingredient as {"item": ...}
+  block tags      #minecraft:bats_spawnable_on (new in 26.x) written out as 26.4 has it
+  dimension type  the old fields for the attributes (beds explode, no anchors, fixed time)
+  biomes          the old spawners, and the dimension's fog, sky and sounds as each biome's effects
+  item models     classic models/item/ files for the 26.x item definitions in assets/bookrooms/items/
+  blockstates     the Marionette's lantern as a plain lantern at every stage (1.21.1 has no copper lanterns)
+  icon            textures/mob_effect/freezing.png for bookrooms:freezing
+Copper that 1.21.1 lacks: the Marionette drops a plain chain for its copper chain, and no copper nuggets.
+Run again after changing any of those files:
+  python3 tools/overlay.py
+"""
+import json
+import shutil
+from pathlib import Path
+
+repo = Path(__file__).resolve().parent.parent
+out = repo / "overlay/1.21.1"
+
+SILK_TOUCH = {"condition": "minecraft:match_tool", "predicate": {"predicates": {"minecraft:enchantments": [
+    {"enchantments": "minecraft:silk_touch", "levels": {"min": 1}}]}}}
+# 26.4 ids that 1.21.1 knows by another name.
+RENAMED = {"minecraft:iron_chain": "minecraft:chain", "minecraft:copper_chain": "minecraft:chain",
+           "#minecraft:enchantable/melee_weapon": "#minecraft:enchantable/sword",
+           "minecraft:freezing": "bookrooms:freezing"}
+# 26.4's own tags that 1.21.1 lacks, written out (bats_spawnable_on is new; 26.4's list is this one tag).
+EXPANDED = {"#minecraft:bats_spawnable_on": ["#minecraft:base_stone_overworld"]}
+# Items 1.21.1 does not have: a loot pool that gives only these is left out.
+MISSING = {"minecraft:copper_nugget"}
+
+
+def read(path):
+    return json.loads((repo / path).read_text())
+
+
+def write(path, value):
+    target = out / path
+    target.parent.mkdir(parents=True, exist_ok=True)
+    target.write_text(json.dumps(value, indent=2) + "\n")
+
+
+def renamed(value):
+    """The value with every 26.4-only id in it swapped for 1.21.1's."""
+    if isinstance(value, dict):
+        return {k: renamed(v) for k, v in value.items()}
+    if isinstance(value, list):
+        return [renamed(v) for v in value]
+    return RENAMED.get(value, value)
+
+
+def condition(value):
+    """A loot condition, 26.4's {"type": ...} or a named predicate, as 1.21.1's {"condition": ...}."""
+    if value == "minecraft:tool/can_silk_touch":
+        return SILK_TOUCH
+    if isinstance(value, str):
+        raise SystemExit(f"no 1.21.1 form for the predicate {value}")
+    result = {"condition" if k == "type" else k: v for k, v in value.items()}
+    if "term" in result:
+        result["term"] = condition(result["term"])
+    if "terms" in result:
+        result["terms"] = [condition(t) for t in result["terms"]]
+    return result
+
+
+def listed(value):
+    return value if isinstance(value, list) else [value]
+
+
+def loot(value):
+    """A loot table part: modifiers as functions, conditions as lists, each keyed the old way."""
+    if isinstance(value, list):
+        return [loot(v) for v in value]
+    if not isinstance(value, dict):
+        return value
+    result = {}
+    for k, v in value.items():
+        if k == "modifier":
+            result["functions"] = [function(f) for f in listed(v)]
+        elif k == "condition":
+            result["conditions"] = [condition(c) for c in listed(v)]
+        else:
+            result[k] = loot(v)
+    return result
+
+
+def function(value):
+    return {"function": value["type"], **loot({k: v for k, v in value.items() if k != "type"})}
+
+
+def gives_only_missing(pool):
+    return all(entry.get("name") in MISSING for entry in pool["entries"])
+
+
+def loot_tables():
+    for path in sorted((repo / "data").glob("*/loot_table/**/*.json")):
+        table = read(path.relative_to(repo))
+        table["pools"] = [loot(pool) for pool in table["pools"] if not gives_only_missing(pool)]
+        write(path.relative_to(repo), renamed(table))
+
+
+def enchantments():
+    for path in sorted((repo / "data/bookrooms/enchantment").glob("*.json")):
+        enchantment = read(path.relative_to(repo))
+        for effects in enchantment["effects"].values():
+            for effect in effects:
+                if "requirements" in effect:
+                    effect["requirements"] = condition(effect["requirements"])
+        write(path.relative_to(repo), renamed(enchantment))
+
+
+def recipe():
+    path = "data/bookrooms/recipe/awakening_book.json"
+    value = read(path)
+    value["ingredient"] = {"item": value["ingredient"]}
+    write(path, value)
+
+
+def color(hex_color):
+    return int(hex_color.lstrip("#"), 16)
+
+
+def dimension():
+    """The dimension type, and the biome effects its attributes become (1.21.1 keeps fog, sky and sound per biome)."""
+    path = "data/bookrooms/dimension_type/bookrooms.json"
+    new = read(path)
+    attributes = new["attributes"]
+    beds = attributes["minecraft:gameplay/bed_rule"]
+    if beds["can_sleep"] != "never" or not beds["destroy_on_use"]:
+        raise SystemExit("the bed rule changed: 1.21.1 only has beds that work or beds that explode")
+    write(path, {
+        "ambient_light": new["ambient_light"],
+        "bed_works": False,
+        "coordinate_scale": new["coordinate_scale"],
+        "effects": "minecraft:overworld",
+        "fixed_time": 18000,
+        "has_ceiling": new["has_ceiling"],
+        "has_raids": True,
+        "has_skylight": new["has_skylight"],
+        "height": new["height"],
+        "infiniburn": new["infiniburn"],
+        "logical_height": new["logical_height"],
+        "min_y": new["min_y"],
+        "monster_spawn_block_light_limit": new["monster_spawn_block_light_limit"],
+        "monster_spawn_light_level": new["monster_spawn_light_level"],
+        "natural": False,
+        "piglin_safe": False,
+        "respawn_anchor_works": attributes["minecraft:gameplay/respawn_anchor_works"],
+        "ultrawarm": False,
+    })
+    sounds = attributes["minecraft:audio/ambient_sounds"]
+    return {
+        "additions_sound": sounds["additions"],
+        "ambient_sound": sounds["loop"],
+        "fog_color": color(attributes["minecraft:visual/fog_color"]),
+        "mood_sound": sounds["mood"],
+        "sky_color": color(attributes["minecraft:visual/sky_color"]),
+    }
+
+
+def biomes(effects):
+    for path in sorted((repo / "data/bookrooms/worldgen/biome").glob("*.json")):
+        new = read(path.relative_to(repo))
+        spawns = new["attributes"]["minecraft:gameplay/natural_mob_spawns"]["argument"]
+        spawners = {category: [{"type": s["type"], "weight": s["weight"], "minCount": s["count"], "maxCount": s["count"]}
+                               for s in entries] for category, entries in spawns["spawns_by_category"].items()}
+        write(path.relative_to(repo), {
+            "carvers": {},
+            "downfall": new["downfall"],
+            "effects": {**effects, "water_color": color(new["effects"]["water_color"]), "water_fog_color": 329011},
+            "features": new["features"],
+            "has_precipitation": new["has_precipitation"],
+            "spawn_costs": spawns["spawn_costs"],
+            "spawners": spawners,
+            "temperature": new["temperature"],
+        })
+
+
+def models():
+    """Each 26.x item definition that names one model becomes the item's classic model, which inherits from it."""
+    for path in sorted((repo / "assets/bookrooms/items").glob("*.json")):
+        model = read(path.relative_to(repo))["model"]
+        if model["type"] != "minecraft:model":
+            raise SystemExit(f"{path.name}: only plain models have a 1.21.1 form")
+        if model["model"] == f"bookrooms:item/{path.stem}":
+            continue  # the classic model is already there
+        parent = RENAMED.get(model["model"], model["model"]).replace("minecraft:item/copper_lantern", "minecraft:item/lantern")
+        write(f"assets/bookrooms/models/item/{path.stem}.json", {"parent": parent})
+
+
+def tags():
+    """Block tags that name one of the game's tags 1.21.1 lacks, with that tag's contents in its place."""
+    for path in sorted((repo / "data").glob("*/tags/block/**/*.json")):
+        tag = read(path.relative_to(repo))
+        if any(value in EXPANDED for value in tag["values"]):
+            tag["values"] = [v for value in tag["values"] for v in EXPANDED.get(value, [value])]
+            write(path.relative_to(repo), tag)
+
+
+def blockstates():
+    path = "assets/bookrooms/blockstates/marionette_lantern.json"
+    variants = read(path)["variants"]
+    write(path, {"variants": {key: {"model": "minecraft:block/lantern_hanging" if "hanging=true" in key else "minecraft:block/lantern"}
+                              for key in variants}})
+
+
+def icon():
+    """An 18 by 18 snowflake for the Freezing effect, in the game's ice blues."""
+    from PIL import Image
+    image = Image.new("RGBA", (18, 18), (0, 0, 0, 0))
+    dark, light, white = (44, 92, 160, 255), (138, 199, 240, 255), (235, 248, 255, 255)
+    for i in range(2, 16):
+        for x, y in ((8, i), (9, i), (i, 8), (i, 9)):
+            image.putpixel((x, y), light)
+    for i in range(4, 14):
+        for x, y in ((i, i), (17 - i, i)):
+            image.putpixel((x, y), dark)
+    for x, y in ((8, 2), (9, 2), (8, 15), (9, 15), (2, 8), (2, 9), (15, 8), (15, 9), (8, 8), (9, 9), (8, 9), (9, 8)):
+        image.putpixel((x, y), white)
+    target = out / "assets/bookrooms/textures/mob_effect/freezing.png"
+    target.parent.mkdir(parents=True, exist_ok=True)
+    image.save(target)
+
+
+def main():
+    if out.exists():
+        shutil.rmtree(out)
+    loot_tables()
+    enchantments()
+    recipe()
+    tags()
+    biomes(dimension())
+    models()
+    blockstates()
+    icon()
+    (out / "remove.txt").write_text(
+        "# What the 1.21.1 jar leaves out of data/ and assets/: things 1.21.1 does not read. Written by tools/overlay.py.\n"
+        "# Trades are code in 1.21.1 (see mixin/LibrarianTradesMixin).\n"
+        "data/*/villager_trade/**\n"
+        "data/minecraft/tags/villager_trade/**\n"
+        "# 26.x item definitions: 1.21.1 takes models/item/ (written here).\n"
+        "assets/bookrooms/items/**\n")
+
+
+if __name__ == "__main__":
+    main()

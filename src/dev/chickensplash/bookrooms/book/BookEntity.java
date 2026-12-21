@@ -1,5 +1,7 @@
 package dev.chickensplash.bookrooms.book;
 
+import dev.chickensplash.bookrooms.compat.Tags;
+import dev.chickensplash.bookrooms.compat.Compat;
 import dev.chickensplash.bookrooms.enchant.Awakening;
 import dev.chickensplash.bookrooms.Bookrooms;
 
@@ -17,6 +19,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.Entity;
+//? if >1.21.1
 import net.minecraft.world.entity.EntityReference;
 import net.minecraft.world.entity.OwnableEntity;
 import net.minecraft.world.entity.player.Player;
@@ -168,7 +171,10 @@ public final class BookEntity extends PathfinderMob implements OwnableEntity {
 
     public BookEntity(EntityType<? extends BookEntity> type, Level level) {
         super(type, level);
+        //? if >1.21.1
         moveControl = new FlyingMoveControl<>(this, 20, true);
+        //? else
+        //moveControl = new FlyingMoveControl(this, 20, true);
         setNoGravity(true);
         xpReward = 1;
         wobble = random.nextFloat() * Mth.TWO_PI;
@@ -243,9 +249,16 @@ public final class BookEntity extends PathfinderMob implements OwnableEntity {
     }
 
     /** Hurt one and every book and nest near it is after you. */
+    //? if >=1.21.2 {
     @Override
     public boolean hurtServer(ServerLevel level, DamageSource source, float damage) {
         boolean hurt = super.hurtServer(level, source, damage);
+    //?} else {
+    /*@Override
+    public boolean hurt(DamageSource source, float damage) {
+        if (!(level() instanceof ServerLevel level)) return super.hurt(source, damage);
+        boolean hurt = super.hurt(source, damage);
+    *///?}
         if (!hurt || !(source.getEntity() instanceof LivingEntity by)) return hurt;
         // A claimed book wakes nobody: it fights back itself (not its owner, and not in Retreat).
         // A wild book turns on whoever hurt it; the alarm then brings in the others not already in a fight.
@@ -288,10 +301,17 @@ public final class BookEntity extends PathfinderMob implements OwnableEntity {
         super.remove(reason);
     }
 
+    //? if >1.21.1 {
     @Override
     public EntityReference<LivingEntity> getOwnerReference() {
         return owner == null ? null : EntityReference.of(owner);
     }
+    //?} else {
+    /*@Override
+    public UUID getOwnerUUID() {
+        return owner;
+    }
+    *///?}
 
     /** Claimed with the staff: the player's for good, in Follow, done with any fight. */
     public void claim(Player player) {
@@ -375,8 +395,8 @@ public final class BookEntity extends PathfinderMob implements OwnableEntity {
         stack.set(DataComponents.STORED_ENCHANTMENTS, enchantments.toImmutable());
         if (hasCustomName()) stack.set(DataComponents.CUSTOM_NAME, getCustomName());
         CompoundTag bound = new CompoundTag();
-        bound.store("owner", UUIDUtil.CODEC, owner);
-        bound.store("ribbon", DyeColor.CODEC, ribbon);
+        Tags.store(bound, "owner", UUIDUtil.CODEC, owner);
+        Tags.store(bound, "ribbon", DyeColor.CODEC, ribbon);
         CompoundTag data = new CompoundTag();
         data.put(BOUND, bound);
         stack.set(DataComponents.CUSTOM_DATA, net.minecraft.world.item.component.CustomData.of(data));
@@ -393,13 +413,13 @@ public final class BookEntity extends PathfinderMob implements OwnableEntity {
     /** The owner an Awakening book is bound to, or null. */
     public static UUID boundOwner(ItemStack stack) {
         CompoundTag data = stack.getOrDefault(DataComponents.CUSTOM_DATA, net.minecraft.world.item.component.CustomData.EMPTY).copyTag();
-        return data.getCompound(BOUND).flatMap(b -> b.read("owner", UUIDUtil.CODEC)).orElse(null);
+        return Tags.compound(data, BOUND).flatMap(b -> Tags.read(b, "owner", UUIDUtil.CODEC)).orElse(null);
     }
 
     /** The ribbon colour an Awakening book kept, or null. */
     public static DyeColor boundRibbon(ItemStack stack) {
         CompoundTag data = stack.getOrDefault(DataComponents.CUSTOM_DATA, net.minecraft.world.item.component.CustomData.EMPTY).copyTag();
-        return data.getCompound(BOUND).flatMap(b -> b.read("ribbon", DyeColor.CODEC)).orElse(null);
+        return Tags.compound(data, BOUND).flatMap(b -> Tags.read(b, "ribbon", DyeColor.CODEC)).orElse(null);
     }
 
     /** Awakened from an enchanted book (see {@link Awakening#use}): claimed for its owner, with its ribbon, name and ability. */
@@ -437,7 +457,7 @@ public final class BookEntity extends PathfinderMob implements OwnableEntity {
 
     /** A stored book's ribbon colour (red for a book saved without one). */
     static DyeColor ribbonOf(CompoundTag tag) {
-        return tag.read("ribbon", DyeColor.CODEC).orElse(DyeColor.RED);
+        return Tags.read(tag, "ribbon", DyeColor.CODEC).orElse(DyeColor.RED);
     }
 
     /** The ribbon's colour for the renderer: a DyeColor id, or -1 for a wild book. */
@@ -455,7 +475,10 @@ public final class BookEntity extends PathfinderMob implements OwnableEntity {
     @Override
     protected InteractionResult mobInteract(Player player, InteractionHand hand) {
         ItemStack stack = player.getItemInHand(hand);
+        //? if >1.21.1
         DyeColor dye = stack.get(DataComponents.DYE);
+        //? else
+        //DyeColor dye = stack.getItem() instanceof net.minecraft.world.item.DyeItem item ? item.getDyeColor() : null;
         if (dye == null || ribbonColour() < 0) return super.mobInteract(player, hand);
         if (level().isClientSide()) return InteractionResult.SUCCESS;
         if (!ownedBy(player) || dye == ribbon) return InteractionResult.PASS;
@@ -464,20 +487,29 @@ public final class BookEntity extends PathfinderMob implements OwnableEntity {
         stack.consume(1, player);
         BookLedger.seen(this);
         level().playSound(null, this, SoundEvents.DYE_USE, getSoundSource(), 1f, 1f);
-        return InteractionResult.SUCCESS_SERVER;
+        return Compat.serverSuccess();
     }
 
     /** Never against its owner or their other books and pets. */
     @Override
+    //? if >1.21.1 {
     protected boolean considersEntityAsAlly(Entity entity) {
-        if (owner != null && (entity.getUUID().equals(owner)
-            || entity instanceof OwnableEntity o && o.getOwnerReference() != null && owner.equals(o.getOwnerReference().getUUID()))) return true;
+        if (owner != null && (entity.getUUID().equals(owner) || entity instanceof OwnableEntity o && owner.equals(Compat.owner(o)))) return true;
         return super.considersEntityAsAlly(entity);
     }
+    //?} else {
+    /*public boolean isAlliedTo(Entity entity) {
+        if (owner != null && (entity.getUUID().equals(owner) || entity instanceof OwnableEntity o && owner.equals(Compat.owner(o)))) return true;
+        return super.isAlliedTo(entity);
+    }
+    *///?}
 
     /** Something a claimed book may fight: prey (see {@link Nests#prey}) that isn't its owner or theirs. */
     private boolean enemy(LivingEntity entity) {
+        //? if >1.21.1
         return entity != this && Nests.prey(entity) && !considersEntityAsAlly(entity);
+        //? else
+        //return entity != this && Nests.prey(entity) && !isAlliedTo(entity);
     }
 
     /** A claimed book takes up a fight. */
@@ -510,7 +542,10 @@ public final class BookEntity extends PathfinderMob implements OwnableEntity {
             book.home = null;
             book.setTarget(null);
             // In another dimension a copy of the book appears there and this one goes, as through a portal.
+            //? if >1.21.1
             book.teleportTo(to, player.getX(), player.getY() + 1, player.getZ(), Set.of(), book.getYRot(), book.getXRot(), false);
+            //? else
+            //book.teleportTo(to, player.getX(), player.getY() + 1, player.getZ(), Set.of(), book.getYRot(), book.getXRot());
         }
     }
 
@@ -549,33 +584,40 @@ public final class BookEntity extends PathfinderMob implements OwnableEntity {
     // A stored book's data in a nest (see BookNestBlockEntity): the same keys as the book saves.
 
     static UUID ownerOf(CompoundTag tag) {
-        return tag.read("owner", UUIDUtil.CODEC).orElse(null);
+        return Tags.read(tag, "owner", UUIDUtil.CODEC).orElse(null);
     }
 
     /** A stored book's ability (see {@link #ability}): its enchantment's id, or null. */
     static String abilityOf(CompoundTag tag) {
-        return tag.getString("ability").orElse(null);
+        return Tags.string(tag, "ability").orElse(null);
     }
 
     /** A stored book's book id (see {@link BookLedger}), or null for one stored before it had one. */
     static UUID idOf(CompoundTag tag) {
-        return tag.read("book_id", UUIDUtil.CODEC).orElse(null);
+        return Tags.read(tag, "book_id", UUIDUtil.CODEC).orElse(null);
     }
 
     static Mode modeOf(CompoundTag tag) {
-        return Mode.of(tag.getStringOr("mode", ""));
+        return Mode.of(Tags.string(tag, "mode").orElse(""));
     }
 
     /** A stored book's new mode, and (Guard, Retreat) its home: the nest it's in. */
     static void setMode(CompoundTag tag, Mode mode, BlockPos nest) {
         tag.putString("mode", mode.name());
         if (mode == Mode.FOLLOW) tag.remove("home");
-        else tag.store("home", BlockPos.CODEC, nest);
+        else Tags.store(tag, "home", BlockPos.CODEC, nest);
     }
 
+    //? if >=1.21.6 {
     @Override
     protected void addAdditionalSaveData(ValueOutput out) {
         super.addAdditionalSaveData(out);
+    //?} else {
+    /*@Override
+    public void addAdditionalSaveData(CompoundTag tag) {
+        super.addAdditionalSaveData(tag);
+        ValueOutput out = new ValueOutput(tag, registryAccess());
+    *///?}
         out.storeNullable("nest", BlockPos.CODEC, nest);
         out.storeNullable("owner", UUIDUtil.CODEC, owner);
         if (owner != null) {
@@ -590,9 +632,16 @@ public final class BookEntity extends PathfinderMob implements OwnableEntity {
         }
     }
 
+    //? if >=1.21.6 {
     @Override
     protected void readAdditionalSaveData(ValueInput in) {
         super.readAdditionalSaveData(in);
+    //?} else {
+    /*@Override
+    public void readAdditionalSaveData(CompoundTag tag) {
+        super.readAdditionalSaveData(tag);
+        ValueInput in = new ValueInput(tag, registryAccess());
+    *///?}
         nest = in.read("nest", BlockPos.CODEC).orElse(null);
         owner = in.read("owner", UUIDUtil.CODEC).orElse(null);
         mode = Mode.of(in.getStringOr("mode", ""));
@@ -623,10 +672,16 @@ public final class BookEntity extends PathfinderMob implements OwnableEntity {
 
     /** Flying: no fall damage (as a bee or a parrot). */
     @Override
+    //? if >1.21.1
     protected void checkFallDamage(boolean onGround, BlockState state, BlockPos pos) {}
+    //? else
+    //protected void checkFallDamage(double y, boolean onGround, BlockState state, BlockPos pos) {}
 
     @Override
+    //? if >=1.21.5
     public boolean causeFallDamage(double distance, float multiplier, DamageSource source) {
+    //? else
+    //public boolean causeFallDamage(float distance, float multiplier, DamageSource source) {
         return false;
     }
 
@@ -638,7 +693,7 @@ public final class BookEntity extends PathfinderMob implements OwnableEntity {
 
     @Override
     protected SoundEvent getAmbientSound() {
-        return SoundEvents.BOOK_PAGE_TURN.value();
+        return Compat.sound(SoundEvents.BOOK_PAGE_TURN);
     }
 
     @Override
@@ -653,7 +708,7 @@ public final class BookEntity extends PathfinderMob implements OwnableEntity {
 
     @Override
     protected SoundEvent getDeathSound() {
-        return SoundEvents.BOOK_PAGE_TURN.value();
+        return Compat.sound(SoundEvents.BOOK_PAGE_TURN);
     }
 
     @Override
@@ -705,7 +760,7 @@ public final class BookEntity extends PathfinderMob implements OwnableEntity {
             LivingEntity target = getTarget();
             if (target == null) return;
             if (getBoundingBox().inflate(0.2).intersects(target.getBoundingBox())) {
-                if (level() instanceof ServerLevel level) doHurtTarget(level, target);
+                if (level() instanceof ServerLevel level) Compat.attack(BookEntity.this, level, target);
                 peckWait = PECK_WAIT + random.nextInt(PECK_WAIT);
                 // Bounce off.
                 setDeltaMovement(getDeltaMovement().scale(-0.6).add(0, 0.15, 0));
@@ -813,7 +868,7 @@ public final class BookEntity extends PathfinderMob implements OwnableEntity {
                 if (!level.getBlockState(p).isAir()) continue;
                 Vec3 at = Vec3.atCenterOf(p);
                 if (!level.noCollision(BookEntity.this, getBoundingBox().move(at.subtract(position())))) continue;
-                snapTo(at.x, at.y, at.z, getYRot(), getXRot());
+                Compat.snapTo(BookEntity.this, at.x, at.y, at.z, getYRot(), getXRot());
                 navigation.stop();
                 roam = null;
                 return true;

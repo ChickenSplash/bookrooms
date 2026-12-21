@@ -23,7 +23,10 @@ abstract class ServerLevelMixin {
     }
 
     /** Every block change on the server, whatever made it: the Archivists count the bookshelves lost. */
+    //? if >1.21.1
     @Inject(method = "updatePOIOnBlockStateChange", at = @At("HEAD"))
+    //? else
+    //@Inject(method = "onBlockStateChange", at = @At("HEAD"))
     private void bookrooms$changed(BlockPos pos, BlockState from, BlockState to, CallbackInfo ci) {
         Archivists.changed((ServerLevel) (Object) this, pos, from, to);
     }

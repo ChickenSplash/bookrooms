@@ -1,4 +1,4 @@
-# NeoForge's metadata for the mod; build.sh fills in ${version} and ${minecraft} from fabric/fabric.mod.json.
+# NeoForge's metadata for the mod; the build fills in the ${...} values (see its build.gradle.kts).
 modLoader="javafml"
 loaderVersion="[1,)"
 license="GPL-3.0-or-later"

@@ -2,7 +2,7 @@
 
 # Bookrooms
 
-A mod for Minecraft 26.4, for Fabric, NeoForge and Forge, that adds the Bookrooms: an endless, dark library maze of bookshelves, five levels deep, lit by the odd hanging lantern.
+A mod for Minecraft 26.4 and 1.21.1, for Fabric, NeoForge and Forge, that adds the Bookrooms: an endless, dark library maze of bookshelves, five levels deep, lit by the odd hanging lantern.
 
 **Vanilla plus.** Install it on the server and on every player's client. Apart from the portal block, everything is built from vanilla blocks, so a world stays vanilla if the mod is removed.
 
@@ -15,7 +15,7 @@ A mod for Minecraft 26.4, for Fabric, NeoForge and Forge, that adds the Bookroom
 ## Getting in
 
 1. Build a frame of **bookshelves** round an opening 1 to 3 blocks wide and 2 to 3 high (corners optional), like a nether portal.
-2. Place a **lantern** in the opening (plain, soul or copper). It is used up and the opening fills with a portal.
+2. Place a **lantern** in the opening (plain, soul or, on 26.4, copper). It is used up and the opening fills with a portal.
 3. Go through it as you would a nether portal.
 
 Portals link by coordinates at **1:1**: a portal at x 1200, z -340 in the overworld leads to x 1200, z -340 in the Bookrooms (always level 3), and back. If there is no portal on the other side within 16 blocks, a matching one is built, as the nether does. Portals only work between the overworld and the Bookrooms.
@@ -36,13 +36,14 @@ Everything else, with the figures, is on the **[wiki](https://minecraft-mods.chi
 
 ## Install
 
-Each release has three jars: pick the one for your loader and put it in the `mods/` folder of the server and of every client.
+Each release has a jar for each Minecraft version and loader: pick the one for yours and put it in the `mods/` folder of the server and of every client.
 
-- **Fabric:** `bookrooms-fabric-<version>.jar`, next to [Fabric API](https://modrinth.com/mod/fabric-api). Fabric Loader 0.16 or later.
-- **NeoForge:** `bookrooms-neoforge-<version>.jar`. Nothing else needed.
-- **Forge:** `bookrooms-forge-<version>.jar`. Nothing else needed. Forge 67 or later.
+| Minecraft | Fabric (with [Fabric API](https://modrinth.com/mod/fabric-api), Loader 0.16+) | NeoForge | Forge |
+| --- | --- | --- | --- |
+| 26.4 (Java 25) | `bookrooms-<version>+26.4-fabric.jar` | `bookrooms-<version>+26.4-neoforge.jar` | `bookrooms-<version>+26.4-forge.jar` (Forge 67+) |
+| 1.21.1 (Java 21) | `bookrooms-<version>+1.21.1-fabric.jar` | `bookrooms-<version>+1.21.1-neoforge.jar` | `bookrooms-<version>+1.21.1-forge.jar` (Forge 52+) |
 
-Needs Minecraft 26.4 and Java 25.
+On 1.21.1, which has no copper lanterns, the library hangs plain lanterns where it would hang copper ones (the Marionettes are still there), and portals are lit with a plain or soul lantern. See [On Minecraft 1.21.1](https://minecraft-mods.chickensplash.dpdns.org/bookrooms/wiki/#on-minecraft-1-21-1).
 
 ## Removing it
 

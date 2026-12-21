@@ -1,6 +1,6 @@
-# Forge's metadata for the mod; build.sh fills in ${version} and ${minecraft} from fabric/fabric.mod.json.
+# Forge's metadata for the mod; the build fills in the ${...} values (see its build.gradle.kts).
 modLoader="javafml"
-loaderVersion="[67,)"
+loaderVersion="${forge}"
 license="GPL-3.0-or-later"
 issueTrackerURL="https://github.com/ChickenSplash/bookrooms/issues"
 

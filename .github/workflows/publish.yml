@@ -1,5 +1,6 @@
-# Publishing a GitHub release uploads its three jars to Modrinth and CurseForge, one version per
-# loader (<version>+fabric, <version>+neoforge, <version>+forge), with the release notes as the changelog.
+# Publishing a GitHub release uploads its jars to Modrinth and CurseForge, one version per Minecraft
+# version and loader (<version>+26.4-fabric, <version>+1.21.1-neoforge and so on, as the jars are named),
+# with the release notes as the changelog.
 # Nothing is built here: the jars are the ones attached to the release, built and tried locally. Secrets: MODRINTH_TOKEN (Modrinth PAT with Create
 # versions, Read projects, Read versions) and CURSEFORGE_TOKEN (CurseForge author API token).
 name: Publish to Modrinth and CurseForge
@@ -27,6 +28,9 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
+        # The Minecraft versions built (settings.gradle.kts), each for every loader below.
+        mc: ["26.4", "1.21.1"]
+        loader: [fabric, neoforge, forge]
         include:
           - loader: fabric
             name: Fabric
@@ -49,11 +53,11 @@ jobs:
         run: |
           version="${TAG#v}"
           mkdir dist
-          gh release download "$TAG" -R "$GITHUB_REPOSITORY" -p "bookrooms-${{ matrix.loader }}-$version.jar" -D dist
+          gh release download "$TAG" -R "$GITHUB_REPOSITORY" -p "bookrooms-$version+${{ matrix.mc }}-${{ matrix.loader }}.jar" -D dist
           gh release view "$TAG" -R "$GITHUB_REPOSITORY" --json body -q .body > dist/changelog.md
-          # The Minecraft versions the jar is for: fabric.mod.json's range ("~26.4" -> "26.4"), widened
-          # to every release Mojang has made in it (26.4 and 26.4.1), so point releases are listed too.
-          range=$(jq -r '.depends.minecraft' fabric/fabric.mod.json | sed 's/^[~^>=]*//')
+          # The Minecraft versions the jar is for: its version, widened to every release Mojang has made
+          # in it (26.4 and 26.4.1), so point releases are listed too.
+          range=${{ matrix.mc }}
           mc=$(curl -fsSL https://piston-meta.mojang.com/mc/game/version_manifest_v2.json \
             | jq -r --arg r "$range" '[.versions[] | select(.type == "release" and (.id == $r or (.id | startswith($r + ".")))) | .id] | reverse | join("\n")')
           [ -n "$mc" ] || mc=$range
@@ -67,9 +71,9 @@ jobs:
           modrinth-token: ${{ secrets.MODRINTH_TOKEN }}
           curseforge-id: 1875468
           curseforge-token: ${{ !inputs.modrinth-only && secrets.CURSEFORGE_TOKEN || '' }}
-          files: dist/bookrooms-${{ matrix.loader }}-*.jar
-          name: Bookrooms ${{ env.VERSION }} (${{ matrix.name }})
-          version: ${{ env.VERSION }}+${{ matrix.loader }}
+          files: dist/bookrooms-*.jar
+          name: Bookrooms ${{ env.VERSION }} (${{ matrix.name }} ${{ matrix.mc }})
+          version: ${{ env.VERSION }}+${{ matrix.mc }}-${{ matrix.loader }}
           version-type: beta
           changelog-file: dist/changelog.md
           loaders: ${{ matrix.loader }}

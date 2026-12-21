@@ -34,7 +34,7 @@ Bookrooms is still in beta, with more to come: new rooms, new mobs and more to f
 - **NeoForge:** the NeoForge file, nothing else
 - **Forge:** the Forge file, nothing else
 
-Put it in the `mods` folder of your server and of every player's game, and restart. Minecraft 26.4, Java 25.
+Pick the file for your Minecraft version and loader, and put it in the `mods` folder of your server and of every player's game, and restart. Minecraft 26.4 (Java 25) or 1.21.1 (Java 21). On 1.21.1, which has no copper lanterns, plain lanterns hang where copper ones would (the Marionettes are still there).
 
 ## Screenshots
 

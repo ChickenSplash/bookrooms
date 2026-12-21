@@ -1,5 +1,6 @@
 package dev.chickensplash.bookrooms.archivist;
 
+import dev.chickensplash.bookrooms.compat.Compat;
 import dev.chickensplash.bookrooms.Content;
 import dev.chickensplash.bookrooms.world.Generated;
 import dev.chickensplash.bookrooms.Library;
@@ -97,7 +98,7 @@ public final class Archivists {
         for (BlockPos pos : rolls) {
             if (level.getRandom().nextDouble() >= CHANCE) continue;
             if (level.getRandom().nextInt(ARCHIVIST_CAP) < nearby(level, pos)) continue;
-            ArchivistEntity archivist = Content.archivistType().create(level, EntitySpawnReason.TRIGGERED);
+            ArchivistEntity archivist = Compat.create(Content.archivistType(), level, EntitySpawnReason.TRIGGERED);
             if (archivist == null) continue;
             // With nowhere to come out near here, this one doesn't come.
             Spot spot = spawnSpot(level, pos, archivist);

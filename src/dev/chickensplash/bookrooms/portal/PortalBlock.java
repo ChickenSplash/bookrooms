@@ -1,5 +1,6 @@
 package dev.chickensplash.bookrooms.portal;
 
+import dev.chickensplash.bookrooms.compat.Compat;
 import dev.chickensplash.bookrooms.Content;
 import dev.chickensplash.bookrooms.world.Generated;
 import net.minecraft.core.BlockPos;
@@ -14,9 +15,13 @@ import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelReader;
+//? if >=1.21.2 {
 import net.minecraft.world.level.ScheduledTickAccess;
+//?} else
+//import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.NetherPortalBlock;
+//? if >=26.4
 import net.minecraft.world.level.block.sounds.BlockSoundSets;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
@@ -37,6 +42,7 @@ public final class PortalBlock extends NetherPortalBlock {
     private final Portals portals;
 
     public PortalBlock(Portals portals) {
+        //? if >=26.4 {
         super(BlockBehaviour.Properties.of()
             .setId(ResourceKey.create(Registries.BLOCK, Content.PORTAL))
             .noCollision()
@@ -45,6 +51,15 @@ public final class PortalBlock extends NetherPortalBlock {
             .lightLevel(state -> 11)
             .pushReaction(PushReaction.IMMOVEABLE)
             .noLootTable());
+        //?} else {
+        /*super(BlockBehaviour.Properties.of()
+            .noCollission()
+            .strength(-1f)
+            .sound(net.minecraft.world.level.block.SoundType.GLASS)
+            .lightLevel(state -> 11)
+            .pushReaction(PushReaction.BLOCK)
+            .noLootTable());
+        *///?}
         this.portals = portals;
     }
 
@@ -53,9 +68,15 @@ public final class PortalBlock extends NetherPortalBlock {
     protected void randomTick(BlockState state, ServerLevel level, BlockPos pos, RandomSource random) {}
 
     /** Gone as soon as a neighbour in its own plane is neither a bookshelf nor more of the same portal. */
+    //? if >=1.21.2 {
     @Override
     protected BlockState updateShape(BlockState state, LevelReader level, ScheduledTickAccess ticks, BlockPos pos,
             Direction direction, BlockPos neighbourPos, BlockState neighbour, RandomSource random) {
+    //?} else {
+    /*@Override
+    protected BlockState updateShape(BlockState state, Direction direction, BlockState neighbour, LevelAccessor level, BlockPos pos,
+            BlockPos neighbourPos) {
+    *///?}
         Direction.Axis axis = state.getValue(AXIS);
         if (direction.getAxis() != axis && direction.getAxis() != Direction.Axis.Y) return state;
         boolean holds = Generated.isShelf(neighbour) || neighbour.is(this) && neighbour.getValue(AXIS) == axis;
@@ -75,7 +96,7 @@ public final class PortalBlock extends NetherPortalBlock {
             double x = pos.getX() + (alongZ ? 0.5 + off : random.nextDouble());
             double z = pos.getZ() + (alongZ ? random.nextDouble() : 0.5 + off);
             double out = side * random.nextDouble() * 0.02;
-            level.addParticle(new DustParticleOptions(DUST[random.nextInt(DUST.length)], 0.8f + random.nextFloat() * 0.6f),
+            level.addParticle(Compat.dust(DUST[random.nextInt(DUST.length)], 0.8f + random.nextFloat() * 0.6f),
                 x, pos.getY() + random.nextDouble(), z, alongZ ? out : 0, 0.01, alongZ ? 0 : out);
         }
     }

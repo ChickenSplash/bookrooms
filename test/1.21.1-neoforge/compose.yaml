@@ -1,0 +1,27 @@
+# Throwaway NeoForge 1.21.1 test server for Bookrooms: offline mode, localhost only.
+#   docker compose up -d --wait   (in this folder), then copy build/jar/bookrooms-*+1.21.1-neoforge.jar into data/mods
+name: bookrooms-test-1-21-1-neoforge
+services:
+  minecraft:
+    image: itzg/minecraft-server:java21
+    container_name: bookrooms-test-1.21.1-neoforge
+    ports:
+      - "127.0.0.1:25591:25565/tcp"
+    environment:
+      EULA: "TRUE"
+      TYPE: NEOFORGE
+      VERSION: "1.21.1"
+      NEOFORGE_VERSION: "21.1.268"
+      MEMORY: 3G
+      UID: "1000"
+      GID: "1000"
+      ONLINE_MODE: "false"
+      LEVEL_TYPE: minecraft:flat
+      SEED: "12345"
+      MODE: creative
+      ENABLE_RCON: "true"
+      RCON_PASSWORD: "bookrooms-test-local"
+      SPAWN_PROTECTION: "0"
+      VIEW_DISTANCE: "6"
+    volumes:
+      - ./data:/data

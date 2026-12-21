@@ -1,5 +1,7 @@
 package dev.chickensplash.bookrooms.archivist;
 
+import net.minecraft.nbt.CompoundTag;
+import dev.chickensplash.bookrooms.compat.Compat;
 import dev.chickensplash.bookrooms.Library;
 import dev.chickensplash.bookrooms.book.Nests;
 import dev.chickensplash.bookrooms.Bookrooms;
@@ -142,7 +144,10 @@ public final class ArchivistEntity extends Monster {
         xpReward = 20;
         ready = true;
         // It never plans a route through fire: it stops beside one and puts it out.
+        //? if >1.21.1
         setPathfindingMalus(PathType.FIRE, -1);
+        //? else
+        //setPathfindingMalus(PathType.DAMAGE_FIRE, -1);
     }
 
     @Override
@@ -389,18 +394,26 @@ public final class ArchivistEntity extends Monster {
 
     private void place(Archivists.Spot spot) {
         float yaw = spot.out().toYRot();
-        snapTo(spot.front().getX() + 0.5, spot.front().getY(), spot.front().getZ() + 0.5, yaw, 0);
+        Compat.snapTo(this, spot.front().getX() + 0.5, spot.front().getY(), spot.front().getZ() + 0.5, yaw, 0);
         setYBodyRot(yaw);
         setYHeadRot(yaw);
         lowShelf = !spot.tall();
         if (lowShelf && !isCrawling()) entityData.set(CRAWLING, true);
     }
 
+    //? if >=1.21.2 {
     @Override
     public boolean doHurtTarget(ServerLevel level, Entity target) {
         level.broadcastEntityEvent(this, STRIKE_EVENT);
         return super.doHurtTarget(level, target);
     }
+    //?} else {
+    /*@Override
+    public boolean doHurtTarget(Entity target) {
+        level().broadcastEntityEvent(this, STRIKE_EVENT);
+        return super.doHurtTarget(target);
+    }
+    *///?}
 
     @Override
     public void handleEntityEvent(byte id) {
@@ -414,9 +427,15 @@ public final class ArchivistEntity extends Monster {
      * do, and over its head (a spider on the top row of a wall is within reach).
      */
     @Override
+    //? if >1.21.1 {
     protected AABB getAttackBoundingBox(double reach) {
         return super.getAttackBoundingBox(reach).inflate(0.6, 0, 0.6).expandTowards(0, REACH_UP, 0);
     }
+    //?} else {
+    /*protected AABB getAttackBoundingBox() {
+        return super.getAttackBoundingBox().inflate(0.6, 0, 0.6).expandTowards(0, REACH_UP, 0);
+    }
+    *///?}
 
     /** Inside the shelves there is nothing to hit. */
     @Override
@@ -425,17 +444,31 @@ public final class ArchivistEntity extends Monster {
     }
 
     /** What it was in the middle of isn't saved: it loads as an Archivist standing there. */
+    //? if >=1.21.6 {
     @Override
     protected void readAdditionalSaveData(ValueInput in) {
         super.readAdditionalSaveData(in);
+    //?} else {
+    /*@Override
+    public void readAdditionalSaveData(CompoundTag tag) {
+        super.readAdditionalSaveData(tag);
+        ValueInput in = new ValueInput(tag, registryAccess());
+    *///?}
         setInvisible(false);
     }
 
     /** Half in the shelf, it can't be hurt or shoved (as a warden digging in or out). */
+    //? if >=1.21.2 {
     @Override
     public boolean isInvulnerableTo(ServerLevel level, DamageSource source) {
         return state() != NORMAL && !source.is(DamageTypeTags.BYPASSES_INVULNERABILITY) || super.isInvulnerableTo(level, source);
     }
+    //?} else {
+    /*@Override
+    public boolean isInvulnerableTo(DamageSource source) {
+        return state() != NORMAL && !source.is(DamageTypeTags.BYPASSES_INVULNERABILITY) || super.isInvulnerableTo(source);
+    }
+    *///?}
 
     @Override
     public boolean isPushable() {
@@ -455,7 +488,7 @@ public final class ArchivistEntity extends Monster {
 
     @Override
     protected SoundEvent getAmbientSound() {
-        return SoundEvents.BOOK_PAGE_TURN.value();
+        return Compat.sound(SoundEvents.BOOK_PAGE_TURN);
     }
 
     @Override

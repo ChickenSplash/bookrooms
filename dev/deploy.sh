@@ -4,7 +4,7 @@
 #   ./dev/deploy.sh [--fresh] [--no-build]
 #     --fresh     also delete the Bookrooms dimension, so it generates again with the new jar
 #                 (overworld portals stay and build a new other side when next used)
-#     --no-build  deploy the jar already in build/jar/fabric
+#     --no-build  deploy the 26.4 Fabric jar already in build/jar
 set -euo pipefail
 
 here=$(cd "$(dirname "$0")" && pwd)
@@ -20,12 +20,12 @@ for arg in "$@"; do
 done
 
 $build && "$repo/build.sh"
-jar=$(ls "$repo"/build/jar/fabric/bookrooms-fabric-*.jar)
+jar=$(ls "$repo"/build/jar/bookrooms-*+26.4-fabric.jar)
 
 # Stopped first: a running server must never have its jar replaced under it.
 docker compose -f "$here/compose.yaml" stop
 mkdir -p "$here/data/mods"
-ls "$here"/data/mods/fabric-api-*.jar >/dev/null 2>&1 || cp "$repo"/test/data/mods/fabric-api-*.jar "$here/data/mods/"
+ls "$here"/data/mods/fabric-api-*.jar >/dev/null 2>&1 || cp "$repo"/test/26.4-fabric/data/mods/fabric-api-*.jar "$here/data/mods/"
 rm -f "$here"/data/mods/bookrooms-*.jar
 cp "$jar" "$here/data/mods/"
 

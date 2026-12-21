@@ -1,5 +1,6 @@
 package dev.chickensplash.bookrooms.enchant;
 
+import dev.chickensplash.bookrooms.compat.Compat;
 import dev.chickensplash.bookrooms.Bookrooms;
 import dev.chickensplash.bookrooms.Content;
 import dev.chickensplash.bookrooms.book.BookEntity;
@@ -47,7 +48,7 @@ public final class Awakening {
         UUID owner = BookEntity.boundOwner(stack);
         if (owner == null && player != null) owner = player.getUUID();
         if (owner != null && BookStaffItem.full(level, owner)) {
-            if (player != null) player.sendOverlayMessage(Component.translatable("bookrooms.staff.too_many", BookEntity.MAX_PER_PLAYER));
+            if (player != null) Compat.overlay(player, Component.translatable("bookrooms.staff.too_many", BookEntity.MAX_PER_PLAYER));
             return InteractionResult.FAIL;
         }
         BlockPos clicked = context.getClickedPos();
@@ -57,7 +58,7 @@ public final class Awakening {
         if (book == null) return InteractionResult.FAIL;
         book.awakened(stack, owner, owner != null ? level.getServer().getPlayerList().getPlayer(owner) : null);
         stack.consume(1, player);
-        level.playSound(null, at, SoundEvents.BOOK_PAGE_TURN.value(), SoundSource.NEUTRAL, 1f, 1f);
+        level.playSound(null, at, Compat.sound(SoundEvents.BOOK_PAGE_TURN), SoundSource.NEUTRAL, 1f, 1f);
         level.gameEvent(player, GameEvent.ENTITY_PLACE, at);
         return InteractionResult.SUCCESS;
     }

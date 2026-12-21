@@ -1,5 +1,5 @@
-# Throwaway test server for the Bookrooms mod: offline mode, localhost only.
-#   docker compose up -d --wait   (in this folder), then ./build.sh copies the jar into data/mods
+# Throwaway Fabric 26.4 test server for Bookrooms: offline mode, localhost only.
+#   docker compose up -d --wait   (in this folder), then copy build/jar/bookrooms-*+26.4-fabric.jar into data/mods
 name: bookrooms-test
 services:
   minecraft:

@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
 """Publish Bookrooms on Modrinth: the project (first time), its page (from docs/modrinth.md), icon,
-gallery, and a version from build/jar (one Modrinth version per loader). Needs MODRINTH_TOKEN in the
+gallery, and a version from build/jar (one Modrinth version per Minecraft version and loader). Needs MODRINTH_TOKEN in the
 environment or in .env (never committed; never printed here).
 
   scripts/modrinth.py create          # make the project as a draft (once)
   scripts/modrinth.py page [--new-gallery]
-  scripts/modrinth.py version 0.9.1   # upload the Fabric, NeoForge and Forge jars, changelog from the GitHub release
+  scripts/modrinth.py version 0.9.1   # upload every jar in build/jar of that version, changelog from the GitHub release
   scripts/modrinth.py submit          # send the draft for Modrinth's review
 """
 import json, os, pathlib, subprocess, sys, urllib.error, urllib.parse, urllib.request, uuid
@@ -14,7 +14,6 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 API = 'https://api.modrinth.com/v2'
 SLUG = 'bookrooms'
 FABRIC_API = 'P7dR8mSH'
-MINECRAFT = json.loads((ROOT / 'fabric/fabric.mod.json').read_text())['depends']['minecraft'].lstrip('~^>=')
 TOKEN = os.environ.get('MODRINTH_TOKEN') or next(
     l.split('=', 1)[1].strip() for l in (ROOT / '.env').read_text().splitlines() if l.startswith('MODRINTH_TOKEN='))
 SUMMARY = 'An endless, dark bookshelf maze dimension reached through lantern-lit bookshelf portals. With flocks of flying books. Vanilla plus.'
@@ -94,10 +93,15 @@ def version(number):
     notes = subprocess.run(['gh', 'release', 'view', f'v{number}', '--json', 'body', '-q', '.body'],
                            cwd=ROOT, capture_output=True, text=True, check=True).stdout.strip()
     pid = call('GET', f'/project/{SLUG}')['id']
-    for loader, (name, dependencies) in LOADERS.items():
-        jar = ROOT / f'build/jar/{loader}/bookrooms-{loader}-{number}.jar'
-        data = {'name': f'Bookrooms {number} ({name})', 'version_number': f'{number}+{loader}', 'changelog': notes,
-                'dependencies': dependencies, 'game_versions': [MINECRAFT], 'version_type': 'beta', 'loaders': [loader],
+    # bookrooms-<number>+<Minecraft version>-<loader>.jar, as the build names them.
+    jars = sorted((ROOT / 'build/jar').glob(f'bookrooms-{number}+*.jar'))
+    if not jars:
+        sys.exit(f'no jars for {number} in build/jar: build first')
+    for jar in jars:
+        minecraft, loader = jar.stem.removeprefix(f'bookrooms-{number}+').rsplit('-', 1)
+        name, dependencies = LOADERS[loader]
+        data = {'name': f'Bookrooms {number} ({name} {minecraft})', 'version_number': f'{number}+{minecraft}-{loader}', 'changelog': notes,
+                'dependencies': dependencies, 'game_versions': [minecraft], 'version_type': 'beta', 'loaders': [loader],
                 'featured': True, 'project_id': pid, 'file_parts': ['jar'], 'primary_file': 'jar'}
         body, ctype = multipart([('data', None, 'application/json', json.dumps(data).encode()),
                                  ('jar', jar.name, 'application/java-archive', jar.read_bytes())])

@@ -1,5 +1,13 @@
 package dev.chickensplash.bookrooms;
 
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.core.BlockPos;
+import java.util.function.BiFunction;
+import java.util.Arrays;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.Entity;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.MapCodec;
 import dev.chickensplash.bookrooms.archivist.ArchivistEntity;
@@ -79,6 +87,8 @@ public final class Content {
     public static final Identifier GIBBERISH = Bookrooms.id("gibberish");
     /** The enchantment effect that freezes what was hit (see {@link FreezeEffect}); Frostbite uses it. */
     public static final Identifier FREEZE = Bookrooms.id("freeze");
+    /** On 1.21.1, which lacks the game's Freezing effect, the mod's own (see enchant/Freezing), for Frostbite. */
+    public static final Identifier FREEZING = Bookrooms.id("freezing");
 
     /** The flying book (see {@link BookEntity}) and the Archivist (see {@link ArchivistEntity}). */
     public static final Identifier BOOK = Bookrooms.id("book");
@@ -110,7 +120,7 @@ public final class Content {
 
     /**
      * A coloured glyph: the enchanting table's glyph particle, tinted (the client draws it with the game's own
-     * glyph particle, then colours it: client/.../mixin/client/ParticleResourcesMixin). The staff shows a player's own
+     * glyph particle, then colours it: client/.../mixin/client/GlyphParticleMixin). The staff shows a player's own
      * books and nests with glyphs in their ribbon colours.
      */
     public static final Identifier GLYPH = Bookrooms.id("glyph");
@@ -132,6 +142,18 @@ public final class Content {
 
     private static SoundEvent sound(String name) {
         return SoundEvent.createVariableRangeEvent(Bookrooms.id(name));
+    }
+
+    /**
+     * A sound's id. Taken by reference: the build turns a key's identifier() call into location() before 1.21.11,
+     * and back again, so a location() call written here would come back as identifier().
+     */
+    private static Identifier soundId(SoundEvent sound) {
+        //? if >=1.21.2 {
+        java.util.function.Function<SoundEvent, Identifier> id = SoundEvent::location;
+        return id.apply(sound);
+        //?} else
+        //return sound.getLocation();
     }
 
     // ---- The table ----
@@ -161,21 +183,26 @@ public final class Content {
         out.add(new Entry<>(Registries.ITEM, BOOK_STAFF, Content::createBookStaff));
         out.add(new Entry<>(Registries.PARTICLE_TYPE, GLYPH, Content::createGlyphType));
         out.add(new Entry<>(Registries.MENU, BOOKS_MENU, Content::createBooksMenu));
-        for (SoundEvent sound : SOUNDS) out.add(new Entry<>(Registries.SOUND_EVENT, sound.location(), () -> sound));
+        for (SoundEvent sound : SOUNDS) out.add(new Entry<>(Registries.SOUND_EVENT, soundId(sound), () -> sound));
         out.add(new Entry<>(Registries.RECIPE_SERIALIZER, STAFF_RECIPE, Content::createStaffRecipeSerializer));
-        out.add(new Entry<>(Registries.BLOCK_ENTITY_TYPE, NEST, () -> nestType = new BlockEntityType<>(BookNestBlockEntity::new, Set.of(nestBlock))));
+        out.add(new Entry<>(Registries.BLOCK_ENTITY_TYPE, NEST, () -> nestType = blockEntityType(BookNestBlockEntity::new, nestBlock)));
         out.add(new Entry<>(Registries.BLOCK, CHAINWARDEN_LANTERN, Content::createChainwardenLantern));
         out.add(new Entry<>(Registries.BLOCK, MARIONETTE_LANTERN, Content::createMarionetteLantern));
         out.add(new Entry<>(Registries.BLOCK, SOULWICK_LANTERN, Content::createSoulwickLantern));
         out.add(new Entry<>(Registries.ITEM, CHAINWARDEN_LANTERN, () -> blockItem(CHAINWARDEN_LANTERN, chainwardenLantern)));
         out.add(new Entry<>(Registries.ITEM, MARIONETTE_LANTERN, () -> blockItem(MARIONETTE_LANTERN, marionetteLantern)));
         out.add(new Entry<>(Registries.ITEM, SOULWICK_LANTERN, () -> blockItem(SOULWICK_LANTERN, soulwickLantern)));
-        out.add(new Entry<>(Registries.BLOCK_ENTITY_TYPE, LIVING_LANTERN, () -> lanternType = new BlockEntityType<>(LivingLanternBlockEntity::new,
-            Set.of(chainwardenLantern, marionetteLantern, soulwickLantern))));
+        out.add(new Entry<>(Registries.BLOCK_ENTITY_TYPE, LIVING_LANTERN, () -> lanternType = blockEntityType(LivingLanternBlockEntity::new,
+            chainwardenLantern, marionetteLantern, soulwickLantern)));
         out.add(new Entry<>(Registries.DATA_COMPONENT_TYPE, BOOKS, () -> booksComponent = DataComponentType.<List<CompoundTag>>builder()
             .persistent(BOOKS_CODEC).networkSynchronized(ByteBufCodecs.COMPOUND_TAG.apply(ByteBufCodecs.list())).build()));
+        //? if >=1.21.2
         out.add(new Entry<>(Registries.LOOT_FUNCTION_TYPE, GIBBERISH, () -> GibberishFunction.CODEC));
+        //? else
+        //out.add(new Entry<>(Registries.LOOT_FUNCTION_TYPE, GIBBERISH, () -> GibberishFunction.TYPE));
         out.add(new Entry<>(Registries.ENCHANTMENT_ENTITY_EFFECT_TYPE, FREEZE, () -> FreezeEffect.CODEC));
+        //? if <=1.21.1
+        //out.add(new Entry<net.minecraft.world.effect.MobEffect>(Registries.MOB_EFFECT, FREEZING, dev.chickensplash.bookrooms.enchant.Freezing::new));
         return out;
     }
 
@@ -199,6 +226,10 @@ public final class Content {
 
     public static PortalBlock portalBlock() {
         return portalBlock;
+    }
+
+    public static ParticleType<ColorParticleOption> glyphType() {
+        return glyphType;
     }
 
     public static EntityType<BookEntity> bookType() {
@@ -265,111 +296,156 @@ public final class Content {
      */
     public static List<ItemStack> creativeItems(Identifier tab) {
         if (!tab.getNamespace().equals("minecraft")) return List.of();
-        var items = BuiltInRegistries.ITEM;
         if (tab.getPath().equals("spawn_eggs")) {
-            return List.of(new ItemStack(items.getValue(ARCHIVIST_EGG)), new ItemStack(items.getValue(BOOK_EGG)),
-                new ItemStack(items.getValue(CHAINWARDEN_EGG)), new ItemStack(items.getValue(MARIONETTE_EGG)),
-                new ItemStack(items.getValue(SOULWICK_EGG)));
+            return List.of(new ItemStack(item(ARCHIVIST_EGG)), new ItemStack(item(BOOK_EGG)),
+                new ItemStack(item(CHAINWARDEN_EGG)), new ItemStack(item(MARIONETTE_EGG)),
+                new ItemStack(item(SOULWICK_EGG)));
         }
-        if (tab.getPath().equals("tools_and_utilities")) return List.of(new ItemStack(items.getValue(BOOK_STAFF)));
+        if (tab.getPath().equals("tools_and_utilities")) return List.of(new ItemStack(item(BOOK_STAFF)));
         if (tab.getPath().equals("functional_blocks") && booksComponent != null) {
-            var nest = new ItemStack(items.getValue(NEST));
+            var nest = new ItemStack(item(NEST));
             nest.set(booksComponent, List.of(new CompoundTag(), new CompoundTag(), new CompoundTag()));
-            return List.of(nest, new ItemStack(items.getValue(CHAINWARDEN_LANTERN)), new ItemStack(items.getValue(MARIONETTE_LANTERN)),
-                new ItemStack(items.getValue(SOULWICK_LANTERN)));
+            return List.of(nest, new ItemStack(item(CHAINWARDEN_LANTERN)), new ItemStack(item(MARIONETTE_LANTERN)),
+                new ItemStack(item(SOULWICK_LANTERN)));
         }
         return List.of();
     }
 
+    private static Item item(Identifier id) {
+        //? if >=1.21.2
+        return BuiltInRegistries.ITEM.getValue(id);
+        //? else
+        //return BuiltInRegistries.ITEM.get(id);
+    }
+
     // ---- Making them ----
 
-    private static ResourceKey<EntityType<?>> entityKey(Identifier id) {
-        return ResourceKey.create(Registries.ENTITY_TYPE, id);
+    /** Builds an entity type (from 1.21.2 the builder takes the type's key, before it its id). */
+    private static <T extends Entity> EntityType<T> build(EntityType.Builder<T> builder, Identifier id) {
+        //? if >=1.21.2
+        return builder.build(ResourceKey.create(Registries.ENTITY_TYPE, id));
+        //? else
+        //return builder.build(id.toString());
+    }
+
+    /** A block entity type for these blocks. */
+    private static <T extends BlockEntity> BlockEntityType<T> blockEntityType(BiFunction<BlockPos, BlockState, T> factory, Block... blocks) {
+        //? if >=1.21.2
+        return new BlockEntityType<>(factory::apply, Set.of(blocks));
+        //? else
+        //return BlockEntityType.Builder.of(factory::apply, blocks).build(null);
+    }
+
+    /** A block's properties, copied from another block's (from 1.21.2 each block knows its own key). */
+    private static BlockBehaviour.Properties blockProperties(Block like, Identifier id) {
+        //? if >=1.21.2
+        return BlockBehaviour.Properties.ofFullCopy(like).setId(ResourceKey.create(Registries.BLOCK, id));
+        //? else
+        //return BlockBehaviour.Properties.ofFullCopy(like);
+    }
+
+    /** An item's properties (from 1.21.2 each item knows its own key, and a block's item says so to use the block's name). */
+    private static Item.Properties itemProperties(Identifier id, boolean blockItem) {
+        //? if >=1.21.2 {
+        var properties = new Item.Properties().setId(ResourceKey.create(Registries.ITEM, id));
+        return blockItem ? properties.useBlockDescriptionPrefix() : properties;
+        //?} else
+        //return new Item.Properties();
     }
 
     private static EntityType<BookEntity> createBookType() {
-        return bookType = EntityType.Builder.of(BookEntity::new, MobCategory.CREATURE)
+        return bookType = build(EntityType.Builder.of(BookEntity::new, MobCategory.CREATURE)
             .sized(0.5f, 0.35f)
             .eyeHeight(0.2f)
             .clientTrackingRange(8)
-            .build(entityKey(BOOK));
+            , BOOK);
     }
 
     private static EntityType<ArchivistEntity> createArchivistType() {
-        return archivistType = EntityType.Builder.of(ArchivistEntity::new, MobCategory.MONSTER)
+        return archivistType = build(EntityType.Builder.of(ArchivistEntity::new, MobCategory.MONSTER)
             .sized(ArchivistEntity.WIDTH, ArchivistEntity.HEIGHT)
             .eyeHeight(2.55f)
             .clientTrackingRange(10)
-            .build(entityKey(ARCHIVIST));
+            , ARCHIVIST);
     }
 
     private static EntityType<ChainwardenEntity> createChainwardenType() {
-        return chainwardenType = EntityType.Builder.of(ChainwardenEntity::new, MobCategory.MONSTER)
+        return chainwardenType = build(EntityType.Builder.of(ChainwardenEntity::new, MobCategory.MONSTER)
             .sized(ChainwardenEntity.WIDTH, ChainwardenEntity.HEIGHT)
             .clientTrackingRange(10)
-            .build(entityKey(CHAINWARDEN));
+            , CHAINWARDEN);
     }
 
     private static EntityType<MarionetteEntity> createMarionetteType() {
-        return marionetteType = EntityType.Builder.of(MarionetteEntity::new, MobCategory.MONSTER)
+        return marionetteType = build(EntityType.Builder.of(MarionetteEntity::new, MobCategory.MONSTER)
             .sized(MarionetteEntity.WIDTH, MarionetteEntity.HEIGHT)
             .eyeHeight(MarionetteEntity.EYE_HEIGHT)
             .clientTrackingRange(10)
-            .build(entityKey(MARIONETTE));
+            , MARIONETTE);
     }
 
     private static EntityType<SoulwickEntity> createSoulwickType() {
-        return soulwickType = EntityType.Builder.of(SoulwickEntity::new, MobCategory.MONSTER)
+        return soulwickType = build(EntityType.Builder.of(SoulwickEntity::new, MobCategory.MONSTER)
             .sized(SoulwickEntity.WIDTH, SoulwickEntity.HEIGHT)
             .eyeHeight(SoulwickEntity.EYE_HEIGHT)
             .clientTrackingRange(10)
-            .build(entityKey(SOULWICK));
+            , SOULWICK);
     }
 
     /** The living lanterns: each copies its lantern's properties, light and sound. */
     private static LivingLanternBlock createChainwardenLantern() {
-        return chainwardenLantern = new LivingLanternBlock(BlockBehaviour.Properties.ofFullCopy(Blocks.LANTERN)
-            .setId(ResourceKey.create(Registries.BLOCK, CHAINWARDEN_LANTERN)), Content::chainwardenType);
+        return chainwardenLantern = new LivingLanternBlock(blockProperties(Blocks.LANTERN, CHAINWARDEN_LANTERN), Content::chainwardenType);
     }
 
     private static CopperLivingLanternBlock createMarionetteLantern() {
-        var copper = BuiltInRegistries.BLOCK.getValue(Identifier.withDefaultNamespace("copper_lantern"));
-        return marionetteLantern = new CopperLivingLanternBlock(BlockBehaviour.Properties.ofFullCopy(copper)
-            .setId(ResourceKey.create(Registries.BLOCK, MARIONETTE_LANTERN)), Content::marionetteType);
+        // Copper lanterns came in 1.21.9: before, the Marionette sleeps as a plain lantern.
+        //? if >=1.21.9
+        var like = BuiltInRegistries.BLOCK.getValue(Identifier.withDefaultNamespace("copper_lantern"));
+        //? else
+        //var like = Blocks.LANTERN;
+        return marionetteLantern = new CopperLivingLanternBlock(blockProperties(like, MARIONETTE_LANTERN), Content::marionetteType);
     }
 
     private static SoulLivingLanternBlock createSoulwickLantern() {
-        return soulwickLantern = new SoulLivingLanternBlock(BlockBehaviour.Properties.ofFullCopy(Blocks.SOUL_LANTERN)
-            .setId(ResourceKey.create(Registries.BLOCK, SOULWICK_LANTERN)), Content::soulwickType);
+        return soulwickLantern = new SoulLivingLanternBlock(blockProperties(Blocks.SOUL_LANTERN, SOULWICK_LANTERN), Content::soulwickType);
     }
 
     /** A block's item (the game finds it again through Item.BY_BLOCK, as for its own blocks). */
     private static Item blockItem(Identifier id, LivingLanternBlock block) {
-        Item item = new BlockItem(block, new Item.Properties().setId(ResourceKey.create(Registries.ITEM, id)).useBlockDescriptionPrefix());
+        Item item = new BlockItem(block, itemProperties(id, true));
         Item.BY_BLOCK.put(block, item);
         return item;
     }
 
     private static BookNestBlock createNestBlock() {
-        return nestBlock = new BookNestBlock(BlockBehaviour.Properties.ofFullCopy(Blocks.BOOKSHELF)
-            .setId(ResourceKey.create(Registries.BLOCK, NEST)));
+        return nestBlock = new BookNestBlock(blockProperties(Blocks.BOOKSHELF, NEST));
     }
 
     private static Item createNestItem() {
-        Item item = new BookNestItem(nestBlock, new Item.Properties().setId(ResourceKey.create(Registries.ITEM, NEST)).useBlockDescriptionPrefix());
+        Item item = new BookNestItem(nestBlock, itemProperties(NEST, true));
         Item.BY_BLOCK.put(nestBlock, item);
         return item;
     }
 
-    /** A mob's spawn egg, made as the game makes its own. */
-    private static Item spawnEgg(Identifier id, EntityType<?> type) {
-        return new SpawnEggItem(new Item.Properties().setId(ResourceKey.create(Registries.ITEM, id)).spawns(type));
+    /**
+     * A mob's spawn egg, made as the game makes its own. Before 1.21.5 the game's eggs are one shape in two
+     * tints; the mod's keep their own textures there too (their item models do not tint), so the colours
+     * given are unused.
+     */
+    private static Item spawnEgg(Identifier id, EntityType<? extends Mob> type) {
+        //? if >=1.21.5
+        return new SpawnEggItem(itemProperties(id, false).spawns(type));
+        //? else
+        //return new SpawnEggItem(type, 0xFFFFFF, 0xFFFFFF, itemProperties(id, false));
     }
 
     /** 250 uses, as an iron tool; enchantable as one too. */
     private static Item createBookStaff() {
-        return new BookStaffItem(new Item.Properties().setId(ResourceKey.create(Registries.ITEM, BOOK_STAFF))
-            .durability(250).enchantable(14).rarity(Rarity.RARE));
+        // (Before 1.21.2 the item says how enchantable it is: BookStaffItem.getEnchantmentValue.)
+        //? if >=1.21.2
+        return new BookStaffItem(itemProperties(BOOK_STAFF, false).durability(250).enchantable(14).rarity(Rarity.RARE));
+        //? else
+        //return new BookStaffItem(itemProperties(BOOK_STAFF, false).durability(250).rarity(Rarity.RARE));
     }
 
     private static ParticleType<ColorParticleOption> createGlyphType() {
@@ -387,7 +463,21 @@ public final class Content {
     }
 
     private static RecipeSerializer<BookStaffRecipe> createStaffRecipeSerializer() {
+        //? if >=26.1 {
         return BookStaffRecipe.serializer = new RecipeSerializer<>(BookStaffRecipe.MAP_CODEC, BookStaffRecipe.STREAM_CODEC);
+        //?} else {
+        /*return BookStaffRecipe.serializer = new RecipeSerializer<>() {
+            @Override
+            public MapCodec<BookStaffRecipe> codec() {
+                return BookStaffRecipe.MAP_CODEC;
+            }
+
+            @Override
+            public StreamCodec<RegistryFriendlyByteBuf, BookStaffRecipe> streamCodec() {
+                return BookStaffRecipe.STREAM_CODEC;
+            }
+        };
+        *///?}
     }
 
     /**
@@ -399,7 +489,8 @@ public final class Content {
     private static MenuType<BooksMenu> createBooksMenu() {
         Class<?> type = MenuType.class;
         try {
-            Class<?> supplier = Class.forName(type.getName() + "$MenuSupplier", false, type.getClassLoader());
+            // MenuType's one nested interface, found by kind, not name: obfuscated versions rename it.
+            Class<?> supplier = Arrays.stream(type.getDeclaredClasses()).filter(Class::isInterface).findFirst().orElseThrow();
             Object factory = Proxy.newProxyInstance(type.getClassLoader(), new Class<?>[] {supplier}, (proxy, method, args) ->
                 switch (method.getName()) {
                     case "create" -> new BooksMenu((Integer) args[0], (Inventory) args[1]);

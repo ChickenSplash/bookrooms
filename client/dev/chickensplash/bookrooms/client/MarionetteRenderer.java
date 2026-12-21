@@ -23,6 +23,7 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.LightCoordsUtil;
 import net.minecraft.util.Mth;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.LanternBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
@@ -36,7 +37,8 @@ import org.joml.Quaternionf;
  * The lantern and the chain are not: they are the game's own blocks, the lantern it sleeps as and the copper
  * chain of the same age, drawn by the game's block models at full brightness, the lantern upright and
  * square to the world whichever way the puppet under it faces. So folded away, when nothing else of it shows,
- * what is drawn is the lantern block it came out of, where that was.
+ * what is drawn is the lantern block it came out of, where that was. Before 1.21.9, which has no copper
+ * lanterns or chains, that is a plain lantern on a plain chain; the puppet keeps its copper.
  *
  * <p>Every pose is {@link MarionettePose}'s, worked out in design/marionette.html.
  */
@@ -52,10 +54,16 @@ public final class MarionetteRenderer extends MobRenderer<MarionetteEntity, Mari
 
     public MarionetteRenderer(EntityRendererProvider.Context context) {
         super(context, new Model(ModelFile.load(context, "marionette").bakeRoot()), 0.4f);
+        //? if >1.21.1
         blocks = context.getBlockModelResolver();
+        //? else
+        //blocks = new BlockModelResolver();
         for (int stage = 0; stage < 4; stage++) {
             lanterns[stage] = Content.marionetteLantern().defaultBlockState().setValue(LanternBlock.HANGING, true).setValue(CopperLivingLanternBlock.STAGE, stage);
+            //? if >=1.21.9 {
             chains[stage] = BuiltInRegistries.BLOCK.getValue(Identifier.withDefaultNamespace(COPPER[stage] + "copper_chain")).defaultBlockState();
+            //?} else
+            //chains[stage] = Blocks.IRON_CHAIN.defaultBlockState();
         }
         addLayer(new Lantern(this));
     }
@@ -134,7 +142,11 @@ public final class MarionetteRenderer extends MobRenderer<MarionetteEntity, Mari
     /** A part's place, as ModelPart puts it: moved to its pivot, then turned about z, y and x. */
     private static void place(PoseStack pose, float[] part) {
         pose.translate(part[0] / 16, part[1] / 16, part[2] / 16);
-        if (part[3] != 0 || part[4] != 0 || part[5] != 0) pose.rotate(new Quaternionf().rotationZYX(rad(part[5]), rad(part[4]), rad(part[3])));
+        if (part[3] == 0 && part[4] == 0 && part[5] == 0) return;
+        //? if >1.21.1
+        pose.rotate(new Quaternionf().rotationZYX(rad(part[5]), rad(part[4]), rad(part[3])));
+        //? else
+        //pose.mulPose(new Quaternionf().rotationZYX(rad(part[5]), rad(part[4]), rad(part[3])));
     }
 
     static final class Model extends EntityModel<State> {
@@ -148,7 +160,10 @@ public final class MarionetteRenderer extends MobRenderer<MarionetteEntity, Mari
 
         private static ModelPart find(ModelPart in, String name) {
             if (in.hasChild(name)) return in.getChild(name);
+            //? if >1.21.1
             for (ModelPart part : in.getAllParts()) {
+            //? else
+            //for (ModelPart part : (Iterable<ModelPart>) in.getAllParts()::iterator) {
                 if (part != in && part.hasChild(name)) return part.getChild(name);
             }
             throw new IllegalStateException("The Marionette's model has no part " + name);
@@ -192,7 +207,10 @@ public final class MarionetteRenderer extends MobRenderer<MarionetteEntity, Mari
             // The model is drawn a hair above its feet (1.501 blocks of model for 1.5), which a lantern that has to match a block can't be.
             pose.translate(0, 0.001f, 0);
             // Square to the world whichever way the puppet faces, and the right way up (the model's space is upside down).
+            //? if >1.21.1
             pose.rotateDegrees(Axis.YP, 180 - state.bodyRot);
+            //? else
+            //pose.mulPose(Axis.YP.rotationDegrees(180 - state.bodyRot));
             pose.scale(-1, -1, 1);
             pose.translate(-0.5f, 0, -0.5f);
             state.lantern.submit(pose, collector, LightCoordsUtil.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, state.outlineColor);

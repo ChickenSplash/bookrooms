@@ -6,6 +6,8 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.storage.loot.LootContext;
 import net.minecraft.world.level.storage.loot.ValidationContext;
 import net.minecraft.world.level.storage.loot.functions.LootItemFunction;
+//? if <1.21.2
+//import net.minecraft.world.level.storage.loot.functions.LootItemFunctionType;
 
 /**
  * The loot function {@code bookrooms:gibberish}: turns the item into a written book of {@link Gibberish},
@@ -15,12 +17,22 @@ public final class GibberishFunction implements LootItemFunction {
     public static final GibberishFunction INSTANCE = new GibberishFunction();
     public static final MapCodec<GibberishFunction> CODEC = MapCodec.unit(INSTANCE);
 
+    //? if <1.21.2
+    //public static final LootItemFunctionType<GibberishFunction> TYPE = new LootItemFunctionType<>(CODEC);
+
     private GibberishFunction() {}
 
+    //? if >=1.21.2 {
     @Override
     public MapCodec<GibberishFunction> codec() {
         return CODEC;
     }
+    //?} else {
+    /*@Override
+    public LootItemFunctionType<GibberishFunction> getType() {
+        return TYPE;
+    }
+    *///?}
 
     @Override
     public void validate(ValidationContext context) {}

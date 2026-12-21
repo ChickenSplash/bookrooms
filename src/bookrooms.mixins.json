@@ -8,12 +8,12 @@
   },
   "client": [
     "client.ClientPacketListenerMixin",
-    "client.HudMixin",
-    "client.LevelLoadingScreenMixin",
+    "client.PortalOverlayMixin",
+    "client.PortalLoadingScreenMixin",
     "client.MenuScreensMixin",
     "client.EntityRenderersMixin",
     "client.IrisBlockIdsMixin",
-    "client.ParticleResourcesMixin"
+    "client.GlyphParticleMixin"
   ],
   "mixins": [
     "BatMixin",
@@ -22,6 +22,7 @@
     "EntityCollisionContextMixin",
     "FireBlockMixin",
     "ItemMixin",
+    "LibrarianTradesMixin",
     "MinecraftServerMixin",
     "ServerLevelMixin",
     "ServerPlayerMixin"

@@ -55,9 +55,16 @@ public final class BookNestBlock extends Block implements EntityBlock {
     }
 
     /** Broken by a player with a tool: without Silk Touch the books come out first, after them (as BeehiveBlock does). */
+    //? if >1.21.1 {
     @Override
     public void playerDestroy(ServerLevel level, ServerPlayer player, BlockPos pos, BlockState state, BlockEntity blockEntity, ItemStack tool) {
         if (blockEntity instanceof BookNestBlockEntity nest && !silkTouch(tool)) nest.releaseAll(level, player);
+    //?} else {
+    /*@Override
+    public void playerDestroy(Level level, Player player, BlockPos pos, BlockState state, BlockEntity blockEntity, ItemStack tool) {
+        if (level instanceof ServerLevel server && player instanceof ServerPlayer by && blockEntity instanceof BookNestBlockEntity nest
+            && !silkTouch(tool)) nest.releaseAll(server, by);
+    *///?}
         super.playerDestroy(level, player, pos, state, blockEntity, tool);
     }
 

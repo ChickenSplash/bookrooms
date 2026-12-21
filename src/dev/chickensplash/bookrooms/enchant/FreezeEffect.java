@@ -1,5 +1,6 @@
 package dev.chickensplash.bookrooms.enchant;
 
+import dev.chickensplash.bookrooms.compat.Compat;
 import com.mojang.serialization.MapCodec;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Entity;
@@ -22,7 +23,7 @@ public final class FreezeEffect implements EnchantmentEntityEffect {
 
     @Override
     public void apply(ServerLevel level, int enchantmentLevel, EnchantedItemInUse item, Entity entity, Vec3 position) {
-        entity.freezeForTicks(entity.getTicksRequiredToFreeze());
+        Compat.freeze(entity, entity.getTicksRequiredToFreeze());
     }
 
     @Override

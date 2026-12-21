@@ -1,7 +1,5 @@
-# Throwaway Forge test server for Bookrooms: offline mode, localhost only, no Carpet.
-#   docker compose up -d --wait   (in this folder), then copy build/jar/forge/*.jar into data/mods
-# Its data/libraries is also where build.sh finds Forge to compile against, so start it once
-# (or after changing FORGE_VERSION) before building.
+# Throwaway Forge 26.4 test server for Bookrooms: offline mode, localhost only, no Carpet.
+#   docker compose up -d --wait   (in this folder), then copy build/jar/bookrooms-*+26.4-forge.jar into data/mods
 name: bookrooms-test-forge
 services:
   minecraft:

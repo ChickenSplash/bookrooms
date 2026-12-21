@@ -12,6 +12,7 @@ import net.minecraft.core.Holder;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.biome.BiomeSource;
 import net.minecraft.world.level.biome.Climate;
+//? if >1.21.1
 import net.minecraft.world.level.biome.NoiseBiomeResolver;
 
 /**
@@ -19,7 +20,10 @@ import net.minecraft.world.level.biome.NoiseBiomeResolver;
  * /execute if biome all name the zone. Needs the world seed, which a biome source isn't given,
  * so it reads the one {@link Generated} keeps as the server starts.
  */
+//? if >1.21.1
 public final class ZoneBiomeSource extends BiomeSource implements NoiseBiomeResolver {
+//? else
+//public final class ZoneBiomeSource extends BiomeSource {
     public static final MapCodec<ZoneBiomeSource> CODEC = RecordCodecBuilder.mapCodec(i -> i.group(
             Biome.CODEC.listOf().fieldOf("zones").forGetter(s -> s.zones))
         .apply(i, ZoneBiomeSource::new));
@@ -43,6 +47,7 @@ public final class ZoneBiomeSource extends BiomeSource implements NoiseBiomeReso
         return zones.stream();
     }
 
+    //? if >1.21.1 {
     @Override
     public NoiseBiomeResolver createResolver(Climate.Sampler sampler) {
         return this;
@@ -50,6 +55,10 @@ public final class ZoneBiomeSource extends BiomeSource implements NoiseBiomeReso
 
     @Override
     public Holder<Biome> getNoiseBiome(int qx, int qy, int qz) {
+    //?} else {
+    /*@Override
+    public Holder<Biome> getNoiseBiome(int qx, int qy, int qz, Climate.Sampler sampler) {
+    *///?}
         // Biome cells are 4 high and levels 6, so a cell is given to the level its middle is in
         // (its bottom block often belongs to the level below).
         int level = Layout.levelOf((qy << 2) + 2);

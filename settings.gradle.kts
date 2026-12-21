@@ -29,6 +29,7 @@ stonecutter {
         fun versions(mc: String, vararg loaders: String) {
             for (loader in loaders) version("$mc-$loader", mc).buildscript("$loader/build.gradle.kts")
         }
+        versions("1.21.1", "fabric", "neoforge", "forge")
         versions("26.4", "fabric", "neoforge", "forge")
         vcsVersion = "26.4-fabric"
     }

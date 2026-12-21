@@ -26,13 +26,11 @@ dependencies {
 // Forge wants a pack.mcmeta in the jar (the other two make their own), or it loads neither data/ nor
 // assets/. One file serves both, so it spans the game's resource and data pack formats.
 val forgePack = tasks.register("forgePack") {
-    val pack = """{
-  "pack": {
-    "description": "Bookrooms",
-    "min_format": ${sc.properties["pack.min"]},
-    "max_format": ${sc.properties["pack.max"]}
-  }
-}"""
+    val (resource, data) = sc.properties["pack.resource"] to sc.properties["pack.data"]
+    // 1.21.9 changed the format: a range of major versions instead of one format and its supported ones.
+    val formats = if (sc.current.parsed >= "1.21.9") "\"min_format\": $resource,\n    \"max_format\": $data"
+        else "\"pack_format\": $data,\n    \"supported_formats\": [$resource, $data]"
+    val pack = "{\n  \"pack\": {\n    \"description\": \"Bookrooms\",\n    $formats\n  }\n}"
     val out = layout.buildDirectory.file("pack/pack.mcmeta")
     inputs.property("pack", pack)
     outputs.file(out)
@@ -40,7 +38,10 @@ val forgePack = tasks.register("forgePack") {
 }
 
 tasks.processResources {
-    val values = mapOf("version" to project.version.toString(), "minecraft" to project.extra["forgeRange"].toString(), "description" to project.extra["modDescription"].toString())
+    // Forge's own major version (52 for 1.21.1-52.1.22), the lowest this jar takes.
+    val forgeMajor = sc.properties["deps.forge"].toString().substringAfter('-').substringBefore('.')
+    val values = mapOf("version" to project.version.toString(), "minecraft" to project.extra["forgeRange"].toString(),
+        "description" to project.extra["modDescription"].toString(), "forge" to "[$forgeMajor,)")
     inputs.properties(values)
     from(rootProject.file("forge/mods.toml")) {
         into("META-INF")

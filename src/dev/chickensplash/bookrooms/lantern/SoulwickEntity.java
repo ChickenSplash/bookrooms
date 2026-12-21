@@ -1,5 +1,8 @@
 package dev.chickensplash.bookrooms.lantern;
 
+import net.minecraft.nbt.CompoundTag;
+import dev.chickensplash.bookrooms.compat.BlockSound;
+import dev.chickensplash.bookrooms.compat.Compat;
 import dev.chickensplash.bookrooms.Content;
 import dev.chickensplash.bookrooms.Library;
 import dev.chickensplash.bookrooms.book.BookNestBlock;
@@ -216,7 +219,10 @@ public final class SoulwickEntity extends Monster implements LanternMob {
         goalSelector.addGoal(5, new RandomLookAroundGoal(this));
         targetSelector.addGoal(1, new HurtByTargetGoal(this, SoulwickEntity.class));
         // The nearest prey it sees, on its own floor or near it (it can't get to another); once seen, followed seen or not, through the shelves.
+        //? if >=1.21.2
         targetSelector.addGoal(2, new NearestAttackableTargetGoal<>(this, LivingEntity.class, 10, false, false, (entity, level) -> Library.isPrey(entity)) {
+        //? else
+        //targetSelector.addGoal(2, new NearestAttackableTargetGoal<>(this, LivingEntity.class, 10, false, false, entity -> Library.isPrey(entity)) {
             @Override
             protected AABB getTargetSearchArea(double range) {
                 return mob.getBoundingBox().inflate(range, SEEK_HEIGHT, range);
@@ -264,7 +270,7 @@ public final class SoulwickEntity extends Monster implements LanternMob {
     /** The top of the first thing to stand on under a block, or NaN within MAX_DROP. */
     private static double floorUnder(ServerLevel level, BlockPos pos) {
         BlockPos.MutableBlockPos at = pos.mutable();
-        for (int i = 1; i <= MAX_DROP && pos.getY() - i >= level.getMinY(); i++) {
+        for (int i = 1; i <= MAX_DROP && pos.getY() - i >= Compat.minY(level); i++) {
             at.setY(pos.getY() - i);
             VoxelShape shape = level.getBlockState(at).getCollisionShape(level, at);
             if (!shape.isEmpty()) return at.getY() + shape.max(Direction.Axis.Y);
@@ -279,7 +285,7 @@ public final class SoulwickEntity extends Monster implements LanternMob {
             BlockState state = level.getBlockState(pos);
             if (isShelf(state) || pos.equals(ignore)) continue;
             VoxelShape shape = state.getCollisionShape(level, pos);
-            if (!shape.isEmpty() && shape.move(pos).bounds().intersects(box)) return false;
+            if (!shape.isEmpty() && shape.move(pos.getX(), pos.getY(), pos.getZ()).bounds().intersects(box)) return false;
         }
         return true;
     }
@@ -341,8 +347,7 @@ public final class SoulwickEntity extends Monster implements LanternMob {
         if (pos != null && Lanterns.hang(level, pos, lantern(hanging), this)) {
             playSound(Content.SOULWICK_STIR, 1, 1.4f);
             // As a soul lantern being put up (the same sounds as a lantern), as the other two do going back in.
-            Blocks.SOUL_LANTERN.defaultBlockState().getSounds(level).placeSound()
-                .ifPresent(sound -> level.playSound(null, pos, sound.value(), getSoundSource(), 1, 0.8f));
+            BlockSound.PLACE.of(Blocks.SOUL_LANTERN, level).ifPresent(sound -> level.playSound(null, pos, sound, getSoundSource(), 1, 0.8f));
             return;
         }
         if (kind() == RISING) setPos(getX(), riseFrom, getZ());
@@ -423,7 +428,7 @@ public final class SoulwickEntity extends Monster implements LanternMob {
         for (ServerPlayer player : level.players()) {
             if (player.distanceToSqr(Vec3.atCenterOf(flicker.pos)) < FLICKER_SEEN * FLICKER_SEEN) player.connection.send(packet);
         }
-        if (soul) level.playSound(null, flicker.pos, SoundEvents.SOUL_ESCAPE.value(), SoundSource.HOSTILE, 0.25f, 1.4f + random.nextFloat() * 0.3f);
+        if (soul) level.playSound(null, flicker.pos, Compat.sound(SoundEvents.SOUL_ESCAPE), SoundSource.HOSTILE, 0.25f, 1.4f + random.nextFloat() * 0.3f);
     }
 
     /** Gone (dead, hung up, unloaded) part-way through a flicker: the real lanterns are sent again at once. */
@@ -449,7 +454,7 @@ public final class SoulwickEntity extends Monster implements LanternMob {
     private void slash(ServerLevel level) {
         LivingEntity target = getTarget();
         if (target == null || !inReach(target) || !hasLineOfSight(target)) return;
-        if (doHurtTarget(level, target)) target.addEffect(new MobEffectInstance(MobEffects.SLOWNESS, CHILL_TICKS, 0), this);
+        if (Compat.attack(this, level, target)) target.addEffect(new MobEffectInstance(MobEffects.SLOWNESS, CHILL_TICKS, 0), this);
     }
 
     private boolean inReach(LivingEntity target) {
@@ -509,10 +514,17 @@ public final class SoulwickEntity extends Monster implements LanternMob {
     // ---- what it is ----
 
     /** As a lantern, and half one, nothing hurts it (as a warden digging in or out). */
+    //? if >=1.21.2 {
     @Override
     public boolean isInvulnerableTo(ServerLevel level, DamageSource source) {
         return kind() != NORMAL && !source.is(DamageTypeTags.BYPASSES_INVULNERABILITY) || super.isInvulnerableTo(level, source);
     }
+    //?} else {
+    /*@Override
+    public boolean isInvulnerableTo(DamageSource source) {
+        return kind() != NORMAL && !source.is(DamageTypeTags.BYPASSES_INVULNERABILITY) || super.isInvulnerableTo(source);
+    }
+    *///?}
 
     @Override
     public boolean isPushable() {
@@ -520,7 +532,10 @@ public final class SoulwickEntity extends Monster implements LanternMob {
     }
 
     @Override
+    //? if >=1.21.5
     public boolean causeFallDamage(double distance, float multiplier, DamageSource source) {
+    //? else
+    //public boolean causeFallDamage(float distance, float multiplier, DamageSource source) {
         return false;
     }
 
@@ -534,9 +549,16 @@ public final class SoulwickEntity extends Monster implements LanternMob {
         return true;
     }
 
+    //? if >=1.21.6 {
     @Override
     protected void addAdditionalSaveData(ValueOutput out) {
         super.addAdditionalSaveData(out);
+    //?} else {
+    /*@Override
+    public void addAdditionalSaveData(CompoundTag tag) {
+        super.addAdditionalSaveData(tag);
+        ValueOutput out = new ValueOutput(tag, registryAccess());
+    *///?}
         out.putByte("Kind", kind());
         out.putInt("KindAge", kindAge);
         out.putInt("Idle", idle);
@@ -545,9 +567,16 @@ public final class SoulwickEntity extends Monster implements LanternMob {
         out.storeNullable("Roost", BlockPos.CODEC, roost);
     }
 
+    //? if >=1.21.6 {
     @Override
     protected void readAdditionalSaveData(ValueInput in) {
         super.readAdditionalSaveData(in);
+    //?} else {
+    /*@Override
+    public void readAdditionalSaveData(CompoundTag tag) {
+        super.readAdditionalSaveData(tag);
+        ValueInput in = new ValueInput(tag, registryAccess());
+    *///?}
         // One saved before its health changed comes back with today's.
         var health = getAttribute(Attributes.MAX_HEALTH);
         if (health != null) health.setBaseValue(ATTRIBUTES.getBaseValue(Attributes.MAX_HEALTH));

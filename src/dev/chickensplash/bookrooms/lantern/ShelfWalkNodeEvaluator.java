@@ -30,6 +30,7 @@ final class ShelfWalkNodeEvaluator extends WalkNodeEvaluator {
             if (type != PathType.OPEN) return PathType.BLOCKED;
         }
         // What it would stand on, as the game judges a place of open air.
+        //? if >1.21.1 {
         return switch (context.getPathTypeFromState(x, y - 1, z)) {
             case OPEN, WATER, LAVA, WALKABLE -> PathType.OPEN;
             case FIRE -> PathType.FIRE;
@@ -40,5 +41,17 @@ final class ShelfWalkNodeEvaluator extends WalkNodeEvaluator {
             case DROP_DOWN -> PathType.ON_TOP_OF_DROP_DOWN;
             default -> PathType.WALKABLE;
         };
+        //?} else {
+        /*return switch (context.getPathTypeFromState(x, y - 1, z)) {
+            case OPEN, WATER, LAVA, WALKABLE -> PathType.OPEN;
+            case DAMAGE_FIRE -> PathType.DAMAGE_FIRE;
+            case DAMAGE_OTHER -> PathType.DAMAGE_OTHER;
+            case STICKY_HONEY -> PathType.STICKY_HONEY;
+            case POWDER_SNOW -> PathType.DANGER_POWDER_SNOW;
+            case DAMAGE_CAUTIOUS -> PathType.DAMAGE_CAUTIOUS;
+            case TRAPDOOR -> PathType.DANGER_TRAPDOOR;
+            default -> PathType.WALKABLE;
+        };
+        *///?}
     }
 }

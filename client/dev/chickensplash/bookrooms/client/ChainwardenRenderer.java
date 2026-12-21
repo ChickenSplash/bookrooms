@@ -48,7 +48,10 @@ public final class ChainwardenRenderer extends MobRenderer<ChainwardenEntity, Ch
 
     public ChainwardenRenderer(EntityRendererProvider.Context context) {
         super(context, new Model(ModelFile.load(context, "chainwarden").bakeRoot()), SHADOW);
+        //? if >1.21.1
         blocks = context.getBlockModelResolver();
+        //? else
+        //blocks = new BlockModelResolver();
         addLayer(new Lamp(this));
         addLayer(new Glow(this));
     }

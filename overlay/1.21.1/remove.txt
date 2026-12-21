@@ -1,0 +1,6 @@
+# What the 1.21.1 jar leaves out of data/ and assets/: things 1.21.1 does not read. Written by tools/overlay.py.
+# Trades are code in 1.21.1 (see mixin/LibrarianTradesMixin).
+data/*/villager_trade/**
+data/minecraft/tags/villager_trade/**
+# 26.x item definitions: 1.21.1 takes models/item/ (written here).
+assets/bookrooms/items/**

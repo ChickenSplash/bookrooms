@@ -20,6 +20,7 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.SplittableRandom;
 import java.util.concurrent.CompletableFuture;
+//? if >1.21.1
 import java.util.function.BiConsumer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -33,12 +34,14 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.item.enchantment.Enchantment;
 import net.minecraft.world.item.enchantment.EnchantmentHelper;
 import net.minecraft.world.level.block.ChiseledBookShelfBlock;
+import net.minecraft.world.level.block.HorizontalDirectionalBlock;
 import net.minecraft.world.level.block.ChestBlock;
 import net.minecraft.world.level.block.entity.ChestBlockEntity;
 import net.minecraft.world.level.block.entity.ChiseledBookShelfBlockEntity;
 import net.minecraft.world.level.block.entity.EnchantingTableBlockEntity;
 import net.minecraft.world.level.block.entity.LecternBlockEntity;
 import net.minecraft.world.level.block.entity.SpawnerBlockEntity;
+//? if >1.21.1
 import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.level.block.LecternBlock;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -61,9 +64,11 @@ import net.minecraft.world.level.block.state.properties.StairsShape;
 import net.minecraft.world.level.chunk.ChunkAccess;
 import net.minecraft.world.level.chunk.ChunkGenerator;
 import net.minecraft.world.level.levelgen.Heightmap;
+//? if >1.21.1
 import net.minecraft.world.level.levelgen.NoiseColumn;
 import net.minecraft.world.level.levelgen.RandomState;
 import net.minecraft.world.level.levelgen.blending.Blender;
+//? if >1.21.1
 import net.minecraft.world.level.levelgen.densityfunction.SamplerContext;
 
 /** Turns {@link Layout}'s block codes into vanilla blocks. */
@@ -87,7 +92,13 @@ public final class MazeChunkGenerator extends ChunkGenerator {
     }
 
     private static Block copper(String id) {
+        //? if >=1.21.9 {
         return BuiltInRegistries.BLOCK.getValue(Identifier.withDefaultNamespace(id));
+        //?} else {
+        /*// No copper before 1.21.9: the copper lanterns are plain ones (the rolls are the same, only the
+        // block shown changes) and the iron chain is the chain (which the build names it there).
+        return id.equals("iron_chain") ? Blocks.IRON_CHAIN : Blocks.LANTERN;
+        *///?}
     }
 
     static synchronized BlockState[] states() {
@@ -133,7 +144,7 @@ public final class MazeChunkGenerator extends ChunkGenerator {
             s[Codes.STONE_BRICK_STAIR_TOP + d] = Blocks.STONE_BRICK_STAIRS.defaultBlockState().setValue(StairBlock.FACING, dirs[d])
                 .setValue(StairBlock.HALF, Half.TOP);
             s[Codes.CHEST + d] = Blocks.CHEST.defaultBlockState().setValue(ChestBlock.FACING, dirs[d]);
-            s[Codes.CHISELED + d] = Blocks.CHISELED_BOOKSHELF.defaultBlockState().setValue(ChiseledBookShelfBlock.FACING, dirs[d]);
+            s[Codes.CHISELED + d] = Blocks.CHISELED_BOOKSHELF.defaultBlockState().setValue(HorizontalDirectionalBlock.FACING, dirs[d]);
             s[Codes.OAK_STAIR_TOP + d] = Blocks.OAK_STAIRS.defaultBlockState().setValue(StairBlock.FACING, dirs[d])
                 .setValue(StairBlock.HALF, Half.TOP);
             s[Codes.SANDSTONE_STAIR_TOP + d] = Blocks.SANDSTONE_STAIRS.defaultBlockState().setValue(StairBlock.FACING, dirs[d])
@@ -168,13 +179,47 @@ public final class MazeChunkGenerator extends ChunkGenerator {
         return CODEC;
     }
 
+    //? if >1.21.1 {
     @Override
     public CompletableFuture<ChunkAccess> buildTerrain(ChunkAccess chunk, Blender blender, RandomState randomState,
             StructureManager structures, WorldGenRegion region, Set<Holder<Biome>> biomes) {
+        build(chunk, region);
+        return CompletableFuture.completedFuture(chunk);
+    }
+    //?} else {
+    /*// Before 26.1 the noise step has no seed, so the maze goes in at the surface step, the next one.
+    @Override
+    public CompletableFuture<ChunkAccess> fillFromNoise(Blender blender, RandomState randomState, StructureManager structures, ChunkAccess chunk) {
+        return CompletableFuture.completedFuture(chunk);
+    }
+
+    @Override
+    public void buildSurface(WorldGenRegion region, StructureManager structures, RandomState randomState, ChunkAccess chunk) {
+        build(chunk, region);
+    }
+
+    @Override
+    public void applyCarvers(WorldGenRegion region, long seed, RandomState randomState, net.minecraft.world.level.biome.BiomeManager biomes,
+            StructureManager structures, ChunkAccess chunk, net.minecraft.world.level.levelgen.GenerationStep.Carving step) {}
+
+    @Override
+    public int getBaseHeight(int x, int z, Heightmap.Types type, LevelHeightAccessor level, RandomState randomState) {
+        // As getBaseColumn: the bedrock roof is the top block, solid.
+        return Layout.TOP + 1;
+    }
+    *///?}
+
+    /** The maze in this chunk, its block entities and its heightmaps. */
+    private static void build(ChunkAccess chunk, WorldGenRegion region) {
         BlockState[] s = states();
         long seed = region.getSeed();
+        //? if >1.21.1 {
         Heightmap ocean = chunk.getHeightmap(Heightmap.Types.OCEAN_FLOOR_WG);
         Heightmap surface = chunk.getHeightmap(Heightmap.Types.WORLD_SURFACE_WG);
+        //?} else {
+        /*Heightmap ocean = chunk.getOrCreateHeightmapUnprimed(Heightmap.Types.OCEAN_FLOOR_WG);
+        Heightmap surface = chunk.getOrCreateHeightmapUnprimed(Heightmap.Types.WORLD_SURFACE_WG);
+        *///?}
         BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
         int baseX = chunk.getPos().getMinBlockX(), baseZ = chunk.getPos().getMinBlockZ();
         for (int dx = 0; dx < 16; dx++) {
@@ -192,10 +237,10 @@ public final class MazeChunkGenerator extends ChunkGenerator {
                     } else if (column[y] == Codes.WALL && nest(chunk, seed, pos.set(x, y, z))) {
                         state = chunk.getBlockState(pos);
                     } else {
-                        chunk.setBlockState(pos.set(x, y, z), state);
+                        set(chunk, pos.set(x, y, z), state);
                         if (corner != 0 && Codes.isTopStair(column[y])) {
                             // The stairs round a hole turn its corners as inner corners: only the quarter towards the hole is open.
-                            chunk.setBlockState(pos, state.setValue(StairBlock.SHAPE, corner == 1 ? StairsShape.INNER_LEFT : StairsShape.INNER_RIGHT));
+                            set(chunk, pos, state.setValue(StairBlock.SHAPE, corner == 1 ? StairsShape.INNER_LEFT : StairsShape.INNER_RIGHT));
                         } else if (Codes.isRail(column[y]) || column[y] == Codes.OAK_FENCE) {
                             // Walls join up with their neighbours once the chunk is finished, as placed ones would.
                             chunk.markPosForPostProcessing(pos.immutable());
@@ -216,7 +261,11 @@ public final class MazeChunkGenerator extends ChunkGenerator {
                             chunk.setBlockEntity(chest);
                         } else if (column[y] == Codes.SPAWNER) {
                             SpawnerBlockEntity spawner = new SpawnerBlockEntity(pos.immutable(), state);
-                            spawner.setEntityId(EntityTypes.CAVE_SPIDER, RandomSource.create(Seeded.random(seed, x, z, y, 22).nextLong()));
+                            RandomSource random = RandomSource.create(Seeded.random(seed, x, z, y, 22).nextLong());
+                            //? if >1.21.1
+                            spawner.setEntityId(EntityTypes.CAVE_SPIDER, random);
+                            //? else
+                            //spawner.setEntityId(net.minecraft.world.entity.EntityType.CAVE_SPIDER, random);
                             chunk.setBlockEntity(spawner);
                         }
                     }
@@ -225,7 +274,13 @@ public final class MazeChunkGenerator extends ChunkGenerator {
                 }
             }
         }
-        return CompletableFuture.completedFuture(chunk);
+    }
+
+    private static void set(ChunkAccess chunk, BlockPos pos, BlockState state) {
+        //? if >1.21.1
+        chunk.setBlockState(pos, state);
+        //? else
+        //chunk.setBlockState(pos, state, false);
     }
 
     /** 1 in this many bookshelves with an open face is a nest of 3 to 6 flying books (see {@link BookNestBlock}). */
@@ -240,7 +295,7 @@ public final class MazeChunkGenerator extends ChunkGenerator {
             || Codes.isClear(Layout.column(seed, x, z + 1)[y]) || Codes.isClear(Layout.column(seed, x, z - 1)[y]);
         if (!open) return false;
         BlockState state = Content.nestBlock().defaultBlockState();
-        chunk.setBlockState(pos, state);
+        set(chunk, pos, state);
         BookNestBlockEntity nest = new BookNestBlockEntity(pos.immutable(), state);
         nest.fill(3 + r.nextInt(4));
         chunk.setBlockEntity(nest);
@@ -272,11 +327,19 @@ public final class MazeChunkGenerator extends ChunkGenerator {
             items[slot] = book;
             state = state.setValue(ChiseledBookShelfBlock.SLOT_OCCUPIED_PROPERTIES.get(slot), true);
         }
-        chunk.setBlockState(pos, state);
+        set(chunk, pos, state);
         ChiseledBookShelfBlockEntity shelf = new ChiseledBookShelfBlockEntity(pos, state);
+        //? if >1.21.1 {
         for (int slot = 0; slot < 6; slot++) {
             if (items[slot] != null) shelf.setItemNoUpdate(slot, items[slot]);
         }
+        //?} else {
+        /*// Its setItem moves the block in a level, and there is none yet: it takes them as from a save.
+        net.minecraft.core.NonNullList<ItemStack> stacks = net.minecraft.core.NonNullList.withSize(6, ItemStack.EMPTY);
+        for (int slot = 0; slot < 6; slot++) if (items[slot] != null) stacks.set(slot, items[slot]);
+        shelf.loadWithComponents(net.minecraft.world.ContainerHelper.saveAllItems(new net.minecraft.nbt.CompoundTag(), stacks, true,
+            region.registryAccess()), region.registryAccess());
+        *///?}
         chunk.setBlockEntity(shelf);
     }
 
@@ -307,8 +370,12 @@ public final class MazeChunkGenerator extends ChunkGenerator {
     }
 
     @Override
+    //? if >1.21.1
     public NoiseColumn getBaseColumn(int x, int z, LevelHeightAccessor level, RandomState randomState) {
+    //? else
+    //public net.minecraft.world.level.NoiseColumn getBaseColumn(int x, int z, LevelHeightAccessor level, RandomState randomState) {
         // No seed here; only structure placement asks, and there are no structures. Walls left out.
+        //? if >1.21.1 {
         NoiseColumn column = new NoiseColumn(0, Layout.HEIGHT);
         column.setSolid(0);
         column.setSolid(Layout.TOP);
@@ -317,11 +384,25 @@ public final class MazeChunkGenerator extends ChunkGenerator {
             column.setSolid(Layout.floorY(l) + 5);
         }
         return column;
+        //?} else {
+        /*BlockState[] states = new BlockState[Layout.HEIGHT];
+        java.util.Arrays.fill(states, Blocks.AIR.defaultBlockState());
+        states[0] = states[Layout.TOP] = Blocks.BEDROCK.defaultBlockState();
+        for (int l = 0; l < Layout.LEVELS; l++) states[Layout.floorY(l)] = states[Layout.floorY(l) + 5] = Blocks.SANDSTONE.defaultBlockState();
+        return new net.minecraft.world.level.NoiseColumn(0, states);
+        *///?}
     }
 
+    //? if >1.21.1 {
     @Override
     public void addDebugScreenInfo(BiConsumer<String, String> info, RandomState randomState, BlockPos pos,
             SamplerContext context) {
         info.accept("Bookrooms level", String.valueOf(Layout.levelOf(pos.getY()) + 1));
     }
+    //?} else {
+    /*@Override
+    public void addDebugScreenInfo(List<String> info, RandomState randomState, BlockPos pos) {
+        info.add("Bookrooms level: " + (Layout.levelOf(pos.getY()) + 1));
+    }
+    *///?}
 }

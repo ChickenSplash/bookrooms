@@ -42,7 +42,10 @@ public final class Library {
      * hunter leave some prey alone (one it has just given up on).
      */
     public static NearestAttackableTargetGoal<LivingEntity> seek(Mob hunter, Predicate<LivingEntity> also) {
+        //? if >=1.21.2
         return new NearestAttackableTargetGoal<>(hunter, LivingEntity.class, 10, false, false, (entity, level) -> isPrey(entity) && also.test(entity)) {
+        //? else
+        //return new NearestAttackableTargetGoal<>(hunter, LivingEntity.class, 10, false, false, entity -> isPrey(entity) && also.test(entity)) {
             @Override
             protected AABB getTargetSearchArea(double range) {
                 return mob.getBoundingBox().inflate(range);

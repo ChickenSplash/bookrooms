@@ -10,6 +10,7 @@ import net.minecraft.world.SimpleContainer;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
+//? if >1.21.1
 import net.minecraft.world.inventory.ContainerInput;
 import net.minecraft.world.inventory.DataSlot;
 import net.minecraft.world.inventory.Slot;
@@ -170,7 +171,10 @@ public final class BooksMenu extends AbstractContainerMenu {
 
     /** Nothing in it can be taken, moved or clicked. */
     @Override
+    //? if >1.21.1
     public void clicked(int slot, int button, ContainerInput input, Player by) {}
+    //? else
+    //public void clicked(int slot, int button, net.minecraft.world.inventory.ClickType input, Player by) {}
 
     @Override
     public ItemStack quickMoveStack(Player by, int slot) {
@@ -180,7 +184,10 @@ public final class BooksMenu extends AbstractContainerMenu {
     /** A slot only for carrying a book's details to the client: never drawn, never taken. */
     private static final class Hidden extends Slot {
         Hidden(SimpleContainer container, int index) {
+            //? if >1.21.1
             super(container, index, -10000, -10000, Slot.Section.CONTAINER);
+            //? else
+            //super(container, index, -10000, -10000);
         }
 
         @Override

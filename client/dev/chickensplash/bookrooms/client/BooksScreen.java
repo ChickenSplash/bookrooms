@@ -1,5 +1,6 @@
 package dev.chickensplash.bookrooms.client;
 
+import dev.chickensplash.bookrooms.compat.Tags;
 import dev.chickensplash.bookrooms.book.BookEntity;
 import dev.chickensplash.bookrooms.book.BooksMenu;
 
@@ -17,6 +18,7 @@ import net.minecraft.client.gui.components.events.GuiEventListener;
 import net.minecraft.client.gui.narration.NarratableEntry;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.inventory.MenuAccess;
+//? if >1.21.1
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.nbt.CompoundTag;
@@ -89,8 +91,14 @@ public final class BooksScreen extends Screen implements MenuAccess<BooksMenu> {
     }
 
     @Override
+    //? if >1.21.1 {
     public void extractRenderState(GuiGraphicsExtractor g) {
         super.extractRenderState(g);
+    //?} else {
+    /*public void render(net.minecraft.client.gui.GuiGraphics graphics, int mouseX, int mouseY, float partial) {
+        super.render(graphics, mouseX, mouseY, partial);
+        GuiGraphicsExtractor g = new GuiGraphicsExtractor(graphics, mouseX, mouseY, partial);
+    *///?}
         g.centeredText(font, title, width / 2, 12, WHITE);
         if (menu.more() > 0) g.centeredText(font, Component.translatable("bookrooms.books.more", menu.more()), width / 2, 22, GREY);
         if (list.children().isEmpty()) {
@@ -124,6 +132,7 @@ public final class BooksScreen extends Screen implements MenuAccess<BooksMenu> {
         }
     }
 
+    //? if >1.21.1 {
     @Override
     public boolean keyPressed(KeyEvent event) {
         if (minecraft.options.keyInventory.matches(event)) {
@@ -132,6 +141,16 @@ public final class BooksScreen extends Screen implements MenuAccess<BooksMenu> {
         }
         return super.keyPressed(event);
     }
+    //?} else {
+    /*@Override
+    public boolean keyPressed(int key, int scan, int modifiers) {
+        if (minecraft.options.keyInventory.matches(key, scan)) {
+            onClose();
+            return true;
+        }
+        return super.keyPressed(key, scan, modifiers);
+    }
+    *///?}
 
     /** Back to the game, telling the server the menu is closed. */
     @Override
@@ -189,33 +208,43 @@ public final class BooksScreen extends Screen implements MenuAccess<BooksMenu> {
         }
 
         String id() {
-            return data().getStringOr("id", "");
+            return Tags.string(data(), "id").orElse("");
         }
 
         boolean loaded() {
-            return data().getBooleanOr("loaded", false);
+            return Tags.boolOr(data(), "loaded", false);
         }
 
         BookEntity.Mode mode() {
-            int m = data().getIntOr("mode", 0);
+            int m = Tags.intOr(data(), "mode", 0);
             return BookEntity.Mode.values()[Math.floorMod(m, BookEntity.Mode.values().length)];
         }
 
         @Override
+        //? if >1.21.1 {
         public void extractContent(GuiGraphicsExtractor g, boolean hovered) {
+            int x = getContentX(), y = getContentY(), high = getContentHeight(), right = getContentRight();
+        //?} else {
+        /*public void render(net.minecraft.client.gui.GuiGraphics graphics, int row, int top, int left, int wide, int high, int mouseX, int mouseY,
+                boolean hovered, float partial) {
+            GuiGraphicsExtractor g = new GuiGraphicsExtractor(graphics, mouseX, mouseY, partial);
+            int x = left, y = top, right = left + wide;
+        *///?}
             CompoundTag d = data();
-            boolean loaded = d.getBooleanOr("loaded", false);
-            int x = getContentX(), y = getContentY();
+            boolean loaded = Tags.boolOr(d, "loaded", false);
             tick.active = loaded;
             tick.setX(x);
-            tick.setY(y + (getContentHeight() - tick.getHeight()) / 2);
+            tick.setY(y + (high - tick.getHeight()) / 2);
+            //? if >1.21.1
             tick.extractRenderState(g);
+            //? else
+            //g.widget(tick);
             int icon = x + 22;
             g.item(menu.book(index), icon, y + 2);
-            int ribbon = BookEntity.ribbonRgb(DyeColor.byId(d.getIntOr("ribbon", DyeColor.RED.getId())));
+            int ribbon = BookEntity.ribbonRgb(DyeColor.byId(Tags.intOr(d, "ribbon", DyeColor.RED.getId())));
             g.fill(icon + 17, y + 1, icon + 20, y + 19, 0xFF000000 | ribbon);
             int text = icon + 25;
-            String name = d.getStringOr("name", "");
+            String name = Tags.string(d, "name").orElse("");
             Component title = name.isEmpty() ? Component.translatable("entity.bookrooms.book") : Component.literal(name);
             g.text(font, title, text, y + 1, loaded ? WHITE : GREY);
             Component ability = ability(d);
@@ -224,35 +253,38 @@ public final class BooksScreen extends Screen implements MenuAccess<BooksMenu> {
             mode.setMessage(Component.translatable(mode().key()));
             mode.active = loaded && menu.uses() != 0;
             mode.setTooltip(loaded ? null : Tooltip.create(Component.translatable("bookrooms.books.out_of_reach.tooltip")));
-            mode.setX(getContentRight() - MODE_WIDTH);
-            mode.setY(y + (getContentHeight() - 20) / 2);
+            mode.setX(right - MODE_WIDTH);
+            mode.setY(y + (high - 20) / 2);
+            //? if >1.21.1
             mode.extractRenderState(g);
+            //? else
+            //g.widget(mode);
         }
 
         /** Its ability as an enchanted book names it (Fire Aspect II), or null. */
         private Component ability(CompoundTag d) {
-            String id = d.getStringOr("ability", "");
+            String id = Tags.string(d, "ability").orElse("");
             if (id.isEmpty() || minecraft.level == null) return null;
             var key = net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.ENCHANTMENT, net.minecraft.resources.Identifier.parse(id));
             return minecraft.level.registryAccess().lookupOrThrow(net.minecraft.core.registries.Registries.ENCHANTMENT).get(key)
-                .map(h -> net.minecraft.world.item.enchantment.Enchantment.getFullname(h, d.getIntOr("ability_level", 1)))
+                .map(h -> net.minecraft.world.item.enchantment.Enchantment.getFullname(h, Tags.intOr(d, "ability_level", 1)))
                 .map(c -> (Component) Component.literal(c.getString())).orElse(null);
         }
 
         /** Where it is (how far, or which dimension), whether in a nest, its health, and whether it's out of reach. */
         private Component details(CompoundTag d, boolean loaded) {
             MutableComponent line = Component.empty();
-            if (d.getBooleanOr("nest", false)) line.append(Component.translatable("bookrooms.books.in_nest")).append(" · ");
-            String dimension = d.getStringOr("dimension", "");
+            if (Tags.boolOr(d, "nest", false)) line.append(Component.translatable("bookrooms.books.in_nest")).append(" · ");
+            String dimension = Tags.string(d, "dimension").orElse("");
             var player = minecraft.player;
             if (player.level().dimension().identifier().toString().equals(dimension)) {
-                double dx = d.getDoubleOr("x", 0) - player.getX(), dy = d.getDoubleOr("y", 0) - player.getY(), dz = d.getDoubleOr("z", 0) - player.getZ();
+                double dx = Tags.doubleOr(d, "x", 0) - player.getX(), dy = Tags.doubleOr(d, "y", 0) - player.getY(), dz = Tags.doubleOr(d, "z", 0) - player.getZ();
                 line.append(Component.translatable("bookrooms.books.away", Math.round(Math.sqrt(dx * dx + dy * dy + dz * dz))));
             } else {
                 line.append(Component.translatableWithFallback("bookrooms.dimension." + dimension.replace(':', '.'), dimension));
             }
             line.append(" · ").append(Component.translatable("bookrooms.books.health",
-                number(d.getFloatOr("health", 0)), number(d.getFloatOr("max_health", 0))));
+                number(Tags.floatOr(d, "health", 0)), number(Tags.floatOr(d, "max_health", 0))));
             if (!loaded) line.append(" · ").append(Component.translatable("bookrooms.books.out_of_reach"));
             return line;
         }

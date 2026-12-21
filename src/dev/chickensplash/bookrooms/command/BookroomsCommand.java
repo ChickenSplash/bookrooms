@@ -19,14 +19,19 @@ import java.util.Locale;
 import net.minecraft.ChatFormatting;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
+//? if >1.21.1 {
 import net.minecraft.commands.arguments.IntegerArgument;
+//?} else
+//import com.mojang.brigadier.arguments.IntegerArgumentType;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.ClickEvent;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.HoverEvent;
 import net.minecraft.server.level.ServerLevel;
+//? if >1.21.1 {
 import net.minecraft.server.permissions.PermissionCheck;
 import net.minecraft.server.permissions.Permissions;
+//?}
 
 /** /bookrooms: where in the Bookrooms you are, and (for operators) where the nearest of each feature is, worked out from the seed. */
 public final class BookroomsCommand {
@@ -34,12 +39,20 @@ public final class BookroomsCommand {
 
     /** /bookrooms: where you are; /bookrooms find: the nearest of a feature, or a nest. */
     public static void register(CommandDispatcher<CommandSourceStack> dispatcher) {
+        //? if >1.21.1 {
         var find = Commands.literal("find").requires(Commands.hasPermission(new PermissionCheck.Require(Permissions.COMMANDS_GAMEMASTER)));
+        //?} else
+        //var find = Commands.literal("find").requires(source -> source.hasPermission(Commands.LEVEL_GAMEMASTERS));
         for (Feature f : Feature.values()) {
             var literal = Commands.literal(f.name().toLowerCase(Locale.ROOT)).executes(c -> find(c.getSource(), f, 0));
             // /bookrooms find gallery <levels>: only galleries that many levels high.
+            //? if >1.21.1 {
             if (f == Feature.GALLERY) literal.then(Commands.argument("levels", IntegerArgument.integer(1, Layout.LEVELS))
                 .executes(c -> find(c.getSource(), f, IntegerArgument.getInteger(c, "levels"))));
+            //?} else {
+            /*if (f == Feature.GALLERY) literal.then(Commands.argument("levels", IntegerArgumentType.integer(1, Layout.LEVELS))
+                .executes(c -> find(c.getSource(), f, IntegerArgumentType.getInteger(c, "levels"))));
+            *///?}
             find.then(literal);
         }
         find.then(Commands.literal("nest").executes(c -> findNest(c.getSource())));
@@ -93,7 +106,7 @@ public final class BookroomsCommand {
         String at = String.format(Locale.ROOT, "%.1f %.0f %.1f", f.x, f.y, f.z);
         String tp = "/execute in " + Bookrooms.DIMENSION.identifier() + " run tp @s " + at + " " + f.yaw + " 0";
         Component link = Component.literal("[" + at + "]").withStyle(style -> style.withColor(ChatFormatting.GREEN)
-            .withClickEvent(new ClickEvent.RunCommand(tp)).withHoverEvent(new HoverEvent.ShowText(Component.literal("Teleport there"))));
+            .withClickEvent(click(tp, true)).withHoverEvent(hover("Teleport there")));
         long away = Math.round(bestDistance);
         source.sendSuccess(() -> Component.literal("Nearest " + f.about + ", " + away + " blocks away: ").append(link), false);
         return 1;
@@ -181,7 +194,7 @@ public final class BookroomsCommand {
         int books = nearest.count();
         String pos = nest.getX() + " " + nest.getY() + " " + nest.getZ();
         Component link = Component.literal("[" + pos + "]").withStyle(style -> style.withColor(ChatFormatting.GREEN)
-            .withClickEvent(new ClickEvent.SuggestCommand("/tp @s " + pos)).withHoverEvent(new HoverEvent.ShowText(Component.literal("Put a teleport there in the chat box"))));
+            .withClickEvent(click("/tp @s " + pos, false)).withHoverEvent(hover("Put a teleport there in the chat box")));
         long away = Math.round(Math.sqrt(nest.distSqr(at)));
         source.sendSuccess(() -> Component.literal("Nearest nest (" + books + " books), " + away + " blocks away, in the shelf at ").append(link), false);
         return 1;
@@ -201,5 +214,20 @@ public final class BookroomsCommand {
         source.sendSuccess(() -> Component.literal("Bookrooms · level " + (level + 1) + " of " + Layout.LEVELS
             + " · " + zone.title + " · " + width + "-wide corridors · " + floor + " floor"), false);
         return 1;
+    }
+
+    /** Clicked, the command runs (or with run false, goes in the chat box). */
+    private static ClickEvent click(String command, boolean run) {
+        //? if >=1.21.5 {
+        return run ? new ClickEvent.RunCommand(command) : new ClickEvent.SuggestCommand(command);
+        //?} else
+        //return new ClickEvent(run ? ClickEvent.Action.RUN_COMMAND : ClickEvent.Action.SUGGEST_COMMAND, command);
+    }
+
+    private static HoverEvent hover(String text) {
+        //? if >=1.21.5 {
+        return new HoverEvent.ShowText(Component.literal(text));
+        //?} else
+        //return new HoverEvent(HoverEvent.Action.SHOW_TEXT, Component.literal(text));
     }
 }

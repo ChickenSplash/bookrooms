@@ -1,0 +1,9 @@
+accessWidener v2 named
+# Used on versions before 1.21.2 only (see fabric/build.gradle.kts), where the game keeps private what the mod
+# needs and the other loaders open it up themselves:
+# the interface that makes a block entity (Content makes the mod's block entity types),
+accessible class net/minecraft/world/level/block/entity/BlockEntityType$BlockEntitySupplier
+# the one that makes a menu's screen (MenuScreensMixin puts the books screen in),
+accessible class net/minecraft/client/gui/screens/MenuScreens$ScreenConstructor
+# and the librarian's enchanted-book trade (LibrarianTradesMixin).
+accessible class net/minecraft/world/entity/npc/VillagerTrades$EnchantBookForEmeralds

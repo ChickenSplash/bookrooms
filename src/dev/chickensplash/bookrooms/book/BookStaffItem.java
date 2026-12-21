@@ -1,5 +1,6 @@
 package dev.chickensplash.bookrooms.book;
 
+import dev.chickensplash.bookrooms.compat.Compat;
 import dev.chickensplash.bookrooms.Content;
 import dev.chickensplash.bookrooms.lantern.LivingLanternBlockEntity;
 import dev.chickensplash.bookrooms.Bookrooms;
@@ -55,12 +56,18 @@ public final class BookStaffItem extends Item {
 
     /** Used in the air (or on a block that isn't a nest, or on one of the player's books without sneaking): the menu of all their books. */
     @Override
+    //? if >=1.21.2
     public InteractionResult use(Level level, Player player, InteractionHand hand) {
+    //? else
+    //public net.minecraft.world.InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
         if (player instanceof ServerPlayer server) {
             server.openMenu(new SimpleMenuProvider((id, inventory, p) -> new BooksMenu(id, inventory, server, hand),
                 Component.translatable("bookrooms.books.title")));
         }
+        //? if >=1.21.2
         return InteractionResult.SUCCESS;
+        //? else
+        //return net.minecraft.world.InteractionResultHolder.sidedSuccess(player.getItemInHand(hand), level.isClientSide());
     }
 
     /** Every REVEAL_EVERY ticks, for each player (from Bookrooms.tick): the nests and books round them, if they hold a staff. */
@@ -96,7 +103,10 @@ public final class BookStaffItem extends Item {
     /** A glyph flies from where it starts (target + speed) to the target, for the staff's holder only. */
     private static void fly(ServerLevel level, ServerPlayer player, net.minecraft.core.particles.ParticleOptions glyph, Vec3 from, Vec3 to) {
         Vec3 v = from.subtract(to);
+        //? if >1.21.1
         level.sendParticles(player, glyph, false, true, to.x, to.y, to.z, 0, v.x, v.y, v.z, 1);
+        //? else
+        //level.sendParticles(player, glyph, false, to.x, to.y, to.z, 0, v.x, v.y, v.z, 1);
     }
 
     /** Two glyphs out of every face of a nest with air in front of it (the hidden ones would show nothing anyway). */
@@ -131,13 +141,13 @@ public final class BookStaffItem extends Item {
     /** Whether the staff can pay for one use: not worn out, or in creative (which costs nothing). Says so to the player when it can't. */
     static boolean canSpend(ItemStack staff, Player player) {
         if (player.hasInfiniteMaterials() || usesLeft(staff) > 0) return true;
-        player.sendOverlayMessage(Component.translatable("bookrooms.staff.worn_out"));
+        Compat.overlay(player, Component.translatable("bookrooms.staff.worn_out"));
         return false;
     }
 
     /** One use of the staff (Unbreaking may spare it; creative never pays). */
     static void spend(ItemStack staff, Player player, InteractionHand hand) {
-        staff.hurtAndBreak(1, player, hand);
+        Compat.wear(staff, 1, player, hand);
     }
 
     /** Whether this player has claimed as many books as anyone may. */
@@ -148,7 +158,7 @@ public final class BookStaffItem extends Item {
     /** Room for more books: how many more the player may claim (see BookEntity.MAX_PER_PLAYER). Says so when there is none. */
     static int room(ServerLevel level, Player player) {
         int room = BookEntity.MAX_PER_PLAYER - BookLedger.count(level.getServer(), player.getUUID());
-        if (room <= 0) player.sendOverlayMessage(Component.translatable("bookrooms.staff.too_many", BookEntity.MAX_PER_PLAYER));
+        if (room <= 0) Compat.overlay(player, Component.translatable("bookrooms.staff.too_many", BookEntity.MAX_PER_PLAYER));
         return room;
     }
 
@@ -167,21 +177,24 @@ public final class BookStaffItem extends Item {
             book.claim(player);
             spend(stack, player, hand);
             claimed(level, book.position());
-            player.sendOverlayMessage(Component.translatable("bookrooms.staff.claimed", Component.translatable(book.mode().key())));
-            return InteractionResult.SUCCESS_SERVER;
+            Compat.overlay(player, Component.translatable("bookrooms.staff.claimed", Component.translatable(book.mode().key())));
+            return Compat.serverSuccess();
         }
         if (!book.ownedBy(player)) {
-            player.sendOverlayMessage(Component.translatable("bookrooms.staff.not_yours"));
+            Compat.overlay(player, Component.translatable("bookrooms.staff.not_yours"));
             return InteractionResult.FAIL;
         }
         if (!canSpend(stack, player)) return InteractionResult.FAIL;
         Vec3 at = book.position();
         ItemStack item = book.toItem(player);
+        //? if >=1.21.2 {
         player.handleExtraItemsCreatedOnUse(item);
+        //?} else
+        //if (!player.getInventory().add(item)) player.drop(item, false);
         spend(stack, player, hand);
         claimed(level, at);
-        player.sendOverlayMessage(Component.translatable("bookrooms.staff.unawakened"));
-        return InteractionResult.SUCCESS_SERVER;
+        Compat.overlay(player, Component.translatable("bookrooms.staff.unawakened"));
+        return Compat.serverSuccess();
     }
 
     /** On a nest of wild books: claims them, a use each (as many as uses and room allow). On a nest of the player's own: all to the next mode, one use. */
@@ -202,13 +215,13 @@ public final class BookStaffItem extends Item {
             if (room <= 0) return InteractionResult.FAIL;
             int done = nest.claimWild(server, player, Math.min(room, player.hasInfiniteMaterials() ? Integer.MAX_VALUE : usesLeft(stack)));
             if (done == 0) return InteractionResult.FAIL;
-            stack.hurtAndBreak(done, player, context.getHand());
+            Compat.wear(stack, done, player, context.getHand());
             claimed(server, at);
-            player.sendOverlayMessage(Component.translatable("bookrooms.staff.claimed_nest", done, Component.translatable(BookEntity.Mode.FOLLOW.key())));
-            return InteractionResult.SUCCESS_SERVER;
+            Compat.overlay(player, Component.translatable("bookrooms.staff.claimed_nest", done, Component.translatable(BookEntity.Mode.FOLLOW.key())));
+            return Compat.serverSuccess();
         }
         if (!owner.equals(player.getUUID())) {
-            player.sendOverlayMessage(Component.translatable("bookrooms.staff.not_yours"));
+            Compat.overlay(player, Component.translatable("bookrooms.staff.not_yours"));
             return InteractionResult.FAIL;
         }
         if (!canSpend(stack, player)) return InteractionResult.FAIL;
@@ -216,8 +229,8 @@ public final class BookStaffItem extends Item {
         nest.setModes(server, to);
         spend(stack, player, context.getHand());
         changed(server, at);
-        player.sendOverlayMessage(Component.translatable("bookrooms.staff.mode_nest", Component.translatable(to.key())));
-        return InteractionResult.SUCCESS_SERVER;
+        Compat.overlay(player, Component.translatable("bookrooms.staff.mode_nest", Component.translatable(to.key())));
+        return Compat.serverSuccess();
     }
 
     private static void claimed(ServerLevel level, Vec3 at) {
@@ -227,6 +240,6 @@ public final class BookStaffItem extends Item {
 
     static void changed(ServerLevel level, Vec3 at) {
         level.sendParticles(ParticleTypes.ENCHANT, at.x, at.y + 0.3, at.z, 6, 0.2, 0.2, 0.2, 0.3);
-        level.playSound(null, at.x, at.y, at.z, SoundEvents.BOOK_PAGE_TURN.value(), SoundSource.PLAYERS, 1f, 1.3f);
+        level.playSound(null, at.x, at.y, at.z, Compat.sound(SoundEvents.BOOK_PAGE_TURN), SoundSource.PLAYERS, 1f, 1.3f);
     }
 }

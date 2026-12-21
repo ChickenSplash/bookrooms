@@ -1,10 +1,10 @@
 package dev.chickensplash.bookrooms.lantern;
 
+import dev.chickensplash.bookrooms.compat.Compat;
 import dev.chickensplash.bookrooms.Library;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.util.ProblemReporter;
 import net.minecraft.world.Difficulty;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.LivingEntity;
@@ -12,7 +12,6 @@ import net.minecraft.world.entity.Mob;
 import net.minecraft.world.level.block.LanternBlock;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.storage.TagValueInput;
 import net.minecraft.world.phys.AABB;
 
 /**
@@ -43,7 +42,7 @@ public final class Lanterns {
             int bottom = pos.getY();
             for (int i = 1; i <= MAX_DROP; i++) {
                 at.setY(pos.getY() - i);
-                if (at.getY() < level.getMinY() || !level.getBlockState(at).getCollisionShape(level, at).isEmpty()) break;
+                if (at.getY() < Compat.minY(level) || !level.getBlockState(at).getCollisionShape(level, at).isEmpty()) break;
                 bottom = at.getY();
             }
             if (bottom == pos.getY()) return null;
@@ -73,13 +72,13 @@ public final class Lanterns {
      */
     static Mob wake(ServerLevel level, BlockPos pos, BlockState state, BlockEntity blockEntity, LivingEntity prey, boolean remove) {
         if (!(state.getBlock() instanceof LivingLanternBlock block)) return null;
-        Mob mob = block.mob().create(level, EntitySpawnReason.TRIGGERED);
+        Mob mob = Compat.create(block.mob(), level, EntitySpawnReason.TRIGGERED);
         if (mob == null) return null;
         CompoundTag saved = blockEntity instanceof LivingLanternBlockEntity lantern ? lantern.mob() : null;
-        if (saved != null && !saved.isEmpty()) mob.load(TagValueInput.create(ProblemReporter.DISCARDING, level.registryAccess(), saved));
+        if (saved != null && !saved.isEmpty()) Compat.load(mob, level, saved);
         float yaw = level.getRandom().nextFloat() * 360;
         if (prey != null) yaw = (float) (Math.toDegrees(Math.atan2(prey.getZ() - (pos.getZ() + 0.5), prey.getX() - (pos.getX() + 0.5))) - 90);
-        mob.snapTo(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5, yaw, 0);
+        Compat.snapTo(mob, pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5, yaw, 0);
         mob.setYHeadRot(yaw);
         mob.setYBodyRot(yaw);
         mob.setPersistenceRequired();

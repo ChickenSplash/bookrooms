@@ -24,7 +24,7 @@ public final class PortalOverlay {
     public static BlockState waiting(BlockState vanilla) {
         LocalPlayer player = Minecraft.getInstance().player;
         if (player != null) {
-            for (BlockPos pos : BlockPos.betweenClosed(player.getBoundingBox())) {
+            for (BlockPos pos : BlockPos.betweenClosed(BlockPos.containing(player.getBoundingBox().getMinPosition()), BlockPos.containing(player.getBoundingBox().getMaxPosition()))) {
                 BlockState state = player.level().getBlockState(pos);
                 if (state.is(Content.portalBlock())) {
                     ours = true;

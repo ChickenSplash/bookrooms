@@ -1,17 +1,17 @@
 package dev.chickensplash.bookrooms.lantern;
 
+import dev.chickensplash.bookrooms.compat.Compat;
+import net.minecraft.core.HolderLookup;
 import dev.chickensplash.bookrooms.Content;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.util.ProblemReporter;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.storage.TagValueOutput;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
 
@@ -40,9 +40,7 @@ public final class LivingLanternBlockEntity extends BlockEntity {
 
     /** The mob goes back in: its data is kept (not where it was), and it sleeps for a while whatever walks under it. */
     void keep(ServerLevel level, Mob entity, int rest) {
-        TagValueOutput out = TagValueOutput.createWithContext(ProblemReporter.DISCARDING, level.registryAccess());
-        entity.saveWithoutId(out);
-        mob = out.buildResult();
+        mob = Compat.save(entity, level);
         for (String key : FORGOTTEN) mob.remove(key);
         this.rest = rest;
         setChanged();
@@ -63,16 +61,30 @@ public final class LivingLanternBlockEntity extends BlockEntity {
             && Lanterns.wake(server, pos, state, lantern, null, true) == null) lantern.rest = Lanterns.REST_TICKS;
     }
 
+    //? if >=1.21.6 {
     @Override
     protected void loadAdditional(ValueInput in) {
         super.loadAdditional(in);
+    //?} else {
+    /*@Override
+    protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
+        super.loadAdditional(tag, registries);
+        ValueInput in = new ValueInput(tag, registries);
+    *///?}
         mob = in.read("mob", CompoundTag.CODEC).map(CompoundTag::copy).orElseGet(CompoundTag::new);
         rest = in.getIntOr("rest", 0);
     }
 
+    //? if >=1.21.6 {
     @Override
     protected void saveAdditional(ValueOutput out) {
         super.saveAdditional(out);
+    //?} else {
+    /*@Override
+    protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
+        super.saveAdditional(tag, registries);
+        ValueOutput out = new ValueOutput(tag, registries);
+    *///?}
         if (!mob.isEmpty()) out.store("mob", CompoundTag.CODEC, mob);
         if (rest > 0) out.putInt("rest", rest);
     }

@@ -16,6 +16,7 @@ import net.minecraftforge.registries.RegisterEvent;
 public final class ForgeMod {
     public ForgeMod(FMLJavaModLoadingContext context) {
         Bookrooms mod = new Bookrooms();
+        //? if >1.21.1 {
         RegisterEvent.getBus(context.getModBusGroup()).addListener(event -> {
             for (Content.Entry<?> entry : mod.content()) register(event, entry);
         });
@@ -29,6 +30,21 @@ public final class ForgeMod {
             mod.used(event.getEntity(), event.getLevel(), event.getHand(), event.getHitVec());
             return false;
         });
+        //?} else {
+        /*// Before Forge gave each event its own bus: the mod's bus and the game's.
+        context.getModEventBus().addListener((RegisterEvent event) -> {
+            for (Content.Entry<?> entry : mod.content()) register(event, entry);
+        });
+        var bus = net.minecraftforge.common.MinecraftForge.EVENT_BUS;
+        bus.addListener((LevelEvent.Load event) -> {
+            if (event.getLevel() instanceof ServerLevel level) mod.levelLoaded(level);
+        });
+        bus.addListener((TickEvent.ServerTickEvent.Post event) -> mod.tick(event.getServer()));
+        bus.addListener((RegisterCommandsEvent event) -> mod.commands(event.getDispatcher()));
+        // Only watching: the click goes on as it would.
+        bus.addListener((PlayerInteractEvent.RightClickBlock event) ->
+            mod.used(event.getEntity(), event.getLevel(), event.getHand(), event.getHitVec()));
+        *///?}
     }
 
     /** Registers one entry of the mod's table (see {@link Content#entries}): the event takes only those for the registry it is filling. */

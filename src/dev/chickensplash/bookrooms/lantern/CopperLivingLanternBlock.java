@@ -29,6 +29,9 @@ import net.minecraft.world.phys.BlockHitResult;
  * standing by itself does, so time doesn't give it away, and its mob wears the same copper. Honeycomb waxes
  * it ({@link #WAXED}: it weathers no more, and looks no different, as a waxed copper lantern) and an axe
  * takes the wax off or scrapes it back a stage, as with a copper lantern; the axe wakes it.
+ * <p>
+ * Before 1.21.9 there are no copper lanterns, so it looks like a plain lantern (its models say so), keeps the
+ * stage it was made with (for its Marionette's copper) and neither weathers nor takes wax or an axe.
  */
 public final class CopperLivingLanternBlock extends LivingLanternBlock {
     public static final IntegerProperty STAGE = IntegerProperty.create("stage", 0, 3);
@@ -49,7 +52,10 @@ public final class CopperLivingLanternBlock extends LivingLanternBlock {
 
     @Override
     protected boolean isRandomlyTicking(BlockState state) {
+        //? if >=1.21.9
         return state.getValue(STAGE) < 3 && !state.getValue(WAXED);
+        //? else
+        //return false;
     }
 
     @Override
@@ -59,6 +65,7 @@ public final class CopperLivingLanternBlock extends LivingLanternBlock {
         if (stage < 3 && random.nextFloat() < WEATHER_CHANCE * (stage == 0 ? CLEAN_MODIFIER : 1)) level.setBlockAndUpdate(pos, state.setValue(STAGE, stage + 1));
     }
 
+    //? if >=1.21.9 {
     /**
      * Honeycomb waxes it and an axe takes the wax off, or with none scrapes a stage of weathering off, each
      * with the game's own sound, flakes and cost (a honeycomb, a point of the axe), as with a copper lantern;
@@ -87,4 +94,5 @@ public final class CopperLivingLanternBlock extends LivingLanternBlock {
         }
         return InteractionResult.SUCCESS;
     }
+    //?}
 }

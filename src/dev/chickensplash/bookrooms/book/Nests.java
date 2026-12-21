@@ -1,5 +1,6 @@
 package dev.chickensplash.bookrooms.book;
 
+import dev.chickensplash.bookrooms.compat.Compat;
 import dev.chickensplash.bookrooms.Content;
 import dev.chickensplash.bookrooms.world.Generated;
 
@@ -88,7 +89,7 @@ public final class Nests {
 
     /** A book flies into the shelf at pos, which becomes a nest if it was a plain bookshelf. False if it can't. */
     static boolean enter(ServerLevel level, BlockPos pos, BookEntity book) {
-        if (!vacancy(level, pos, book.getOwnerReference() == null ? null : book.getOwnerReference().getUUID())) return false;
+        if (!vacancy(level, pos, Compat.owner(book))) return false;
         if (level.getBlockState(pos).is(Blocks.BOOKSHELF)) level.setBlockAndUpdate(pos, Content.nestBlock().defaultBlockState());
         return level.getBlockEntity(pos) instanceof BookNestBlockEntity nest && nest.enter(level, book);
     }

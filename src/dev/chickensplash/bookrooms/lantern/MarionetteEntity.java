@@ -1,5 +1,8 @@
 package dev.chickensplash.bookrooms.lantern;
 
+import dev.chickensplash.bookrooms.compat.BlockSound;
+import net.minecraft.nbt.CompoundTag;
+import dev.chickensplash.bookrooms.compat.Compat;
 import dev.chickensplash.bookrooms.Content;
 import dev.chickensplash.bookrooms.Library;
 
@@ -290,7 +293,7 @@ public final class MarionetteEntity extends Monster implements LanternMob {
         entityData.set(UNFOLD, (byte) 0);
         setState(WAKING);
         setNoGravity(true);
-        snapTo(lantern.getX() + 0.5, anchor - 1, lantern.getZ() + 0.5, getYRot(), 0);
+        Compat.snapTo(this, lantern.getX() + 0.5, anchor - 1, lantern.getZ() + 0.5, getYRot(), 0);
         refreshDimensions();
         idle = stuck = forgetTicks = strikeAt = 0;
         held = null;
@@ -312,9 +315,12 @@ public final class MarionetteEntity extends Monster implements LanternMob {
 
     /** Its strings are cut: it dies where it is, dropping what it drops. */
     private void collapse(ServerLevel level) {
-        chime(SoundEvents.CHAIN.breakSound(), 1.2f, 0.7f);
+        chime(BlockSound.BREAK.chain(), 1.2f, 0.7f);
         setNoGravity(false);
+        //? if >=1.21.2
         kill(level);
+        //? else
+        //kill();
     }
 
     /** How long the way out of the lantern takes with this much chain to pay out. */
@@ -413,15 +419,15 @@ public final class MarionetteEntity extends Monster implements LanternMob {
             target = null;
         }
         if (state == WAKING) {
-            if (stateAge == 1) chime(SoundEvents.CHAIN.placeSound(), 1.2f, 0.7f);
-            else if (stateAge % 6 == 0) chime(SoundEvents.CHAIN.stepSound(), 0.8f, 0.6f + random.nextFloat() * 0.3f);
+            if (stateAge == 1) chime(BlockSound.PLACE.chain(), 1.2f, 0.7f);
+            else if (stateAge % 6 == 0) chime(BlockSound.STEP.chain(), 0.8f, 0.6f + random.nextFloat() * 0.3f);
             reel = Math.min(reel + 1, reelTotal);
             reelTo(reel);
             if (reel >= reelTotal) {
                 setNoGravity(false);
                 setState(NORMAL);
                 lastGood = position();
-                playSound(voice(SoundEvents.COPPER_GOLEM_SPIN, SoundEvents.COPPER_GOLEM_WEATHERED_SPIN, SoundEvents.COPPER_GOLEM_OXIDIZED_SPIN), 1, 0.6f);
+                playSound(voiceSpin(), 1, 0.6f);
             }
         } else if (state == RETURNING) {
             returning(level, target);
@@ -492,7 +498,7 @@ public final class MarionetteEntity extends Monster implements LanternMob {
     /** The blow lands, if what it was aimed at is still within reach. Nothing else is hurt by it. */
     private void land(ServerLevel level, LivingEntity target) {
         if (target == null || !target.isAlive() || !isWithinMeleeAttackRange(target)) return;
-        if (doHurtTarget(level, target)) playSound(SoundEvents.COPPER_GOLEM_HURT, 1, 0.5f);
+        if (Compat.attack(this, level, target)) playSound(voiceHurtBright(), 1, 0.5f);
     }
 
     @Override
@@ -526,12 +532,12 @@ public final class MarionetteEntity extends Monster implements LanternMob {
                 hoistFrom = getY();
                 setNoGravity(true);
                 setState(LIFTING);
-                chime(SoundEvents.CHAIN.hitSound(), 1.2f, 0.5f);
+                chime(BlockSound.HIT.chain(), 1.2f, 0.5f);
             }
         } else if (state == LIFTING) {
             double top = Math.min(anchorY() - MIN_DROP, hoistFrom + HOIST_MAX_RISE);
             if (getY() < top) setPos(getX(), Math.min(top, getY() + HOIST_SPEED), getZ());
-            if (stateAge % 5 == 0) chime(SoundEvents.CHAIN.stepSound(), 0.9f, 1.2f);
+            if (stateAge % 5 == 0) chime(BlockSound.STEP.chain(), 0.9f, 1.2f);
             carry(ARM_LIFT * smooth(stateAge / (double) LIFT_MIN_TICKS));
             if (getY() >= top - 1.0e-4 && stateAge >= LIFT_MIN_TICKS) setState(HOLDING);
         } else if (state == HOLDING) {
@@ -544,13 +550,16 @@ public final class MarionetteEntity extends Monster implements LanternMob {
                 // Thrown: straight down, to land as from that much higher.
                 Vec3 ahead = Vec3.directionFromRotation(0, holdYaw);
                 held.setDeltaMovement(ahead.x * 0.15, -1, ahead.z * 0.15);
-                held.needsSync = true;
+                Compat.moved(held);
                 // A player moves itself: only a velocity sent to its client moves it.
-                held.syncVelocity = true;
+                Compat.pushed(held);
                 // The higher it took them the less is added: a long drop is bad enough as it is.
+                //? if >=1.21.5
                 held.fallDistance += Math.clamp(THROW_FALL + 1 - (getY() - hoistFrom), 0, THROW_FALL);
+                //? else
+                //held.fallDistance += (float) Math.clamp(THROW_FALL + 1 - (getY() - hoistFrom), 0, THROW_FALL);
                 held = null;
-                playSound(voice(SoundEvents.COPPER_GOLEM_SPIN, SoundEvents.COPPER_GOLEM_WEATHERED_SPIN, SoundEvents.COPPER_GOLEM_OXIDIZED_SPIN), 1, 1.4f);
+                playSound(voiceSpin(), 1, 1.4f);
             }
             if (stateAge >= THROW_TICKS) {
                 setNoGravity(false);
@@ -566,9 +575,9 @@ public final class MarionetteEntity extends Monster implements LanternMob {
         Vec3 to = new Vec3(getX() + ahead.x * HOLD_DISTANCE, Math.max(y, Math.min(held.getY(), getY())), getZ() + ahead.z * HOLD_DISTANCE).subtract(held.position());
         if (to.lengthSqr() > 0.6 * 0.6) to = to.normalize().scale(0.6);
         held.setDeltaMovement(to);
-        held.needsSync = true;
+        Compat.moved(held);
         // A player moves itself: only a velocity sent to its client moves it.
-        held.syncVelocity = true;
+        Compat.pushed(held);
         held.resetFallDistance();
     }
 
@@ -610,12 +619,12 @@ public final class MarionetteEntity extends Monster implements LanternMob {
             if (settleFrom == null) settleFrom = position();
             setPos(Mth.lerp(t, settleFrom.x, getBlockX() + 0.5), getY(), Mth.lerp(t, settleFrom.z, getBlockZ() + 0.5));
             setDeltaMovement(Vec3.ZERO);
-            if (stateAge == SETTLE_TICKS) chime(SoundEvents.CHAIN.hitSound(), 1.2f, 0.6f);
+            if (stateAge == SETTLE_TICKS) chime(BlockSound.HIT.chain(), 1.2f, 0.6f);
             return;
         }
         if (reel > 0) {
             reelTo(--reel);
-            if (stateAge % 6 == 0) chime(SoundEvents.CHAIN.stepSound(), 0.8f, 0.9f + random.nextFloat() * 0.3f);
+            if (stateAge % 6 == 0) chime(BlockSound.STEP.chain(), 0.8f, 0.9f + random.nextFloat() * 0.3f);
             return;
         }
         setDeltaMovement(Vec3.ZERO);
@@ -623,7 +632,7 @@ public final class MarionetteEntity extends Monster implements LanternMob {
         if (++hung < HANG_HOLD_TICKS) return;
         BlockPos pos = new BlockPos(getBlockX(), anchorY() - 1, getBlockZ());
         if (Lanterns.hang(level, pos, lantern(), this)) {
-            level.playSound(null, pos, SoundEvents.LANTERN.placeSound().map(Holder::value).orElse(SoundEvents.COPPER_BULB_TURN_OFF), getSoundSource(), 1, 0.9f);
+            level.playSound(null, pos, BlockSound.PLACE.lantern().orElse(SoundEvents.COPPER_BULB_TURN_OFF), getSoundSource(), 1, 0.9f);
         } else {
             // Something is in the way now: out again.
             setState(WAKING);
@@ -636,17 +645,29 @@ public final class MarionetteEntity extends Monster implements LanternMob {
 
     /** It hangs by a chain: it is let down, it doesn't fall. */
     @Override
+    //? if >=1.21.5
     public boolean causeFallDamage(double distance, float multiplier, DamageSource source) {
+    //? else
+    //public boolean causeFallDamage(float distance, float multiplier, DamageSource source) {
         return false;
     }
 
     /** Unfolding, and folding once it is too late to call that off, nothing hurts it; nor does the ceiling it hangs through. */
+    //? if >=1.21.2 {
     @Override
     public boolean isInvulnerableTo(ServerLevel level, DamageSource source) {
         if (source.is(DamageTypeTags.BYPASSES_INVULNERABILITY)) return super.isInvulnerableTo(level, source);
         byte state = state();
         return state == WAKING || state == RETURNING && stateAge > RETURN_ABORT_TICKS || source.is(DamageTypes.IN_WALL) || super.isInvulnerableTo(level, source);
     }
+    //?} else {
+    /*@Override
+    public boolean isInvulnerableTo(DamageSource source) {
+        if (source.is(DamageTypeTags.BYPASSES_INVULNERABILITY)) return super.isInvulnerableTo(source);
+        byte state = state();
+        return state == WAKING || state == RETURNING && stateAge > RETURN_ABORT_TICKS || source.is(DamageTypes.IN_WALL) || super.isInvulnerableTo(source);
+    }
+    *///?}
 
     @Override
     public boolean isPushable() {
@@ -659,7 +680,7 @@ public final class MarionetteEntity extends Monster implements LanternMob {
         held = null;
         super.die(source);
         if (level() instanceof ServerLevel level) {
-            chime(SoundEvents.CHAIN.breakSound(), 1.2f, 0.7f);
+            chime(BlockSound.BREAK.chain(), 1.2f, 0.7f);
             level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, lantern()), getX(), getY() + 1.2, getZ(), 24, 0.25, 0.6, 0.25, 0.05);
         }
     }
@@ -678,9 +699,16 @@ public final class MarionetteEntity extends Monster implements LanternMob {
         return true;
     }
 
+    //? if >=1.21.6 {
     @Override
     protected void addAdditionalSaveData(ValueOutput out) {
         super.addAdditionalSaveData(out);
+    //?} else {
+    /*@Override
+    public void addAdditionalSaveData(CompoundTag tag) {
+        super.addAdditionalSaveData(tag);
+        ValueOutput out = new ValueOutput(tag, registryAccess());
+    *///?}
         out.putByte("Stage", (byte) stage());
         out.putBoolean("Waxed", waxed);
         if (!anchored || unstrung) return;
@@ -691,9 +719,16 @@ public final class MarionetteEntity extends Monster implements LanternMob {
     }
 
     /** It loads as it was, on its way out or back in; partway through a hoist it loads having let go. */
+    //? if >=1.21.6 {
     @Override
     protected void readAdditionalSaveData(ValueInput in) {
         super.readAdditionalSaveData(in);
+    //?} else {
+    /*@Override
+    public void readAdditionalSaveData(CompoundTag tag) {
+        super.readAdditionalSaveData(tag);
+        ValueInput in = new ValueInput(tag, registryAccess());
+    *///?}
         entityData.set(STAGE, (byte) Math.clamp(in.getByteOr("Stage", (byte) 0), 0, 3));
         waxed = in.getBooleanOr("Waxed", false);
         int anchor = in.getIntOr("AnchorY", NO_ANCHOR);
@@ -713,8 +748,39 @@ public final class MarionetteEntity extends Monster implements LanternMob {
         held = null;
     }
 
-    private void chime(Optional<Holder<SoundEvent>> sound, float volume, float pitch) {
-        sound.ifPresent(s -> playSound(s.value(), volume, pitch));
+    private void chime(Optional<SoundEvent> sound, float volume, float pitch) {
+        sound.ifPresent(s -> playSound(s, volume, pitch));
+    }
+
+    // The copper golem's voice (from 1.21.9); before it, copper blocks' sounds stand in, the same whatever its copper.
+
+    private SoundEvent voiceSpin() {
+        //? if >=1.21.9
+        return voice(SoundEvents.COPPER_GOLEM_SPIN, SoundEvents.COPPER_GOLEM_WEATHERED_SPIN, SoundEvents.COPPER_GOLEM_OXIDIZED_SPIN);
+        //? else
+        //return SoundEvents.COPPER_BULB_TURN_ON;
+    }
+
+    private SoundEvent voiceHurt() {
+        //? if >=1.21.9
+        return voice(SoundEvents.COPPER_GOLEM_HURT, SoundEvents.COPPER_GOLEM_WEATHERED_HURT, SoundEvents.COPPER_GOLEM_OXIDIZED_HURT);
+        //? else
+        //return SoundEvents.COPPER_HIT;
+    }
+
+    /** Its hurt sound as clean copper, whatever its copper (the sound of its strike). */
+    private SoundEvent voiceHurtBright() {
+        //? if >=1.21.9
+        return SoundEvents.COPPER_GOLEM_HURT;
+        //? else
+        //return SoundEvents.COPPER_HIT;
+    }
+
+    private SoundEvent voiceDeath() {
+        //? if >=1.21.9
+        return voice(SoundEvents.COPPER_GOLEM_DEATH, SoundEvents.COPPER_GOLEM_WEATHERED_DEATH, SoundEvents.COPPER_GOLEM_OXIDIZED_DEATH);
+        //? else
+        //return SoundEvents.COPPER_BREAK;
     }
 
     /** The copper golem's voice for its copper: bright, weathered or oxidized. */
@@ -724,7 +790,7 @@ public final class MarionetteEntity extends Monster implements LanternMob {
 
     @Override
     protected SoundEvent getAmbientSound() {
-        return state() == NORMAL ? SoundEvents.CHAIN.stepSound().map(Holder::value).orElse(null) : null;
+        return state() == NORMAL ? BlockSound.STEP.chain().orElse(null) : null;
     }
 
     @Override
@@ -739,12 +805,12 @@ public final class MarionetteEntity extends Monster implements LanternMob {
 
     @Override
     protected SoundEvent getHurtSound(DamageSource source) {
-        return voice(SoundEvents.COPPER_GOLEM_HURT, SoundEvents.COPPER_GOLEM_WEATHERED_HURT, SoundEvents.COPPER_GOLEM_OXIDIZED_HURT);
+        return voiceHurt();
     }
 
     @Override
     protected SoundEvent getDeathSound() {
-        return voice(SoundEvents.COPPER_GOLEM_DEATH, SoundEvents.COPPER_GOLEM_WEATHERED_DEATH, SoundEvents.COPPER_GOLEM_OXIDIZED_DEATH);
+        return voiceDeath();
     }
 
     /** Its feet don't touch the floor. */
@@ -795,11 +861,11 @@ public final class MarionetteEntity extends Monster implements LanternMob {
                 holdYaw = getYRot();
                 navigation.stop();
                 setState(GRABBING);
-                playSound(voice(SoundEvents.COPPER_GOLEM_SPIN, SoundEvents.COPPER_GOLEM_WEATHERED_SPIN, SoundEvents.COPPER_GOLEM_OXIDIZED_SPIN), 1, 0.8f);
+                playSound(voiceSpin(), 1, 0.8f);
             } else {
                 strikeAt = STRIKE_HIT_TICK;
                 level.broadcastEntityEvent(MarionetteEntity.this, STRIKE_EVENT);
-                chime(SoundEvents.CHAIN.hitSound(), 1, 1.3f);
+                chime(BlockSound.HIT.chain(), 1, 1.3f);
             }
         }
     }

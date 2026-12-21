@@ -7,10 +7,6 @@ import dev.chickensplash.bookrooms.world.layout.Layout;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import java.util.List;
-import net.minecraft.world.level.chunk.LevelChunkSection;
-import net.minecraft.world.level.chunk.LevelChunk;
-import net.minecraft.server.level.ServerLevel;
-import java.util.Set;
 import java.util.stream.Stream;
 import net.minecraft.core.Holder;
 import net.minecraft.world.level.biome.Biome;
@@ -24,8 +20,6 @@ import net.minecraft.world.level.biome.NoiseBiomeResolver;
  * so it reads the one {@link Generated} keeps as the server starts.
  */
 public final class ZoneBiomeSource extends BiomeSource implements NoiseBiomeResolver {
-    private static volatile boolean reportedBiomes;
-
     public static final MapCodec<ZoneBiomeSource> CODEC = RecordCodecBuilder.mapCodec(i -> i.group(
             Biome.CODEC.listOf().fieldOf("zones").forGetter(s -> s.zones))
         .apply(i, ZoneBiomeSource::new));
@@ -61,25 +55,5 @@ public final class ZoneBiomeSource extends BiomeSource implements NoiseBiomeReso
         int level = Layout.levelOf((qy << 2) + 2);
         int rx = Math.floorDiv(qx << 2, Layout.REGION), rz = Math.floorDiv(qz << 2, Layout.REGION);
         return zones.get(Zones.zone(Generated.seed(), rx, rz, level).ordinal());
-    }
-
-    /**
-     * Chunks saved under another name for the mod (Backrooms, before 0.9.0) name biomes that no longer
-     * exist, which load as plains and so spawn plains mobs. Give any chunk like that its zone biomes back.
-     */
-    public static void restoreBiomes(ServerLevel level, LevelChunk chunk) {
-        if (level.dimension() != Bookrooms.DIMENSION
-            || !(level.getChunkSource().getGenerator().getBiomeSource() instanceof ZoneBiomeSource zones)) return;
-        Set<Holder<Biome>> ours = zones.possibleBiomes();
-        for (LevelChunkSection section : chunk.getSections()) {
-            if (!section.getBiomes().maybeHas(biome -> !ours.contains(biome))) continue;
-            chunk.fillBiomes(zones::getNoiseBiome);
-            chunk.markUnsaved();
-            if (!reportedBiomes) {
-                reportedBiomes = true;
-                Bookrooms.LOG.info("Giving chunks saved with other biomes their zone biomes back (first at {})", chunk.getPos());
-            }
-            return;
-        }
     }
 }

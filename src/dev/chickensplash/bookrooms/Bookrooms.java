@@ -7,7 +7,6 @@ import dev.chickensplash.bookrooms.command.BookroomsCommand;
 import dev.chickensplash.bookrooms.portal.Portals;
 import dev.chickensplash.bookrooms.world.Endermen;
 import dev.chickensplash.bookrooms.world.Generated;
-import dev.chickensplash.bookrooms.world.ZoneBiomeSource;
 import java.util.List;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.core.registries.Registries;
@@ -19,7 +18,6 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.phys.BlockHitResult;
 
 /**
@@ -47,10 +45,6 @@ public final class Bookrooms {
     /** Levels load before any chunk is generated, and every level shares the world seed. */
     public void levelLoaded(ServerLevel level) {
         Generated.levelLoaded(level.getSeed());
-    }
-
-    public void chunkLoaded(ServerLevel level, LevelChunk chunk) {
-        ZoneBiomeSource.restoreBiomes(level, chunk);
     }
 
     public void commands(CommandDispatcher<CommandSourceStack> dispatcher) {

@@ -4,7 +4,6 @@ import dev.chickensplash.bookrooms.Bookrooms;
 import dev.chickensplash.bookrooms.Content;
 import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
-import net.fabricmc.fabric.api.event.lifecycle.v1.ServerChunkEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLevelEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.event.player.UseBlockCallback;
@@ -19,7 +18,6 @@ public final class FabricMod implements ModInitializer {
         Bookrooms mod = new Bookrooms();
         for (Content.Entry<?> entry : mod.content()) register(entry);
         ServerLevelEvents.LOAD.register((server, level) -> mod.levelLoaded(level));
-        ServerChunkEvents.CHUNK_LOAD.register((level, chunk, generated) -> mod.chunkLoaded(level, chunk));
         ServerTickEvents.END_SERVER_TICK.register(mod::tick);
         CommandRegistrationCallback.EVENT.register((dispatcher, context, environment) -> mod.commands(dispatcher));
         UseBlockCallback.EVENT.register((player, level, hand, hit) -> {

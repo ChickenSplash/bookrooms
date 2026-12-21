@@ -3,11 +3,9 @@ package dev.chickensplash.bookrooms.forge;
 import dev.chickensplash.bookrooms.Bookrooms;
 import dev.chickensplash.bookrooms.Content;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraftforge.event.RegisterCommandsEvent;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.event.entity.player.PlayerInteractEvent;
-import net.minecraftforge.event.level.ChunkEvent;
 import net.minecraftforge.event.level.LevelEvent;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext;
@@ -23,9 +21,6 @@ public final class ForgeMod {
         });
         LevelEvent.Load.BUS.addListener(event -> {
             if (event.getLevel() instanceof ServerLevel level) mod.levelLoaded(level);
-        });
-        ChunkEvent.Load.BUS.addListener(event -> {
-            if (event.getLevel() instanceof ServerLevel level && event.getChunk() instanceof LevelChunk chunk) mod.chunkLoaded(level, chunk);
         });
         TickEvent.ServerTickEvent.Post.BUS.addListener(event -> mod.tick(event.server()));
         RegisterCommandsEvent.BUS.addListener(event -> mod.commands(event.getDispatcher()));

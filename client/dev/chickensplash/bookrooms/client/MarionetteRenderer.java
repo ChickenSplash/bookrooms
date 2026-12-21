@@ -1,10 +1,11 @@
 package dev.chickensplash.bookrooms.client;
 
+import dev.chickensplash.bookrooms.Content;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 import dev.chickensplash.bookrooms.Bookrooms;
-import dev.chickensplash.bookrooms.mob.CopperLivingLanternBlock;
-import dev.chickensplash.bookrooms.mob.MarionetteEntity;
+import dev.chickensplash.bookrooms.lantern.CopperLivingLanternBlock;
+import dev.chickensplash.bookrooms.lantern.MarionetteEntity;
 import net.minecraft.client.model.EntityModel;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.renderer.SubmitNodeCollector;
@@ -53,7 +54,7 @@ public final class MarionetteRenderer extends MobRenderer<MarionetteEntity, Mari
         super(context, new Model(ModelFile.load(context, "marionette").bakeRoot()), 0.4f);
         blocks = context.getBlockModelResolver();
         for (int stage = 0; stage < 4; stage++) {
-            lanterns[stage] = Bookrooms.marionetteLantern().defaultBlockState().setValue(LanternBlock.HANGING, true).setValue(CopperLivingLanternBlock.STAGE, stage);
+            lanterns[stage] = Content.marionetteLantern().defaultBlockState().setValue(LanternBlock.HANGING, true).setValue(CopperLivingLanternBlock.STAGE, stage);
             chains[stage] = BuiltInRegistries.BLOCK.getValue(Identifier.withDefaultNamespace(COPPER[stage] + "copper_chain")).defaultBlockState();
         }
         addLayer(new Lantern(this));

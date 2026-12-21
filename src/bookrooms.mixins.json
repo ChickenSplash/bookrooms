@@ -1,0 +1,29 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "dev.chickensplash.bookrooms.mixin",
+  "compatibilityLevel": "JAVA_25",
+  "injectors": {
+    "defaultRequire": 1
+  },
+  "client": [
+    "client.ClientPacketListenerMixin",
+    "client.HudMixin",
+    "client.LevelLoadingScreenMixin",
+    "client.MenuScreensMixin",
+    "client.EntityRenderersMixin",
+    "client.IrisBlockIdsMixin",
+    "client.ParticleResourcesMixin"
+  ],
+  "mixins": [
+    "BatMixin",
+    "CreativeModeTabMixin",
+    "DefaultAttributesMixin",
+    "EntityCollisionContextMixin",
+    "FireBlockMixin",
+    "ItemMixin",
+    "MinecraftServerMixin",
+    "ServerLevelMixin",
+    "ServerPlayerMixin"
+  ]
+}

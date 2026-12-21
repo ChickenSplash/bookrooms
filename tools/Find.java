@@ -1,4 +1,4 @@
-package dev.chickensplash.bookrooms;
+package dev.chickensplash.bookrooms.world.layout;
 
 /** Prints the nearest chiseled bookshelf, chest and enchanting table to 0, 0 (seed 12345), for in-game checks. */
 public class Find {
@@ -12,7 +12,7 @@ public class Find {
                     if (Math.max(Math.abs(x), Math.abs(z)) != r) continue;
                     byte[] c = Layout.column(seed, x, z);
                     for (int y = 0; y < Layout.HEIGHT; y++) {
-                        int k = Layout.isLectern(c[y]) ? 0 : Layout.isChest(c[y]) ? 1 : c[y] == Layout.ENCHANTING_TABLE ? 2 : -1;
+                        int k = Codes.isLectern(c[y]) ? 0 : Codes.isChest(c[y]) ? 1 : c[y] == Codes.ENCHANTING_TABLE ? 2 : -1;
                         if (k >= 0 && best[k] == null) best[k] = new int[] {x, y, z};
                     }
                 }

@@ -1,7 +1,7 @@
 package dev.chickensplash.bookrooms.client;
 
-import dev.chickensplash.bookrooms.mob.BookEntity;
-import dev.chickensplash.bookrooms.mob.BooksMenu;
+import dev.chickensplash.bookrooms.book.BookEntity;
+import dev.chickensplash.bookrooms.book.BooksMenu;
 
 import java.util.ArrayList;
 import java.util.HashSet;

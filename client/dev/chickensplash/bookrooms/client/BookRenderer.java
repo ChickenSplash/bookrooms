@@ -1,7 +1,7 @@
 package dev.chickensplash.bookrooms.client;
 
 import dev.chickensplash.bookrooms.Bookrooms;
-import dev.chickensplash.bookrooms.mob.BookEntity;
+import dev.chickensplash.bookrooms.book.BookEntity;
 import net.minecraft.client.model.EntityModel;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;

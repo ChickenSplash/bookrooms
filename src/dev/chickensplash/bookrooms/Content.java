@@ -1,0 +1,418 @@
+package dev.chickensplash.bookrooms;
+
+import com.mojang.serialization.Codec;
+import com.mojang.serialization.MapCodec;
+import dev.chickensplash.bookrooms.archivist.ArchivistEntity;
+import dev.chickensplash.bookrooms.book.BookEntity;
+import dev.chickensplash.bookrooms.book.BookNestBlock;
+import dev.chickensplash.bookrooms.book.BookNestBlockEntity;
+import dev.chickensplash.bookrooms.book.BookNestItem;
+import dev.chickensplash.bookrooms.book.BookStaffItem;
+import dev.chickensplash.bookrooms.book.BookStaffRecipe;
+import dev.chickensplash.bookrooms.book.BooksMenu;
+import dev.chickensplash.bookrooms.enchant.FreezeEffect;
+import dev.chickensplash.bookrooms.lantern.ChainwardenEntity;
+import dev.chickensplash.bookrooms.lantern.CopperLivingLanternBlock;
+import dev.chickensplash.bookrooms.lantern.LivingLanternBlock;
+import dev.chickensplash.bookrooms.lantern.LivingLanternBlockEntity;
+import dev.chickensplash.bookrooms.lantern.MarionetteEntity;
+import dev.chickensplash.bookrooms.lantern.SoulLivingLanternBlock;
+import dev.chickensplash.bookrooms.lantern.SoulwickEntity;
+import dev.chickensplash.bookrooms.loot.GibberishFunction;
+import dev.chickensplash.bookrooms.portal.PortalBlock;
+import dev.chickensplash.bookrooms.portal.Portals;
+import dev.chickensplash.bookrooms.world.MazeChunkGenerator;
+import dev.chickensplash.bookrooms.world.ZoneBiomeSource;
+import java.lang.reflect.Proxy;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Set;
+import java.util.function.Supplier;
+import net.minecraft.core.Registry;
+import net.minecraft.core.component.DataComponentType;
+import net.minecraft.core.particles.ColorParticleOption;
+import net.minecraft.core.particles.ParticleType;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.codec.ByteBufCodecs;
+import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.sounds.SoundEvent;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.MobCategory;
+import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.flag.FeatureFlagSet;
+import net.minecraft.world.flag.FeatureFlags;
+import net.minecraft.world.inventory.MenuType;
+import net.minecraft.world.item.BlockItem;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Rarity;
+import net.minecraft.world.item.SpawnEggItem;
+import net.minecraft.world.item.crafting.RecipeSerializer;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.entity.BlockEntityType;
+import net.minecraft.world.level.block.state.BlockBehaviour;
+
+/**
+ * Everything the mod registers, in one table ({@link #entries}) that every loader's entry point walks, and
+ * the registered objects, which the rest of the mod gets from here. Adding something is an id here, an
+ * entry in the table and, if other code needs it, an accessor: no loader's code changes.
+ */
+public final class Content {
+    private Content() {}
+
+    /** One thing to register: a registry, an id in it, and what goes there (made when the loader asks for it). */
+    public record Entry<T>(ResourceKey<Registry<T>> registry, Identifier id, Supplier<? extends T> value) {}
+
+    // ---- Ids ----
+
+    /** The chunk generator and biome source codecs. */
+    public static final Identifier GENERATOR = Bookrooms.id("maze");
+    public static final Identifier BIOMES = Bookrooms.id("zones");
+    /** The portal block. */
+    public static final Identifier PORTAL = Bookrooms.id("portal");
+    /** The loot function that writes a book of gibberish (see {@link GibberishFunction}). */
+    public static final Identifier GIBBERISH = Bookrooms.id("gibberish");
+    /** The enchantment effect that freezes what was hit (see {@link FreezeEffect}); Frostbite uses it. */
+    public static final Identifier FREEZE = Bookrooms.id("freeze");
+
+    /** The flying book (see {@link BookEntity}) and the Archivist (see {@link ArchivistEntity}). */
+    public static final Identifier BOOK = Bookrooms.id("book");
+    public static final Identifier ARCHIVIST = Bookrooms.id("archivist");
+
+    /**
+     * The living lanterns (see {@link LivingLanternBlock}): three mobs, the Chainwarden, the Marionette and the
+     * Soulwick, each with the lantern it sleeps as, a block with its item; one block entity type serves all three lanterns.
+     */
+    public static final Identifier CHAINWARDEN = Bookrooms.id("chainwarden");
+    public static final Identifier MARIONETTE = Bookrooms.id("marionette");
+    public static final Identifier SOULWICK = Bookrooms.id("soulwick");
+    public static final Identifier CHAINWARDEN_LANTERN = Bookrooms.id("chainwarden_lantern");
+    public static final Identifier MARIONETTE_LANTERN = Bookrooms.id("marionette_lantern");
+    public static final Identifier SOULWICK_LANTERN = Bookrooms.id("soulwick_lantern");
+    public static final Identifier LIVING_LANTERN = Bookrooms.id("living_lantern");
+
+    /** Every mob's spawn egg (docs/development.md, "Adding a mob"). */
+    public static final Identifier BOOK_EGG = Bookrooms.id("book_spawn_egg");
+    public static final Identifier ARCHIVIST_EGG = Bookrooms.id("archivist_spawn_egg");
+    public static final Identifier CHAINWARDEN_EGG = Bookrooms.id("chainwarden_spawn_egg");
+    public static final Identifier MARIONETTE_EGG = Bookrooms.id("marionette_spawn_egg");
+    public static final Identifier SOULWICK_EGG = Bookrooms.id("soulwick_spawn_egg");
+
+    /** The book nest: a block, its item and its block entity, and the item component that carries its books (see {@link BookNestBlock}). */
+    public static final Identifier NEST = Bookrooms.id("book_nest");
+    public static final Identifier BOOKS = Bookrooms.id("books");
+    public static final Codec<List<CompoundTag>> BOOKS_CODEC = CompoundTag.CODEC.listOf();
+
+    /**
+     * A coloured glyph: the enchanting table's glyph particle, tinted (the client draws it with the game's own
+     * glyph particle, then colours it: client/.../mixin/client/ParticleResourcesMixin). The staff shows a player's own
+     * books and nests with glyphs in their ribbon colours.
+     */
+    public static final Identifier GLYPH = Bookrooms.id("glyph");
+    /** The book staff (see {@link BookStaffItem}), the recipe type of a craft with it (see {@link BookStaffRecipe}) and its menu of a player's books (see {@link BooksMenu}). */
+    public static final Identifier BOOK_STAFF = Bookrooms.id("book_staff");
+    public static final Identifier STAFF_RECIPE = Bookrooms.id("book_staff");
+    public static final Identifier BOOKS_MENU = Bookrooms.id("books");
+
+    /**
+     * The Soulwick's own sounds (assets/bookrooms/sounds.json says which files they play: for now the game's Soul
+     * Speed whooshes at full volume, where the game's own soul escape plays them at a quarter). Swap the files
+     * there to give it new ones, with no code change.
+     */
+    public static final SoundEvent SOULWICK_AMBIENT = sound("entity.soulwick.ambient"),
+        SOULWICK_HURT = sound("entity.soulwick.hurt"), SOULWICK_DEATH = sound("entity.soulwick.death"),
+        SOULWICK_CLAW = sound("entity.soulwick.claw"), SOULWICK_STIR = sound("entity.soulwick.stir");
+    /** Every sound of the mod's own. */
+    public static final List<SoundEvent> SOUNDS = List.of(SOULWICK_AMBIENT, SOULWICK_HURT, SOULWICK_DEATH, SOULWICK_CLAW, SOULWICK_STIR);
+
+    private static SoundEvent sound(String name) {
+        return SoundEvent.createVariableRangeEvent(Bookrooms.id(name));
+    }
+
+    // ---- The table ----
+
+    /**
+     * Everything to register, in order: a loader that registers as it goes (Fabric) needs blocks before their
+     * items and entity types before their eggs; one that fills each registry in its own turn (NeoForge, Forge)
+     * takes the entries for that registry in this order.
+     */
+    public static List<Entry<?>> entries(Portals portals) {
+        List<Entry<?>> out = new ArrayList<>();
+        out.add(new Entry<>(Registries.CHUNK_GENERATOR, GENERATOR, () -> MazeChunkGenerator.CODEC));
+        out.add(new Entry<>(Registries.BIOME_SOURCE, BIOMES, () -> ZoneBiomeSource.CODEC));
+        out.add(new Entry<>(Registries.BLOCK, PORTAL, () -> portalBlock = new PortalBlock(portals)));
+        out.add(new Entry<>(Registries.ENTITY_TYPE, BOOK, Content::createBookType));
+        out.add(new Entry<>(Registries.ENTITY_TYPE, ARCHIVIST, Content::createArchivistType));
+        out.add(new Entry<>(Registries.ENTITY_TYPE, CHAINWARDEN, Content::createChainwardenType));
+        out.add(new Entry<>(Registries.ENTITY_TYPE, MARIONETTE, Content::createMarionetteType));
+        out.add(new Entry<>(Registries.ENTITY_TYPE, SOULWICK, Content::createSoulwickType));
+        out.add(new Entry<>(Registries.ITEM, BOOK_EGG, () -> spawnEgg(BOOK_EGG, bookType)));
+        out.add(new Entry<>(Registries.ITEM, ARCHIVIST_EGG, () -> spawnEgg(ARCHIVIST_EGG, archivistType)));
+        out.add(new Entry<>(Registries.ITEM, CHAINWARDEN_EGG, () -> spawnEgg(CHAINWARDEN_EGG, chainwardenType)));
+        out.add(new Entry<>(Registries.ITEM, MARIONETTE_EGG, () -> spawnEgg(MARIONETTE_EGG, marionetteType)));
+        out.add(new Entry<>(Registries.ITEM, SOULWICK_EGG, () -> spawnEgg(SOULWICK_EGG, soulwickType)));
+        out.add(new Entry<>(Registries.BLOCK, NEST, Content::createNestBlock));
+        out.add(new Entry<>(Registries.ITEM, NEST, Content::createNestItem));
+        out.add(new Entry<>(Registries.ITEM, BOOK_STAFF, Content::createBookStaff));
+        out.add(new Entry<>(Registries.PARTICLE_TYPE, GLYPH, Content::createGlyphType));
+        out.add(new Entry<>(Registries.MENU, BOOKS_MENU, Content::createBooksMenu));
+        for (SoundEvent sound : SOUNDS) out.add(new Entry<>(Registries.SOUND_EVENT, sound.location(), () -> sound));
+        out.add(new Entry<>(Registries.RECIPE_SERIALIZER, STAFF_RECIPE, Content::createStaffRecipeSerializer));
+        out.add(new Entry<>(Registries.BLOCK_ENTITY_TYPE, NEST, () -> nestType = new BlockEntityType<>(BookNestBlockEntity::new, Set.of(nestBlock))));
+        out.add(new Entry<>(Registries.BLOCK, CHAINWARDEN_LANTERN, Content::createChainwardenLantern));
+        out.add(new Entry<>(Registries.BLOCK, MARIONETTE_LANTERN, Content::createMarionetteLantern));
+        out.add(new Entry<>(Registries.BLOCK, SOULWICK_LANTERN, Content::createSoulwickLantern));
+        out.add(new Entry<>(Registries.ITEM, CHAINWARDEN_LANTERN, () -> blockItem(CHAINWARDEN_LANTERN, chainwardenLantern)));
+        out.add(new Entry<>(Registries.ITEM, MARIONETTE_LANTERN, () -> blockItem(MARIONETTE_LANTERN, marionetteLantern)));
+        out.add(new Entry<>(Registries.ITEM, SOULWICK_LANTERN, () -> blockItem(SOULWICK_LANTERN, soulwickLantern)));
+        out.add(new Entry<>(Registries.BLOCK_ENTITY_TYPE, LIVING_LANTERN, () -> lanternType = new BlockEntityType<>(LivingLanternBlockEntity::new,
+            Set.of(chainwardenLantern, marionetteLantern, soulwickLantern))));
+        out.add(new Entry<>(Registries.DATA_COMPONENT_TYPE, BOOKS, () -> booksComponent = DataComponentType.<List<CompoundTag>>builder()
+            .persistent(BOOKS_CODEC).networkSynchronized(ByteBufCodecs.COMPOUND_TAG.apply(ByteBufCodecs.list())).build()));
+        out.add(new Entry<>(Registries.LOOT_FUNCTION_TYPE, GIBBERISH, () -> GibberishFunction.CODEC));
+        out.add(new Entry<>(Registries.ENCHANTMENT_ENTITY_EFFECT_TYPE, FREEZE, () -> FreezeEffect.CODEC));
+        return out;
+    }
+
+    // ---- The registered objects ----
+
+    private static PortalBlock portalBlock;
+    private static EntityType<BookEntity> bookType;
+    private static EntityType<ArchivistEntity> archivistType;
+    private static EntityType<ChainwardenEntity> chainwardenType;
+    private static EntityType<MarionetteEntity> marionetteType;
+    private static EntityType<SoulwickEntity> soulwickType;
+    private static LivingLanternBlock chainwardenLantern;
+    private static CopperLivingLanternBlock marionetteLantern;
+    private static SoulLivingLanternBlock soulwickLantern;
+    private static BlockEntityType<LivingLanternBlockEntity> lanternType;
+    private static BookNestBlock nestBlock;
+    private static BlockEntityType<BookNestBlockEntity> nestType;
+    private static DataComponentType<List<CompoundTag>> booksComponent;
+    private static ParticleType<ColorParticleOption> glyphType;
+    private static MenuType<BooksMenu> booksMenu;
+
+    public static PortalBlock portalBlock() {
+        return portalBlock;
+    }
+
+    public static EntityType<BookEntity> bookType() {
+        return bookType;
+    }
+
+    public static EntityType<ArchivistEntity> archivistType() {
+        return archivistType;
+    }
+
+    public static EntityType<ChainwardenEntity> chainwardenType() {
+        return chainwardenType;
+    }
+
+    public static EntityType<MarionetteEntity> marionetteType() {
+        return marionetteType;
+    }
+
+    public static EntityType<SoulwickEntity> soulwickType() {
+        return soulwickType;
+    }
+
+    public static LivingLanternBlock chainwardenLantern() {
+        return chainwardenLantern;
+    }
+
+    public static CopperLivingLanternBlock marionetteLantern() {
+        return marionetteLantern;
+    }
+
+    public static SoulLivingLanternBlock soulwickLantern() {
+        return soulwickLantern;
+    }
+
+    public static BlockEntityType<LivingLanternBlockEntity> lanternType() {
+        return lanternType;
+    }
+
+    public static BookNestBlock nestBlock() {
+        return nestBlock;
+    }
+
+    public static BlockEntityType<BookNestBlockEntity> nestType() {
+        return nestType;
+    }
+
+    public static DataComponentType<List<CompoundTag>> booksComponent() {
+        return booksComponent;
+    }
+
+    public static MenuType<BooksMenu> booksMenu() {
+        return booksMenu;
+    }
+
+    /** A glyph of this colour (RGB). */
+    public static ColorParticleOption glyph(int rgb) {
+        return ColorParticleOption.create(glyphType, 0xFF000000 | rgb);
+    }
+
+    /**
+     * What the mod adds to a tab of the creative inventory (from CreativeModeTabMixin): its spawn eggs to
+     * Spawn Eggs, the book staff to Tools and Utilities, and to Functional Blocks a book nest holding 3 books (an empty one would turn straight
+     * back into a bookshelf) and the three living lanterns.
+     */
+    public static List<ItemStack> creativeItems(Identifier tab) {
+        if (!tab.getNamespace().equals("minecraft")) return List.of();
+        var items = BuiltInRegistries.ITEM;
+        if (tab.getPath().equals("spawn_eggs")) {
+            return List.of(new ItemStack(items.getValue(ARCHIVIST_EGG)), new ItemStack(items.getValue(BOOK_EGG)),
+                new ItemStack(items.getValue(CHAINWARDEN_EGG)), new ItemStack(items.getValue(MARIONETTE_EGG)),
+                new ItemStack(items.getValue(SOULWICK_EGG)));
+        }
+        if (tab.getPath().equals("tools_and_utilities")) return List.of(new ItemStack(items.getValue(BOOK_STAFF)));
+        if (tab.getPath().equals("functional_blocks") && booksComponent != null) {
+            var nest = new ItemStack(items.getValue(NEST));
+            nest.set(booksComponent, List.of(new CompoundTag(), new CompoundTag(), new CompoundTag()));
+            return List.of(nest, new ItemStack(items.getValue(CHAINWARDEN_LANTERN)), new ItemStack(items.getValue(MARIONETTE_LANTERN)),
+                new ItemStack(items.getValue(SOULWICK_LANTERN)));
+        }
+        return List.of();
+    }
+
+    // ---- Making them ----
+
+    private static ResourceKey<EntityType<?>> entityKey(Identifier id) {
+        return ResourceKey.create(Registries.ENTITY_TYPE, id);
+    }
+
+    private static EntityType<BookEntity> createBookType() {
+        return bookType = EntityType.Builder.of(BookEntity::new, MobCategory.CREATURE)
+            .sized(0.5f, 0.35f)
+            .eyeHeight(0.2f)
+            .clientTrackingRange(8)
+            .build(entityKey(BOOK));
+    }
+
+    private static EntityType<ArchivistEntity> createArchivistType() {
+        return archivistType = EntityType.Builder.of(ArchivistEntity::new, MobCategory.MONSTER)
+            .sized(ArchivistEntity.WIDTH, ArchivistEntity.HEIGHT)
+            .eyeHeight(2.55f)
+            .clientTrackingRange(10)
+            .build(entityKey(ARCHIVIST));
+    }
+
+    private static EntityType<ChainwardenEntity> createChainwardenType() {
+        return chainwardenType = EntityType.Builder.of(ChainwardenEntity::new, MobCategory.MONSTER)
+            .sized(ChainwardenEntity.WIDTH, ChainwardenEntity.HEIGHT)
+            .clientTrackingRange(10)
+            .build(entityKey(CHAINWARDEN));
+    }
+
+    private static EntityType<MarionetteEntity> createMarionetteType() {
+        return marionetteType = EntityType.Builder.of(MarionetteEntity::new, MobCategory.MONSTER)
+            .sized(MarionetteEntity.WIDTH, MarionetteEntity.HEIGHT)
+            .eyeHeight(MarionetteEntity.EYE_HEIGHT)
+            .clientTrackingRange(10)
+            .build(entityKey(MARIONETTE));
+    }
+
+    private static EntityType<SoulwickEntity> createSoulwickType() {
+        return soulwickType = EntityType.Builder.of(SoulwickEntity::new, MobCategory.MONSTER)
+            .sized(SoulwickEntity.WIDTH, SoulwickEntity.HEIGHT)
+            .eyeHeight(SoulwickEntity.EYE_HEIGHT)
+            .clientTrackingRange(10)
+            .build(entityKey(SOULWICK));
+    }
+
+    /** The living lanterns: each copies its lantern's properties, light and sound. */
+    private static LivingLanternBlock createChainwardenLantern() {
+        return chainwardenLantern = new LivingLanternBlock(BlockBehaviour.Properties.ofFullCopy(Blocks.LANTERN)
+            .setId(ResourceKey.create(Registries.BLOCK, CHAINWARDEN_LANTERN)), Content::chainwardenType);
+    }
+
+    private static CopperLivingLanternBlock createMarionetteLantern() {
+        var copper = BuiltInRegistries.BLOCK.getValue(Identifier.withDefaultNamespace("copper_lantern"));
+        return marionetteLantern = new CopperLivingLanternBlock(BlockBehaviour.Properties.ofFullCopy(copper)
+            .setId(ResourceKey.create(Registries.BLOCK, MARIONETTE_LANTERN)), Content::marionetteType);
+    }
+
+    private static SoulLivingLanternBlock createSoulwickLantern() {
+        return soulwickLantern = new SoulLivingLanternBlock(BlockBehaviour.Properties.ofFullCopy(Blocks.SOUL_LANTERN)
+            .setId(ResourceKey.create(Registries.BLOCK, SOULWICK_LANTERN)), Content::soulwickType);
+    }
+
+    /** A block's item (the game finds it again through Item.BY_BLOCK, as for its own blocks). */
+    private static Item blockItem(Identifier id, LivingLanternBlock block) {
+        Item item = new BlockItem(block, new Item.Properties().setId(ResourceKey.create(Registries.ITEM, id)).useBlockDescriptionPrefix());
+        Item.BY_BLOCK.put(block, item);
+        return item;
+    }
+
+    private static BookNestBlock createNestBlock() {
+        return nestBlock = new BookNestBlock(BlockBehaviour.Properties.ofFullCopy(Blocks.BOOKSHELF)
+            .setId(ResourceKey.create(Registries.BLOCK, NEST)));
+    }
+
+    private static Item createNestItem() {
+        Item item = new BookNestItem(nestBlock, new Item.Properties().setId(ResourceKey.create(Registries.ITEM, NEST)).useBlockDescriptionPrefix());
+        Item.BY_BLOCK.put(nestBlock, item);
+        return item;
+    }
+
+    /** A mob's spawn egg, made as the game makes its own. */
+    private static Item spawnEgg(Identifier id, EntityType<?> type) {
+        return new SpawnEggItem(new Item.Properties().setId(ResourceKey.create(Registries.ITEM, id)).spawns(type));
+    }
+
+    /** 250 uses, as an iron tool; enchantable as one too. */
+    private static Item createBookStaff() {
+        return new BookStaffItem(new Item.Properties().setId(ResourceKey.create(Registries.ITEM, BOOK_STAFF))
+            .durability(250).enchantable(14).rarity(Rarity.RARE));
+    }
+
+    private static ParticleType<ColorParticleOption> createGlyphType() {
+        return glyphType = new ParticleType<>(false) {
+            @Override
+            public MapCodec<ColorParticleOption> codec() {
+                return ColorParticleOption.codec(this);
+            }
+
+            @Override
+            public StreamCodec<? super RegistryFriendlyByteBuf, ColorParticleOption> streamCodec() {
+                return ColorParticleOption.streamCodec(this);
+            }
+        };
+    }
+
+    private static RecipeSerializer<BookStaffRecipe> createStaffRecipeSerializer() {
+        return BookStaffRecipe.serializer = new RecipeSerializer<>(BookStaffRecipe.MAP_CODEC, BookStaffRecipe.STREAM_CODEC);
+    }
+
+    /**
+     * The game keeps MenuType's constructor private and its factory interface package-private, and each loader
+     * opens them its own way, so the menu type is made by reflection here, which works under all three: a
+     * proxy stands in for the factory.
+     */
+    @SuppressWarnings("unchecked")
+    private static MenuType<BooksMenu> createBooksMenu() {
+        Class<?> type = MenuType.class;
+        try {
+            Class<?> supplier = Class.forName(type.getName() + "$MenuSupplier", false, type.getClassLoader());
+            Object factory = Proxy.newProxyInstance(type.getClassLoader(), new Class<?>[] {supplier}, (proxy, method, args) ->
+                switch (method.getName()) {
+                    case "create" -> new BooksMenu((Integer) args[0], (Inventory) args[1]);
+                    case "equals" -> proxy == args[0];
+                    case "hashCode" -> System.identityHashCode(proxy);
+                    case "toString" -> BOOKS_MENU.toString();
+                    default -> throw new UnsupportedOperationException(method.getName());
+                });
+            var constructor = type.getDeclaredConstructor(supplier, FeatureFlagSet.class);
+            constructor.setAccessible(true);
+            return booksMenu = (MenuType<BooksMenu>) constructor.newInstance(factory, FeatureFlags.VANILLA_SET);
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException("Couldn't make the book staff's menu type", e);
+        }
+    }
+}

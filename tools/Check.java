@@ -1,4 +1,4 @@
-package dev.chickensplash.bookrooms;
+package dev.chickensplash.bookrooms.world.layout;
 
 import java.util.ArrayDeque;
 import java.util.ArrayList;
@@ -26,10 +26,10 @@ public class Check {
         byte[] c = col(x, z);
         int f = Layout.floorY(level);
         if (c[f] == 0) return false; // over a big opening: nothing to stand on
-        if (Layout.isStair(c[f + 1]) || Layout.isSlab(c[f + 1])) return true;
+        if (Codes.isStair(c[f + 1]) || Codes.isSlab(c[f + 1])) return true;
         // Cobwebs are walked through.
-        return (Layout.isClear(c[f + 1]) && Layout.isClear(c[f + 2]))
-            || (c[f + 1] == Layout.WALL && Layout.isClear(c[f + 2]) && Layout.isClear(c[f + 3]));
+        return (Codes.isClear(c[f + 1]) && Codes.isClear(c[f + 2]))
+            || (c[f + 1] == Codes.WALL && Codes.isClear(c[f + 2]) && Codes.isClear(c[f + 3]));
     }
 
     static long key(int gx, int gz) {
@@ -42,8 +42,8 @@ public class Check {
             StringBuilder sb = new StringBuilder();
             for (int x = -10; x <= 40; x++) {
                 byte[] c = col(x, z);
-                sb.append(Layout.isStair(c[2]) ? 's' : Layout.isLantern(c[5]) || Layout.isLantern(c[4]) ? '*' : c[2] != 0 ? '#' : c[4] != 0 ? '2'
-                    : c[5] != 0 ? '1' : c[6] == Layout.OAK_CEILING ? 'o' : '.');
+                sb.append(Codes.isStair(c[2]) ? 's' : Codes.isLantern(c[5]) || Codes.isLantern(c[4]) ? '*' : c[2] != 0 ? '#' : c[4] != 0 ? '2'
+                    : c[5] != 0 ? '1' : c[6] == Codes.OAK_CEILING ? 'o' : '.');
             }
             System.out.println(sb);
         }
@@ -69,11 +69,11 @@ public class Check {
                 }
             }
             // Between levels only by the stairs themselves: the foot of each flight to its top, a spiral's way in to its way out.
-            for (Layout.Stair s : Layout.stairs(seed, Math.floorDiv(x, 60), Math.floorDiv(z, 60))) {
+            for (Stairs.Stair s : Stairs.stairs(seed, Math.floorDiv(x, 60), Math.floorDiv(z, 60))) {
                 if (!s.contains(x, z)) continue;
                 int[] to = null;
-                if (s.kind() == Layout.SPIRAL) {
-                    int[] e = Layout.spiralEnds(s);
+                if (s.kind() == Stairs.SPIRAL) {
+                    int[] e = Stairs.spiralEnds(s);
                     if (level == s.gap() && x == e[0] && z == e[1]) to = new int[] {s.gap() + 1, e[2], e[3]};
                     if (level == s.gap() + 1 && x == e[2] && z == e[3]) to = new int[] {s.gap(), e[0], e[1]};
                 } else {
@@ -115,19 +115,19 @@ public class Check {
                 for (int z = -180; z < 180; z++) {
                     byte[] c = col(x, z);
                     for (int y = f + 1; y <= f + 4; y++) {
-                        if (!Layout.isLantern(c[y])) continue;
-                        if (c[y + 1] == Layout.CHAIN) continue; // a gallery's lantern on a chain, out over the well
+                        if (!Codes.isLantern(c[y])) continue;
+                        if (c[y + 1] == Codes.CHAIN) continue; // a gallery's lantern on a chain, out over the well
                         lanterns.add(new int[] {x, z});
                         total++;
                         if (y - f - 1 < 2) badHead++;
-                        for (int k = f + 1; k < y; k++) if (!Layout.isClear(c[k]) && c[k] != Layout.SPAWNER && c[k] != Layout.ENCHANTING_TABLE && !Layout.isChest(c[k]) && !Layout.isLectern(c[k])) badHead++;
-                        if (Layout.period(seed, Math.floorDiv(x, 60), Math.floorDiv(z, 60), level) == 2) narrow++;
+                        for (int k = f + 1; k < y; k++) if (!Codes.isClear(c[k]) && c[k] != Codes.SPAWNER && c[k] != Codes.ENCHANTING_TABLE && !Codes.isChest(c[k]) && !Codes.isLectern(c[k])) badHead++;
+                        if (Zones.period(seed, Math.floorDiv(x, 60), Math.floorDiv(z, 60), level) == 2) narrow++;
                     }
-                    if (!Layout.isClear(c[f + 1])) continue;
+                    if (!Codes.isClear(c[f + 1])) continue;
                     floor++;
-                    if (c[f + 3] == Layout.OAK_CEILING) low2++;
-                    else if (c[f + 4] == Layout.OAK_CEILING) low1++;
-                    else if (c[f + 5] == Layout.OAK_CEILING) oakNormal++;
+                    if (c[f + 3] == Codes.OAK_CEILING) low2++;
+                    else if (c[f + 4] == Codes.OAK_CEILING) low1++;
+                    else if (c[f + 5] == Codes.OAK_CEILING) oakNormal++;
                 }
             }
             Map<Long, List<int[]>> grid = new HashMap<>();
@@ -149,19 +149,19 @@ public class Check {
             for (int x = -180; x < 180; x++) {
                 for (int z = -180; z < 180; z++) {
                     byte[] c = col(x, z);
-                    for (int y = f + 1; y <= f + 4; y++) if (Layout.isChiseled(c[y])) shelves++;
-                    if (Layout.isLectern(c[f + 1])) lecterns++;
-                    if (Layout.isChest(c[f + 1])) {
+                    for (int y = f + 1; y <= f + 4; y++) if (Codes.isChiseled(c[y])) shelves++;
+                    if (Codes.isLectern(c[f + 1])) lecterns++;
+                    if (Codes.isChest(c[f + 1])) {
                         chests++;
                         if (!seen[level][x + O][z + O] && !open(level, x + 1, z) && !open(level, x - 1, z)
                             && !open(level, x, z + 1) && !open(level, x, z - 1)) System.out.println("chest not reachable at " + x + " " + z);
                     }
-                    if (c[f + 1] == Layout.ENCHANTING_TABLE) {
+                    if (c[f + 1] == Codes.ENCHANTING_TABLE) {
                         tables++;
                         int power = 0;
                         for (int dx = -2; dx <= 2; dx++) for (int dz = -2; dz <= 2; dz++) {
                             if (Math.max(Math.abs(dx), Math.abs(dz)) != 2) continue;
-                            for (int dy = 0; dy <= 1; dy++) if (col(x + dx, z + dz)[f + 1 + dy] == Layout.WALL) power++;
+                            for (int dy = 0; dy <= 1; dy++) if (col(x + dx, z + dz)[f + 1 + dy] == Codes.WALL) power++;
                         }
                         if (power < 15) weakTables++;
                     }
@@ -178,9 +178,9 @@ public class Check {
                 byte[] c = col(x, z);
                 for (int level = 0; level < Layout.LEVELS; level++) {
                     columns++;
-                    if (c[Layout.floorY(level)] == Layout.STONE_FLOOR) stoneFloor++;
+                    if (c[Layout.floorY(level)] == Codes.STONE_FLOOR) stoneFloor++;
                 }
-                for (byte b : c) if (b >= Layout.STONE_BRICK_STAIR && b < Layout.STONE_BRICK_STAIR_TOP + 4) stoneStairs++;
+                for (byte b : c) if (b >= Codes.STONE_BRICK_STAIR && b < Codes.STONE_BRICK_STAIR_TOP + 4) stoneStairs++;
             }
         }
         System.out.printf("stone brick floor %.1f%%, stone brick stair blocks %d%n", 100.0 * stoneFloor / columns, stoneStairs);
@@ -194,9 +194,9 @@ public class Check {
                 for (int level = 0; level < Layout.LEVELS; level++) {
                     int f = Layout.floorY(level);
                     for (int y = f + 3; y <= f + 4; y++) {
-                        if (c[y] != Layout.OAK_CEILING) continue;
-                        if (Layout.isClear(col(x + 1, z)[y]) || Layout.isClear(col(x - 1, z)[y])
-                            || Layout.isClear(col(x, z + 1)[y]) || Layout.isClear(col(x, z - 1)[y])) {
+                        if (c[y] != Codes.OAK_CEILING) continue;
+                        if (Codes.isClear(col(x + 1, z)[y]) || Codes.isClear(col(x - 1, z)[y])
+                            || Codes.isClear(col(x, z + 1)[y]) || Codes.isClear(col(x, z - 1)[y])) {
                             if (exposedOak++ < 5) System.out.println("exposed oak at " + x + " " + y + " " + z);
                         }
                     }
@@ -210,7 +210,7 @@ public class Check {
         int openings = 0, badOpenings = 0;
         for (int rx = -3; rx < 3; rx++) {
             for (int rz = -3; rz < 3; rz++) {
-                for (Layout.Opening o : Layout.openings(seed, rx, rz)) {
+                for (Openings.Opening o : Openings.openings(seed, rx, rz)) {
                     openings++;
                     int lo = Layout.floorY(o.gap()), top = Layout.floorY(o.top());
                     boolean ok = true;
@@ -218,23 +218,23 @@ public class Check {
                         for (int z = o.z0() - 1; z <= o.z0() + o.size(); z++) {
                             byte[] c = col(x, z);
                             if (o.hole(x, z)) {
-                                for (int y = lo + 1; y < top + 5; y++) if (c[y] != 0 && !Layout.isLantern(c[y])) ok = false;
+                                for (int y = lo + 1; y < top + 5; y++) if (c[y] != 0 && !Codes.isLantern(c[y])) ok = false;
                                 if (c[lo] == 0 || c[top + 5] == 0) ok = false;
                             }
                             for (int level = o.gap() + 1; level <= o.top(); level++) {
                                 int f = Layout.floorY(level);
                                 if (o.rail(x, z)) {
-                                    if (!Layout.isRail(c[f + 1]) || c[f + 2] != 0 || !Layout.isTopStair(c[f]) || c[f - 1] != 0) ok = false;
+                                    if (!Codes.isRail(c[f + 1]) || c[f + 2] != 0 || !Codes.isTopStair(c[f]) || c[f - 1] != 0) ok = false;
                                 } else if (o.edge(x, z)) {
-                                    if (!open(level, x, z) || !Layout.isTopStair(c[f - 1])) ok = false;
+                                    if (!open(level, x, z) || !Codes.isTopStair(c[f - 1])) ok = false;
                                 }
                                 // Every slant stair faces away from the hole: its own side, or west/east at a corner.
                                 if (o.rail(x, z) || o.edge(x, z)) {
                                     int y = o.rail(x, z) ? f : f - 1, ring = o.rail(x, z) ? 0 : 1, b = c[y];
-                                    int d = b - (b >= Layout.OAK_STAIR_TOP ? Layout.OAK_STAIR_TOP : b >= Layout.STONE_BRICK_STAIR_TOP ? Layout.STONE_BRICK_STAIR_TOP
-                                        : b >= Layout.SANDSTONE_STAIR_TOP ? Layout.SANDSTONE_STAIR_TOP : Layout.BIRCH_STAIR_TOP);
+                                    int d = b - (b >= Codes.OAK_STAIR_TOP ? Codes.OAK_STAIR_TOP : b >= Codes.STONE_BRICK_STAIR_TOP ? Codes.STONE_BRICK_STAIR_TOP
+                                        : b >= Codes.SANDSTONE_STAIR_TOP ? Codes.SANDSTONE_STAIR_TOP : Codes.BIRCH_STAIR_TOP);
                                     int want = x == o.x0() - ring ? 3 : x == o.x0() + o.size() - 1 + ring ? 1 : z == o.z0() - ring ? 0 : 2;
-                                    if (Layout.isTopStair(c[y]) && d != want) ok = false;
+                                    if (Codes.isTopStair(c[y]) && d != want) ok = false;
                                 }
                             }
                         }
@@ -253,8 +253,8 @@ public class Check {
         int galleries = 0, badGalleries = 0;
         for (int rx = -3; rx < 3; rx++) {
             for (int rz = -3; rz < 3; rz++) {
-                Layout.GalleryParts parts = Layout.galleryParts(seed, rx, rz);
-                for (Layout.Gallery g : Layout.galleries(seed, rx, rz)) {
+                Galleries.GalleryParts parts = Galleries.galleryParts(seed, rx, rz);
+                for (Galleries.Gallery g : Galleries.galleries(seed, rx, rz)) {
                     galleries++;
                     List<String> why = new ArrayList<>();
                     int lo = Layout.floorY(g.gap()), top = Layout.floorY(g.top());
@@ -264,8 +264,8 @@ public class Check {
                             if (!g.inside(x, z)) {
                                 for (int y = lo + 1; y <= top + 4; y++) {
                                     boolean door = false;
-                                    for (Layout.Door d : parts.doors()) door |= d.contains(x, z) && Layout.levelOf(y) == d.level();
-                                    if (!door && c[y] != Layout.WALL && !(Layout.isChiseled(c[y]))) why.add("wall gap at " + x + " " + y + " " + z);
+                                    for (Galleries.Door d : parts.doors()) door |= d.contains(x, z) && Layout.levelOf(y) == d.level();
+                                    if (!door && c[y] != Codes.WALL && !(Codes.isChiseled(c[y]))) why.add("wall gap at " + x + " " + y + " " + z);
                                 }
                                 continue;
                             }
@@ -274,11 +274,11 @@ public class Check {
                                 int f = Layout.floorY(level);
                                 if (level > g.gap()) {
                                     if (g.well(x, z)) {
-                                        if (c[f] != 0 && c[f] != Layout.CHAIN && !Layout.isLantern(c[f])) why.add("well blocked at " + x + " " + f + " " + z);
-                                        if (c[f - 1] != 0 && c[f - 1] != Layout.CHAIN && !Layout.isLantern(c[f - 1])) why.add("well blocked at " + x + " " + (f - 1) + " " + z);
+                                        if (c[f] != 0 && c[f] != Codes.CHAIN && !Codes.isLantern(c[f])) why.add("well blocked at " + x + " " + f + " " + z);
+                                        if (c[f - 1] != 0 && c[f - 1] != Codes.CHAIN && !Codes.isLantern(c[f - 1])) why.add("well blocked at " + x + " " + (f - 1) + " " + z);
                                     } else if (g.edge(x, z)) {
-                                        if (c[f] != Layout.OAK_STAIR_TOP + g.out(x, z) || c[f + 1] != Layout.OAK_FENCE || c[f - 1] != 0) why.add("bad edge at " + x + " " + f + " " + z);
-                                    } else if (c[f] != Layout.OAK_CEILING || c[f - 1] != 0) why.add("bad balcony at " + x + " " + f + " " + z);
+                                        if (c[f] != Codes.OAK_STAIR_TOP + g.out(x, z) || c[f + 1] != Codes.OAK_FENCE || c[f - 1] != 0) why.add("bad edge at " + x + " " + f + " " + z);
+                                    } else if (c[f] != Codes.OAK_CEILING || c[f - 1] != 0) why.add("bad balcony at " + x + " " + f + " " + z);
                                 }
                                 if (open(level, x, z) && !seen[level][x + O][z + O]) why.add("unreached on level " + (level + 1) + " at " + x + " " + z);
                             }
@@ -286,7 +286,7 @@ public class Check {
                     }
                     for (int level = g.gap(); level <= g.top(); level++) {
                         int doors = 0;
-                        for (Layout.Door d : parts.doors()) if (d.level() == level) doors++;
+                        for (Galleries.Door d : parts.doors()) if (d.level() == level) doors++;
                         if (doors == 0) why.add("no doorway on level " + (level + 1));
                     }
                     if (!why.isEmpty()) badGalleries++;
@@ -299,12 +299,12 @@ public class Check {
         System.out.println("galleries in 36 regions: " + galleries + ", bad " + badGalleries);
 
         // The Webs: how much of the map it is, and every spawner on open floor, webbed all round and not in the way.
-        int[] zones = new int[Layout.Zone.values().length];
+        int[] zones = new int[Zone.values().length];
         for (int rx = -40; rx < 40; rx++) for (int rz = -40; rz < 40; rz++) for (int level = 0; level < Layout.LEVELS; level++) {
-            zones[Layout.zone(seed, rx, rz, level).ordinal()]++;
+            zones[Zones.zone(seed, rx, rz, level).ordinal()]++;
         }
         StringBuilder share = new StringBuilder("zones over 6400 regions x 5 levels:");
-        for (Layout.Zone zone : Layout.Zone.values()) share.append(String.format(" %s %.1f%%", zone.title, zones[zone.ordinal()] / 320.0));
+        for (Zone zone : Zone.values()) share.append(String.format(" %s %.1f%%", zone.title, zones[zone.ordinal()] / 320.0));
         System.out.println(share);
         // A few blobs, level by level (rows are levels 1 to 5, # a Webs region), 16 regions across.
         for (int level = 0; level < Layout.LEVELS; level++) {
@@ -312,7 +312,7 @@ public class Check {
             for (int part = 0; part < 4; part++) {
                 for (int rx = 0; rx < 16; rx++) {
                     boolean any = false;
-                    for (int rz = part * 16; rz < part * 16 + 16; rz++) any |= Layout.inWebs(seed, rx, rz, level);
+                    for (int rz = part * 16; rz < part * 16 + 16; rz++) any |= Webs.inWebs(seed, rx, rz, level);
                     row.append(any ? '#' : '.');
                 }
                 row.append("  ");
@@ -322,7 +322,7 @@ public class Check {
         for (int rz = 0; rz < 16; rz++) {
             StringBuilder row = new StringBuilder();
             for (int level = 0; level < Layout.LEVELS; level++) {
-                for (int rx = 0; rx < 16; rx++) row.append(Layout.inWebs(seed, rx, rz, level) ? '#' : '.');
+                for (int rx = 0; rx < 16; rx++) row.append(Webs.inWebs(seed, rx, rz, level) ? '#' : '.');
                 row.append("  ");
             }
             System.out.println("webs plan, levels 1 to 5: " + row);
@@ -330,11 +330,11 @@ public class Check {
         int spawners = 0, badSpawners = 0, webs = 0, webRegions = 0;
         for (int rx = -3; rx < 3; rx++) {
             for (int rz = -3; rz < 3; rz++) {
-                for (int level = 0; level < Layout.LEVELS; level++) if (Layout.zone(seed, rx, rz, level) == Layout.Zone.WEBS) webRegions++;
-                for (int[] s : Layout.spawners(seed, rx, rz)) {
+                for (int level = 0; level < Layout.LEVELS; level++) if (Zones.zone(seed, rx, rz, level) == Zone.WEBS) webRegions++;
+                for (int[] s : Webs.spawners(seed, rx, rz)) {
                     spawners++;
                     int f = Layout.floorY(s[0]);
-                    boolean ok = col(s[1], s[2])[f + 1] == Layout.SPAWNER && Layout.zone(seed, rx, rz, s[0]) == Layout.Zone.WEBS;
+                    boolean ok = col(s[1], s[2])[f + 1] == Codes.SPAWNER && Zones.zone(seed, rx, rz, s[0]) == Zone.WEBS;
                     int ways = 0;
                     for (int dx = -1; dx <= 1; dx++) for (int dz = -1; dz <= 1; dz++) {
                         byte[] c = col(s[1] + dx, s[2] + dz);
@@ -349,13 +349,13 @@ public class Check {
                 }
             }
         }
-        for (int x = -180; x < 180; x++) for (int z = -180; z < 180; z++) for (byte b : col(x, z)) if (b == Layout.COBWEB) webs++;
+        for (int x = -180; x < 180; x++) for (int z = -180; z < 180; z++) for (byte b : col(x, z)) if (b == Codes.COBWEB) webs++;
         System.out.println("The Webs in 36 regions x 5 levels: " + webRegions + " regions, spawners " + spawners + " (bad " + badSpawners + "), cobwebs " + webs);
 
         int[] kinds = new int[3];
-        for (int rx = -3; rx < 3; rx++) for (int rz = -3; rz < 3; rz++) for (Layout.Stair st : Layout.stairs(seed, rx, rz)) {
+        for (int rx = -3; rx < 3; rx++) for (int rz = -3; rz < 3; rz++) for (Stairs.Stair st : Stairs.stairs(seed, rx, rz)) {
             kinds[st.kind()]++;
-            if (st.kind() == Layout.CORRIDOR) System.out.println("corridor stairs " + st.width() + " wide, levels " + (st.gap() + 1) + " to " + (st.gap() + 2) + " at " + st.x0() + ", " + st.z0() + " dir " + st.dir());
+            if (st.kind() == Stairs.CORRIDOR) System.out.println("corridor stairs " + st.width() + " wide, levels " + (st.gap() + 1) + " to " + (st.gap() + 2) + " at " + st.x0() + ", " + st.z0() + " dir " + st.dir());
         }
         System.out.println("stairs in 36 regions: stairwells " + kinds[0] + ", corridor " + kinds[1] + ", spiral " + kinds[2]);
     }

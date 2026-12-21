@@ -2,7 +2,7 @@ package dev.chickensplash.bookrooms.client;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import dev.chickensplash.bookrooms.Bookrooms;
-import dev.chickensplash.bookrooms.mob.SoulwickEntity;
+import dev.chickensplash.bookrooms.lantern.SoulwickEntity;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.EntityModel;
 import net.minecraft.client.model.geom.ModelPart;

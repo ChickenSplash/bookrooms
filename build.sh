@@ -7,10 +7,10 @@
 #        build/jar/neoforge/bookrooms-neoforge-<version>.jar
 #        build/jar/forge/bookrooms-forge-<version>.jar
 #
-# - src/ is the whole mod, compiled against the plain game; fabric/ and neoforge/ are each loader's
-#   entry point; client/ is the client-only part (mixins for the portal's screen overlay), compiled
-#   against Prism Launcher's client jar and libraries. Each jar is src/ + client/ + data/ + assets/
-#   + its loader's entry point and metadata.
+# - src/ is the whole mod, compiled against the plain game (with Mixin, for its mixins); fabric/,
+#   neoforge/ and forge/ are each loader's entry point; client/ is the client-only part (renderers,
+#   screens and client mixins), compiled against Prism Launcher's client jar and libraries. Each jar is
+#   src/ + client/ + data/ + assets/ + its loader's entry point and metadata.
 set -euo pipefail
 
 here=$(cd "$(dirname "$0")" && pwd)
@@ -58,10 +58,11 @@ docker run --rm \
     # The plain game and its libraries, no loader, so src/ can only use what both loaders have.
     game=$(find /mc/versions /mc/libraries -name "*.jar" -not -path "*/net/fabricmc/*" -not -path "*/net/neoforged/*" \
       -not -path "*/sponge-mixin/*" -not -path "*/net/minecraft/server/*" | tr "\n" ":")
-    javac -cp "$game" -d /mod/build/out/common $(find /mod/src -name "*.java")
+    # Mixin too, for the mixins that run on both sides (src/.../mixin/; the client ones are in client/).
+    mixin=$(find /mc/libraries -path "*/sponge-mixin/*" -name "*.jar" | sort | tail -1)
+    javac -cp "$game$mixin" -d /mod/build/out/common $(find /mod/src -name "*.java")
 
     # The client part sees only the client, its libraries and Mixin (its annotations last, after the game).
-    mixin=$(find /mc/libraries -path "*/sponge-mixin/*" -name "*.jar" | sort | tail -1)
     lib=$(find /mod/build/lib -name "*.jar" | tr "\n" ":")
     javac -cp "$lib/mod/build/out/common:$mixin" -d /mod/build/out/client $(find /mod/client -name "*.java")
 
@@ -83,7 +84,7 @@ docker run --rm \
 for loader in fabric neoforge forge; do
   dir=$b/pack/$loader
   mkdir -p "$dir"
-  cp -r "$b/out/common/." "$b/out/client/." "$b/out/$loader/." "$here/data" "$here/assets" "$here/client/bookrooms.mixins.json" "$dir/"
+  cp -r "$b/out/common/." "$b/out/client/." "$b/out/$loader/." "$here/data" "$here/assets" "$here/src/bookrooms.mixins.json" "$dir/"
 done
 # Each jar carries its loader in its version (0.13.4+fabric, 0.13.4+neoforge), as the Modrinth versions
 # do, so CurseForge's duplicate check doesn't take the NeoForge jar for a copy of the Fabric one.

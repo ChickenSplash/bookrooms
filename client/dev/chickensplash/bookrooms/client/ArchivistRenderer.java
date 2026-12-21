@@ -1,6 +1,6 @@
 package dev.chickensplash.bookrooms.client;
 
-import dev.chickensplash.bookrooms.mob.ArchivistEntity;
+import dev.chickensplash.bookrooms.archivist.ArchivistEntity;
 import dev.chickensplash.bookrooms.Bookrooms;
 import net.minecraft.client.model.EntityModel;
 import net.minecraft.client.model.geom.ModelPart;

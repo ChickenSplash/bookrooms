@@ -28,7 +28,14 @@ def read(path):
 
 
 def java_text(cls):
-    return (root / "src/dev/chickensplash/bookrooms" / (cls + ".java")).read_text()
+    """A class's source, found by its name anywhere in src/; "Layout" is the whole layout package (world/layout/)."""
+    src = root / "src/dev/chickensplash/bookrooms"
+    if cls == "Layout":
+        return "\n".join(p.read_text() for p in sorted((src / "world/layout").glob("*.java")))
+    found = list(src.rglob(cls + ".java"))
+    if len(found) != 1:
+        raise SystemExit(f"wiki.py: no single {cls}.java in src/")
+    return found[0].read_text()
 
 
 def java(cls, name):
@@ -342,7 +349,7 @@ def drops_cell(path):
 
 
 def book_size():
-    m = re.search(r"BookEntity::new.*?\.sized\(([0-9.]+)f, ([0-9.]+)f\)", java_text("Bookrooms"), re.S)
+    m = re.search(r"BookEntity::new.*?\.sized\(([0-9.]+)f, ([0-9.]+)f\)", java_text("Content"), re.S)
     return f"{num(float(m[1]))} × {num(float(m[2]))} blocks"
 
 
@@ -353,7 +360,7 @@ def ib_flying_book():
         ("Health", hearts(D["book_health"])),
         ("Attack", hearts(D["book_damage"])),
         ("Size", book_size()),
-        ("Flying speed", f'{num(java("mob/BookEntity", "FLYING_SPEED"))}, faster as it dives'),
+        ("Flying speed", f'{num(java("BookEntity", "FLYING_SPEED"))}, faster as it dives'),
         ("Experience", num(D["book_xp"])),
         ("head", "Spawning"),
         ("Lives in", f'<a href="book-nest.html">Book nests</a>, {D["nest_books"]} each'),
@@ -371,9 +378,9 @@ def ib_archivist():
         ("Behaviour", "Hostile"),
         ("Health", hearts(D["archivist_health"])),
         ("Attack", hearts(D["archivist_damage"])),
-        ("Size", f'{num(java("mob/ArchivistEntity", "WIDTH"))} × {num(java("mob/ArchivistEntity", "HEIGHT"))} blocks ({num(java("mob/ArchivistEntity", "CRAWL_HEIGHT"))} high crawling)'),
+        ("Size", f'{num(java("ArchivistEntity", "WIDTH"))} × {num(java("ArchivistEntity", "HEIGHT"))} blocks ({num(java("ArchivistEntity", "CRAWL_HEIGHT"))} high crawling)'),
         ("Follows", f'Up to {D["archivist_follow"]} blocks'),
-        ("Speed", f'{num(java("mob/ArchivistEntity", "MOVEMENT_SPEED"))}, and {num(round(java("mob/ArchivistEntity", "MOVEMENT_SPEED") + java("mob/ArchivistEntity", "ANGRY_SPEED"), 3))} with prey (a zombie is 0.23)'),
+        ("Speed", f'{num(java("ArchivistEntity", "MOVEMENT_SPEED"))}, and {num(round(java("ArchivistEntity", "MOVEMENT_SPEED") + java("ArchivistEntity", "ANGRY_SPEED"), 3))} with prey (a zombie is 0.23)'),
         ("Experience", num(D["archivist_xp"])),
         ("head", "Spawning"),
         ("From", f'The library\'s bookshelves: {D["archivist_chance"]} broken brings one'),
@@ -389,7 +396,7 @@ def seconds(ticks):
 
 
 def ib_chainwarden():
-    c = "mob/ChainwardenEntity"
+    c = "ChainwardenEntity"
     return infobox("Chainwarden", mob_media("chainwarden", ["Idle", "Walk", "Slam", "Chain pull", "Fold"], "A 3D model of the Chainwarden: an iron cage on two legs round a lit lantern, with a helm and a heavy fist on a chain for each arm"), [
         ("head", "Statistics"),
         ("Behaviour", "Hostile"),
@@ -412,7 +419,7 @@ def ib_chainwarden():
 
 
 def ib_marionette():
-    c = "mob/MarionetteEntity"
+    c = "MarionetteEntity"
     return infobox("Marionette", mob_media("marionette", ["Idle", "Move", "Strike", "Hoist", "Fold"], "A 3D model of the Marionette: a jointed copper puppet hanging on strings under a copper lantern, on a chain from the ceiling"), [
         ("head", "Statistics"),
         ("Behaviour", "Hostile"),
@@ -433,7 +440,7 @@ def ib_marionette():
 
 
 def ib_soulwick():
-    c = "mob/SoulwickEntity"
+    c = "SoulwickEntity"
     return infobox("Soulwick", mob_media("soulwick", ["Idle", "Drift", "Claw", "Fold"], "A 3D model of the Soulwick: a hooded wraith in a long, ragged slate cloak with no legs, a soul lantern burning blue inside its hood where its face should be"), [
         ("head", "Statistics"),
         ("Behaviour", "Hostile, roams"),
@@ -536,14 +543,14 @@ def ib_enchantments():
 
 
 
-# ---------- generation: zones and structures, from Layout.java ----------
+# ---------- generation: zones and structures, from the layout package (world/layout/) ----------
 
 def layout(name):
     return java("Layout", name)
 
 
 def zones():
-    """Each zone from Layout's Zone enum: id, title, corridor width weights (1 to 4), loops, rooms, ceilings, lanterns."""
+    """Each zone from the Zone enum: id, title, corridor width weights (1 to 4), loops, rooms, ceilings, lanterns."""
     text = java_text("Layout")
     found = []
     for m in re.finditer(r'(\w+)\("(\w+)", "([^"]+)", new int\[\] \{([^}]*)\}, ([0-9.]+), (\d+), (\d+), new int\[\] \{([^}]*)\}, ([0-9.]+), ([0-9.]+), ([0-9.]+)\)', text):
@@ -554,7 +561,7 @@ def zones():
     for z, w in zip(found, weights):
         z["share"] = w / sum(weights)
     if len(found) != 5 or not (root / f"data/bookrooms/worldgen/biome/{found[0]['id']}.json").exists():
-        raise SystemExit("wiki.py: couldn't read the zones from Layout.java")
+        raise SystemExit("wiki.py: couldn't read the zones from Zone.java")
     return found
 
 
@@ -710,81 +717,81 @@ def groups():
 
 D = {
     "staff_chance": pct(pool_chance(chest["pools"][1])),
-    "staff_uses": num(java("Bookrooms", "durability")),
-    "book_health": java("mob/BookEntity", "MAX_HEALTH"),
-    "book_damage": java("mob/BookEntity", "ATTACK_DAMAGE"),
-    "book_xp": java("mob/BookEntity", "xpReward"),
-    "archivist_health": java("mob/ArchivistEntity", "MAX_HEALTH"),
+    "staff_uses": num(java("Content", "durability")),
+    "book_health": java("BookEntity", "MAX_HEALTH"),
+    "book_damage": java("BookEntity", "ATTACK_DAMAGE"),
+    "book_xp": java("BookEntity", "xpReward"),
+    "archivist_health": java("ArchivistEntity", "MAX_HEALTH"),
     "lantern_one_in": num(java("Layout", "LIVING_LANTERN_ONE_IN")),
-    "lantern_rest": seconds(java("mob/Lanterns", "REST_TICKS")),
-    "cw_health": java("mob/ChainwardenEntity", "MAX_HEALTH"),
-    "cw_damage": java("mob/ChainwardenEntity", "ATTACK_DAMAGE"),
-    "cw_pull": java("mob/ChainwardenEntity", "PULL_DAMAGE"),
-    "cw_pull_min": num(java("mob/ChainwardenEntity", "PULL_MIN")),
-    "cw_follow": num(java("mob/ChainwardenEntity", "FOLLOW_RANGE")),
-    "cw_xp": num(java("mob/ChainwardenEntity", "xpReward")),
-    "cw_slam_wait": seconds(java("mob/ChainwardenEntity", "SLAM_WAIT")),
-    "cw_pull_wait": seconds(java("mob/ChainwardenEntity", "PULL_WAIT")),
-    "cw_pull_wait_max": seconds(java("mob/ChainwardenEntity", "PULL_WAIT") * 1.5),
-    "cw_drag_limit": seconds(java("mob/ChainwardenEntity", "DRAG_LIMIT")),
-    "cw_idle": seconds(java("mob/ChainwardenEntity", "IDLE_TICKS")),
-    "cw_settle": seconds(java("mob/ChainwardenEntity", "SETTLE_AFTER")),
-    "cw_ceiling": num(java("mob/ChainwardenEntity", "CEILING_REACH")),
-    "cw_width": num(java("mob/ChainwardenEntity", "WIDTH")),
-    "cw_height": num(java("mob/ChainwardenEntity", "HEIGHT")),
-    "mar_health": java("mob/MarionetteEntity", "MAX_HEALTH"),
-    "mar_damage": java("mob/MarionetteEntity", "ATTACK_DAMAGE"),
-    "mar_rise": num(java("mob/MarionetteEntity", "HOIST_MAX_RISE")),
-    "mar_throw": num(java("mob/MarionetteEntity", "THROW_FALL")),
-    "mar_xp": num(java("mob/MarionetteEntity", "xpReward")),
-    "mar_hoist_wait": seconds(java("mob/MarionetteEntity", "HOIST_WAIT")),
-    "mar_hoist_wait_max": seconds(java("mob/MarionetteEntity", "HOIST_WAIT") * 2),
-    "mar_hoist_first": seconds(java("mob/MarionetteEntity", "HOIST_WAIT") / 2),
-    "mar_min_drop": num(java("mob/MarionetteEntity", "MIN_DROP")),
-    "mar_max_drop": num(java("mob/MarionetteEntity", "MAX_DROP")),
-    "mar_idle": seconds(java("mob/MarionetteEntity", "IDLE_TICKS")),
-    "mar_give_up": seconds(java("mob/MarionetteEntity", "GIVE_UP_AFTER")),
-    "mar_forget": seconds(java("mob/MarionetteEntity", "FORGET_TICKS")),
-    "lantern_standing": num(java("mob/Lanterns", "STANDING_RANGE")),
-    "sw_health": java("mob/SoulwickEntity", "MAX_HEALTH"),
-    "sw_damage": java("mob/SoulwickEntity", "ATTACK_DAMAGE"),
-    "sw_chill": seconds(java("mob/SoulwickEntity", "CHILL_TICKS")),
-    "sw_slash_wait": seconds(java("mob/SoulwickEntity", "SLASH_WAIT")),
-    "sw_follow": num(java("mob/SoulwickEntity", "FOLLOW")),
-    "sw_seek_height": num(java("mob/SoulwickEntity", "SEEK_HEIGHT")),
-    "sw_visible": num(java("mob/SoulwickEntity", "VISIBLE_RANGE")),
-    "sw_clear": num(java("mob/SoulwickEntity", "VISIBLE_RANGE") - java("mob/SoulwickEntity", "FADE_FROM")),
-    "sw_roam": seconds(java("mob/SoulwickEntity", "ROAM_TICKS")),
-    "sw_roam_max": seconds(java("mob/SoulwickEntity", "ROAM_TICKS") * 2),
-    "sw_idle": seconds(java("mob/SoulwickEntity", "IDLE_TICKS")),
-    "sw_settle": seconds(java("mob/SoulwickEntity", "SETTLE_AFTER")),
-    "sw_ceiling": num(java("mob/SoulwickEntity", "CEILING_REACH")),
-    "sw_flicker_range": num(java("mob/SoulwickEntity", "FLICKER_RANGE")),
-    "sw_xp": num(java("mob/SoulwickEntity", "xpReward")),
+    "lantern_rest": seconds(java("Lanterns", "REST_TICKS")),
+    "cw_health": java("ChainwardenEntity", "MAX_HEALTH"),
+    "cw_damage": java("ChainwardenEntity", "ATTACK_DAMAGE"),
+    "cw_pull": java("ChainwardenEntity", "PULL_DAMAGE"),
+    "cw_pull_min": num(java("ChainwardenEntity", "PULL_MIN")),
+    "cw_follow": num(java("ChainwardenEntity", "FOLLOW_RANGE")),
+    "cw_xp": num(java("ChainwardenEntity", "xpReward")),
+    "cw_slam_wait": seconds(java("ChainwardenEntity", "SLAM_WAIT")),
+    "cw_pull_wait": seconds(java("ChainwardenEntity", "PULL_WAIT")),
+    "cw_pull_wait_max": seconds(java("ChainwardenEntity", "PULL_WAIT") * 1.5),
+    "cw_drag_limit": seconds(java("ChainwardenEntity", "DRAG_LIMIT")),
+    "cw_idle": seconds(java("ChainwardenEntity", "IDLE_TICKS")),
+    "cw_settle": seconds(java("ChainwardenEntity", "SETTLE_AFTER")),
+    "cw_ceiling": num(java("ChainwardenEntity", "CEILING_REACH")),
+    "cw_width": num(java("ChainwardenEntity", "WIDTH")),
+    "cw_height": num(java("ChainwardenEntity", "HEIGHT")),
+    "mar_health": java("MarionetteEntity", "MAX_HEALTH"),
+    "mar_damage": java("MarionetteEntity", "ATTACK_DAMAGE"),
+    "mar_rise": num(java("MarionetteEntity", "HOIST_MAX_RISE")),
+    "mar_throw": num(java("MarionetteEntity", "THROW_FALL")),
+    "mar_xp": num(java("MarionetteEntity", "xpReward")),
+    "mar_hoist_wait": seconds(java("MarionetteEntity", "HOIST_WAIT")),
+    "mar_hoist_wait_max": seconds(java("MarionetteEntity", "HOIST_WAIT") * 2),
+    "mar_hoist_first": seconds(java("MarionetteEntity", "HOIST_WAIT") / 2),
+    "mar_min_drop": num(java("MarionetteEntity", "MIN_DROP")),
+    "mar_max_drop": num(java("MarionetteEntity", "MAX_DROP")),
+    "mar_idle": seconds(java("MarionetteEntity", "IDLE_TICKS")),
+    "mar_give_up": seconds(java("MarionetteEntity", "GIVE_UP_AFTER")),
+    "mar_forget": seconds(java("MarionetteEntity", "FORGET_TICKS")),
+    "lantern_standing": num(java("Lanterns", "STANDING_RANGE")),
+    "sw_health": java("SoulwickEntity", "MAX_HEALTH"),
+    "sw_damage": java("SoulwickEntity", "ATTACK_DAMAGE"),
+    "sw_chill": seconds(java("SoulwickEntity", "CHILL_TICKS")),
+    "sw_slash_wait": seconds(java("SoulwickEntity", "SLASH_WAIT")),
+    "sw_follow": num(java("SoulwickEntity", "FOLLOW")),
+    "sw_seek_height": num(java("SoulwickEntity", "SEEK_HEIGHT")),
+    "sw_visible": num(java("SoulwickEntity", "VISIBLE_RANGE")),
+    "sw_clear": num(java("SoulwickEntity", "VISIBLE_RANGE") - java("SoulwickEntity", "FADE_FROM")),
+    "sw_roam": seconds(java("SoulwickEntity", "ROAM_TICKS")),
+    "sw_roam_max": seconds(java("SoulwickEntity", "ROAM_TICKS") * 2),
+    "sw_idle": seconds(java("SoulwickEntity", "IDLE_TICKS")),
+    "sw_settle": seconds(java("SoulwickEntity", "SETTLE_AFTER")),
+    "sw_ceiling": num(java("SoulwickEntity", "CEILING_REACH")),
+    "sw_flicker_range": num(java("SoulwickEntity", "FLICKER_RANGE")),
+    "sw_xp": num(java("SoulwickEntity", "xpReward")),
     "sw_one_in": num(java("Layout", "SOULWICK_ONE_IN")),
-    "sw_wander_range": num(java("mob/SoulLivingLanternBlock", "WANDER_RANGE")),
-    "sw_wander_every": num(round(java("mob/SoulLivingLanternBlock", "WANDER_ONE_IN") * 10 / 20 / 60)),
-    "archivist_damage": java("mob/ArchivistEntity", "ATTACK_DAMAGE"),
-    "archivist_xp": java("mob/ArchivistEntity", "xpReward"),
-    "archivist_follow": num(java("mob/ArchivistEntity", "FOLLOW_RANGE")),
-    "archivist_chance": "1 in " + num(round(1 / java("mob/Archivists", "CHANCE"))),
-    "archivist_cap": num(java("mob/Archivists", "ARCHIVIST_CAP")),
-    "archivist_cap_range": num(java("mob/Archivists", "CAP_RANGE")),
-    "book_cap": num(java("mob/Nests", "BOOK_CAP")),
-    "nest_max": num(java("mob/BookNestBlockEntity", "MAX")),
+    "sw_wander_range": num(java("SoulLivingLanternBlock", "WANDER_RANGE")),
+    "sw_wander_every": num(round(java("SoulLivingLanternBlock", "WANDER_ONE_IN") * 10 / 20 / 60)),
+    "archivist_damage": java("ArchivistEntity", "ATTACK_DAMAGE"),
+    "archivist_xp": java("ArchivistEntity", "xpReward"),
+    "archivist_follow": num(java("ArchivistEntity", "FOLLOW_RANGE")),
+    "archivist_chance": "1 in " + num(round(1 / java("Archivists", "CHANCE"))),
+    "archivist_cap": num(java("Archivists", "ARCHIVIST_CAP")),
+    "archivist_cap_range": num(java("Archivists", "CAP_RANGE")),
+    "book_cap": num(java("Nests", "BOOK_CAP")),
+    "nest_max": num(java("BookNestBlockEntity", "MAX")),
     "nest_books": "3 to 6",
     "nest_one_in": num(java("MazeChunkGenerator", "NEST_ONE_IN")),
-    "nest_cap": num(java("mob/BookNestBlockEntity", "CAP")),
-    "alarm_range": num(java("mob/Nests", "ALARM_RANGE")),
-    "call_range": num(java("mob/Nests", "CALL_RANGE")),
-    "give_up_range": num(java("mob/BookEntity", "GIVE_UP_RANGE")),
-    "roam_range": num(java("mob/BookEntity", "ROAM_RANGE")),
-    "guard_range": num(java("mob/BookEntity", "GUARD_RANGE")),
-    "teleport_range": num(java("mob/BookEntity", "TELEPORT_RANGE")),
-    "travel_range": num(java("mob/BookEntity", "TRAVEL_RANGE")),
-    "follow_fight_range": num(java("mob/BookEntity", "FOLLOW_FIGHT_RANGE")),
-    "book_cap": num(java("mob/BookEntity", "MAX_PER_PLAYER")),
-    "reveal_range": num(java("mob/BookStaffItem", "REVEAL_RANGE")),
+    "nest_cap": num(java("BookNestBlockEntity", "CAP")),
+    "alarm_range": num(java("Nests", "ALARM_RANGE")),
+    "call_range": num(java("Nests", "CALL_RANGE")),
+    "give_up_range": num(java("BookEntity", "GIVE_UP_RANGE")),
+    "roam_range": num(java("BookEntity", "ROAM_RANGE")),
+    "guard_range": num(java("BookEntity", "GUARD_RANGE")),
+    "teleport_range": num(java("BookEntity", "TELEPORT_RANGE")),
+    "travel_range": num(java("BookEntity", "TRAVEL_RANGE")),
+    "follow_fight_range": num(java("BookEntity", "FOLLOW_FIGHT_RANGE")),
+    "book_cap": num(java("BookEntity", "MAX_PER_PLAYER")),
+    "reveal_range": num(java("BookStaffItem", "REVEAL_RANGE")),
     "height": num(java("Layout", "HEIGHT")), "region": num(java("Layout", "REGION")), "stone_one_in": num(java("Layout", "STONE_FLOOR_ONE_IN")),
     "opening_one_in": num(java("Layout", "OPENING_ONE_IN")), "opening_min": num(java("Layout", "OPENING_MIN")), "opening_max": num(java("Layout", "OPENING_MAX")),
     "gallery_one_in": num(java("Layout", "GALLERY_ONE_IN")), "gallery_min": num(java("Layout", "GALLERY_MIN")), "gallery_max": num(java("Layout", "GALLERY_MAX")),

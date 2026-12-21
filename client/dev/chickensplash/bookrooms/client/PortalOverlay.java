@@ -1,5 +1,6 @@
 package dev.chickensplash.bookrooms.client;
 
+import dev.chickensplash.bookrooms.Content;
 import dev.chickensplash.bookrooms.Bookrooms;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
@@ -25,7 +26,7 @@ public final class PortalOverlay {
         if (player != null) {
             for (BlockPos pos : BlockPos.betweenClosed(player.getBoundingBox())) {
                 BlockState state = player.level().getBlockState(pos);
-                if (state.is(Bookrooms.portalBlock())) {
+                if (state.is(Content.portalBlock())) {
                     ours = true;
                     break;
                 }
@@ -49,6 +50,6 @@ public final class PortalOverlay {
     }
 
     public static BlockState pick(BlockState vanilla) {
-        return ours ? Bookrooms.portalBlock().defaultBlockState() : vanilla;
+        return ours ? Content.portalBlock().defaultBlockState() : vanilla;
     }
 }

@@ -37,6 +37,23 @@ public final class GuiGraphicsExtractor {
         graphics.fill(x0, y0, x1, y1, color);
     }
 
+    // An item at twice its size.
+    public void bigItem(ItemStack stack, int x, int y) {
+        graphics.pose().pushPose();
+        graphics.pose().translate(x, y, 0);
+        graphics.pose().scale(2, 2, 1);
+        graphics.renderItem(stack, 0, 0);
+        graphics.pose().popPose();
+    }
+
+    // A heart as over the hotbar: container, half or full.
+    public void heart(String kind, int x, int y) {
+        //? if >1.20.1 {
+        graphics.blitSprite(net.minecraft.resources.ResourceLocation.withDefaultNamespace("hud/heart/" + kind), x, y, 9, 9);
+        //?} else
+        //graphics.blit(new net.minecraft.resources.ResourceLocation("textures/gui/icons.png"), x, y, kind.equals("container") ? 16 : kind.equals("full") ? 52 : 61, 0, 9, 9);
+    }
+
     // A widget of the game's, drawn here.
     public void widget(AbstractWidget widget) {
         widget.render(graphics, mouseX, mouseY, partial);

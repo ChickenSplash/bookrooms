@@ -28,8 +28,9 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # The Minecraft versions built (settings.gradle.kts), each for every loader below.
-        mc: ["26.4", "1.21.1", "1.20.1"]
+        # The Minecraft versions released, each for every loader below. 1.21.1 and 1.20.1 are frozen at 0.20.0:
+        # put "1.21.1" and "1.20.1" back here for the release that backports to them.
+        mc: ["26.4"]
         loader: [fabric, neoforge, forge]
         include:
           - loader: fabric

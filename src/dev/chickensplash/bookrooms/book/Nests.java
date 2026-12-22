@@ -19,6 +19,8 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.level.gameevent.GameEvent;
 import net.minecraft.world.phys.AABB;
+import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 
 /**
@@ -47,6 +49,34 @@ public final class Nests {
             if (level.getBlockState(side).isAir()) return side;
         }
         return null;
+    }
+
+    /** How near a player must be for what they can see to count, in blocks. */
+    private static final double SIGHT = 32;
+
+    /**
+     * The open face on a player's side of the wall, or null if none is open: one they can see before one they can't,
+     * then the nearest. A face against the next shelf isn't open, so standing beside a nest, along its wall, still
+     * leaves only front and back, and the one on their side of the wall is always the nearer.
+     */
+    static BlockPos door(Level level, BlockPos pos, Player player) {
+        Vec3 eye = player.getEyePosition();
+        BlockPos best = null;
+        boolean bestSeen = false;
+        double nearest = 0;
+        for (Direction d : Direction.Plane.HORIZONTAL) {
+            BlockPos side = pos.relative(d);
+            if (!level.getBlockState(side).isAir()) continue;
+            Vec3 at = Vec3.atCenterOf(side);
+            // (From far off nothing is seen: the look there could load the chunks between.)
+            boolean seen = at.distanceToSqr(eye) < SIGHT * SIGHT && level.clip(new ClipContext(eye, at, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, player)).getType() == HitResult.Type.MISS;
+            double distance = at.distanceToSqr(eye);
+            if (best != null && (seen == bestSeen ? distance >= nearest : bestSeen)) continue;
+            best = side;
+            bestSeen = seen;
+            nearest = distance;
+        }
+        return best;
     }
 
     /** The open face nearest a point: books going for someone come out on their side of the wall. */

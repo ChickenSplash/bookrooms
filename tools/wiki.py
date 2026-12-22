@@ -441,7 +441,7 @@ def ib_marionette():
 
 def ib_soulwick():
     c = "SoulwickEntity"
-    return infobox("Soulwick", mob_media("soulwick", ["Idle", "Drift", "Claw", "Fold"], "A 3D model of the Soulwick: a hooded wraith in a long, ragged slate cloak with no legs, a soul lantern burning blue inside its hood where its face should be"), [
+    return infobox("Soulwick", mob_media("soulwick", ["Idle", "Drift", "Claw", "Fold"], "A 3D model of the Soulwick: a hooded wraith in a slate cloak worn to rags, with no legs and long bone claws, a soul lantern burning blue inside its hood where its face should be"), [
         ("head", "Statistics"),
         ("Behaviour", "Hostile, roams"),
         ("Health", hearts(D["sw_health"])),
@@ -449,6 +449,7 @@ def ib_soulwick():
         ("Size", f'{num(java(c, "WIDTH"))} × {num(java(c, "HEIGHT"))} blocks'),
         ("Follows", f'Up to {D["sw_follow"]} blocks, on its own floor'),
         ("Seen", f'Within {D["sw_visible"]} blocks'),
+        ("Type", "Undead"),
         ("Walks through", "Bookshelves"),
         ("Experience", num(java(c, "xpReward"))),
         ("head", "Spawning"),
@@ -730,6 +731,7 @@ D = {
     "cw_pull_min": num(java("ChainwardenEntity", "PULL_MIN")),
     "cw_follow": num(java("ChainwardenEntity", "FOLLOW_RANGE")),
     "cw_xp": num(java("ChainwardenEntity", "xpReward")),
+    "cw_shield": num(java("ChainwardenEntity", "SHIELD_DISABLE")),
     "cw_slam_wait": seconds(java("ChainwardenEntity", "SLAM_WAIT")),
     "cw_pull_wait": seconds(java("ChainwardenEntity", "PULL_WAIT")),
     "cw_pull_wait_max": seconds(java("ChainwardenEntity", "PULL_WAIT") * 1.5),
@@ -769,7 +771,6 @@ D = {
     "sw_flicker_range": num(java("SoulwickEntity", "FLICKER_RANGE")),
     "sw_xp": num(java("SoulwickEntity", "xpReward")),
     "sw_one_in": num(java("Layout", "SOULWICK_ONE_IN")),
-    "sw_wander_range": num(java("SoulLivingLanternBlock", "WANDER_RANGE")),
     "sw_wander_every": num(round(java("SoulLivingLanternBlock", "WANDER_ONE_IN") * 10 / 20 / 60)),
     "archivist_damage": java("ArchivistEntity", "ATTACK_DAMAGE"),
     "archivist_xp": java("ArchivistEntity", "xpReward"),
@@ -777,7 +778,7 @@ D = {
     "archivist_chance": "1 in " + num(round(1 / java("Archivists", "CHANCE"))),
     "archivist_cap": num(java("Archivists", "ARCHIVIST_CAP")),
     "archivist_cap_range": num(java("Archivists", "CAP_RANGE")),
-    "book_cap": num(java("Nests", "BOOK_CAP")),
+    "call_book_cap": num(java("Nests", "BOOK_CAP")),
     "nest_max": num(java("BookNestBlockEntity", "MAX")),
     "nest_books": "3 to 6",
     "nest_one_in": num(java("MazeChunkGenerator", "NEST_ONE_IN")),
@@ -838,7 +839,7 @@ def page(p):
     if "ench" in p:
         e = p["ench"]
         blurb = src / "enchantments" / (e + ".html")
-        context = {"ench": e, "ench_name": name("bookrooms:" + e), "blurb": blurb.read_text().strip() if blurb.exists() else ""}
+        context = {"ench": e, "ench_name": name("bookrooms:" + e), "blurb": fill(blurb.read_text().strip(), {}) if blurb.exists() else ""}
     if "zone" in p:
         blurb = src / "zones" / (p["zone"] + ".html")
         z = zone_by(p["zone"])

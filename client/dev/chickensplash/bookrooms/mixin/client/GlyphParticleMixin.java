@@ -2,6 +2,7 @@ package dev.chickensplash.bookrooms.mixin.client;
 
 import dev.chickensplash.bookrooms.Content;
 import dev.chickensplash.bookrooms.Bookrooms;
+import dev.chickensplash.bookrooms.client.GlyphBurst;
 import net.minecraft.client.particle.Particle;
 import net.minecraft.client.particle.ParticleProvider;
 //? if >1.21.1
@@ -25,7 +26,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 /**
  * The coloured glyph ({@link Content#GLYPH}): the game's own enchanting glyph particle, made by its own
- * provider (so the same pictures and flight), then tinted with the colour the server sent.
+ * provider (so the same pictures and flight), then tinted with the colour the server sent. One sent less than opaque bursts outwards (see {@link GlyphBurstMixin}).
  */
 //? if >1.21.1 {
 @Mixin(ParticleResources.class)
@@ -42,6 +43,7 @@ abstract class GlyphParticleMixin {
                 float shade = 0.75f + random.nextFloat() * 0.25f;
                 quad.setColor(option.getRed() * shade, option.getGreen() * shade, option.getBlue() * shade);
             }
+            if (option.getAlpha() < 1 && particle instanceof GlyphBurst burst) burst.bookrooms$burst();
             return particle;
         };
         Registry.register(registry, ResourceKey.create(registry.key(), Content.GLYPH), glyph);
@@ -73,6 +75,7 @@ abstract class GlyphParticleMixin {
                 float shade = 0.75f + level.random.nextFloat() * 0.25f;
                 particle.setColor(option.getRed() * shade, option.getGreen() * shade, option.getBlue() * shade);
             }
+            if (option.getAlpha() < 1 && particle instanceof GlyphBurst burst) burst.bookrooms$burst();
             return particle;
         };
         register(Content.glyphType(), glyph);

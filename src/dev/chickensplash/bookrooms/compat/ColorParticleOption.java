@@ -49,6 +49,10 @@ public record ColorParticleOption(ParticleType<ColorParticleOption> type, int ar
         return BuiltInRegistries.PARTICLE_TYPE.getKey(type) + " " + argb;
     }
 
+    public float getAlpha() {
+        return (argb >>> 24) / 255f;
+    }
+
     public float getRed() {
         return (argb >> 16 & 255) / 255f;
     }

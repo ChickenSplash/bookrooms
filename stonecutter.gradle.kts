@@ -114,6 +114,13 @@ stonecutter parameters {
     }
 }
 
+// ./gradlew jars26: the newest version's jars alone. 1.21.1 and 1.20.1 are frozen at 0.20.0 for now (see docs/development.md, Older versions).
+tasks.register("jars26") {
+    group = "build"
+    description = "Builds Minecraft 26.4 for every loader and copies the jars to build/jar/."
+    dependsOn(listOf("fabric", "neoforge", "forge").map { ":26.4-$it:collectJar" })
+}
+
 // ./gradlew jars: every version's jar, in build/jar/<loader>/.
 tasks.register("jars") {
     group = "build"

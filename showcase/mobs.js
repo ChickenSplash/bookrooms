@@ -2,8 +2,8 @@
 // The mob viewers. Each mob is drawn from the game's own model file and texture (window.MODELS, made
 // by tools/models.py from assets/bookrooms/entity_models), the way the game draws them: the same
 // boxes, pivots and places on the texture. Only the movement is written again here, to match
-// client/.../ArchivistRenderer.java, BookRenderer.java and SoulwickRenderer.java. The Chainwarden and the
-// Marionette move by the code of their design pages (window.RIGS, copied into models.js), which is the twin of their renderers.
+// client/.../ArchivistRenderer.java and BookRenderer.java. The Chainwarden, the Marionette and the
+// Soulwick move by the code of their design pages (window.RIGS, copied into models.js), which is the twin of their renderers.
 (() => {
   // ---------- matrices (column-major 4x4) ----------
   const M = {
@@ -38,14 +38,17 @@
   };
   // ---------- the lantern mobs: what the server would be doing, tick by tick (20 a second), handed to their own movement ----------
   const R = window.RIGS || {}, between = (q, from, length) => q >= from && q < from + length ? q - from : -1;
-  // The Chainwarden's movement writes the game's own fields on each part (x, xRot, xScale, visible).
+  // The Chainwarden's and the Soulwick's movement writes the game's own fields on each part (x, xRot, xScale, visible).
+  const posed = (p, pose, s) => {
+    for (const n of Object.values(p)) { [n.x, n.y, n.z] = n.home; n.xRot = n.yRot = n.zRot = 0; n.xScale = n.yScale = n.zScale = 1; n.visible = true; }
+    pose(p, s);
+    for (const n of Object.values(p)) { n.pivot = [n.x, n.y, n.z]; n.rot = [n.xRot, n.yRot, n.zRot]; n.scale = [n.xScale, n.yScale, n.zScale]; }
+  };
   const warden = at => (p, t) => {
     const C = R.chainwarden, q = t * 20;
     const s = { age: q, walkPos: 0, walkSpeed: 0, kind: C.NORMAL, kindTime: 0, slam: -1, pull: -1, pullX: 0, pullY: -16, pullZ: -44, anchor: 64, headYaw: 0, headPitch: 0 };
     at(s, q, C);
-    for (const n of Object.values(p)) { [n.x, n.y, n.z] = n.home; n.xRot = n.yRot = n.zRot = 0; n.xScale = n.yScale = n.zScale = 1; n.visible = true; }
-    C.pose(p, s);
-    for (const n of Object.values(p)) { n.pivot = [n.x, n.y, n.z]; n.rot = [n.xRot, n.yRot, n.zRot]; n.scale = [n.xScale, n.yScale, n.zScale]; }
+    posed(p, C.pose, s);
   };
   // The Marionette's fills a row a part (pivot, degrees, scale) and says how long its chain is. It hangs from a ceiling 4 blocks up.
   const ROOM = 4, rows = Array.from({ length: 21 }, () => new Array(9).fill(0)), smooth = x => ease(x);
@@ -58,26 +61,12 @@
     p.all.pivot = [0, 24 - f.y * 16, 0];
     p.lamp.links = Math.ceil(Math.max(0, chain - 0.01) / 16); p.lamp.frame = Math.floor(q / 8) % 3;
   };
-  // The Soulwick: SoulwickRenderer.Model.setupAnim, line for line. out is 0 a lantern on the floor to 1 all out; slash 0 to 1 through its claw, or -1.
   const wraith = at => (p, t) => {
-    const s = { out: 1, walk: 0, walkPos: 0, slash: -1, headYaw: 0, ...at(t * 20) }, out = s.out, walk = s.walk, swing = Math.sin(s.walkPos * 0.4);
-    const bob = -(1.5 + Math.sin(t * 1.5)) * out, lerp = (a, b, k) => a + (b - a) * k;
-    p.body.pivot = [0, bob, 0]; p.body.scale = [Math.max(0.001, out), Math.max(0.001, out), Math.max(0.001, out)]; p.body.visible = out > 0.02;
-    set(p, 'robe', Math.sin(t * 1.5) * 2 + walk * 12, 0, Math.sin(t * 0.9) * 2 + swing * 3 * walk);
-    set(p, 'torso', 6 + walk * 6);
-    set(p, 'hood', -2 - walk * 6, s.headYaw);
-    set(p, 'arm_l', -8 + Math.sin(t * 1.5) * 4 + walk * (10 - swing * 12), 0, -5);
-    set(p, 'arm_r', -8 + Math.sin(t * 1.5 + 1) * 4 + walk * (10 + swing * 12), 0, 5);
-    set(p, 'hand_l', -10); set(p, 'hand_r', -10);
-    if (s.slash >= 0) {
-      const k = s.slash, hit = 6 / 14;
-      const raise = k < hit * 0.6 ? k / (hit * 0.6) : k < hit ? 1 - (k - hit * 0.6) / (hit * 0.4) * 1.6 : -0.6 * (1 - (k - hit) / (1 - hit));
-      set(p, 'arm_l', -20 - 150 * raise, 0, -5 - 20 * Math.max(0, raise)); set(p, 'arm_r', -20 - 150 * raise, 0, 5 + 20 * Math.max(0, raise));
-      set(p, 'hand_l', -30); set(p, 'hand_r', -30); set(p, 'torso', 6 - 10 * raise);
-    }
-    const size = lerp(1, 0.62, out);
-    p.lamp.scale = [size, size, size]; p.lamp.pivot = [0, lerp(0, -24 + bob, out), lerp(0, -1, out)];
-    set(p, 'lamp', 0, s.headYaw * out);
+    const W = R.soulwick, q = t * 20;
+    const s = { age: q, walkPos: 0, walkSpeed: 0, kind: W.NORMAL, kindTime: 0, slash: -1, aggro: 0, hurt: 0, death: 0, headYaw: 0, headPitch: 0 };
+    at(s, q, W);
+    posed(p, W.pose, s);
+    p.all.burn = W.burn(s);
   };
   const mobs = {
     archivist: { camera: { distance: 125, height: 25 }, poses: {
@@ -120,12 +109,18 @@
         else if (c < 80 + C.UNFOLD_TICKS) { s.kind = C.UNFOLDING; s.kindTime = c - 80; }
       }),
     } },
-    soulwick: { camera: { distance: 100, height: 16 }, poses: {
-      Idle: wraith(q => ({ headYaw: Math.sin(q / 29) * 35 })),
-      Drift: wraith(q => ({ walk: 1, walkPos: q * 0.5 })),
-      Claw: wraith(q => { const c = q % 36; return { slash: c >= 8 && c < 22 ? (c - 8) / 14 : -1 }; }),
-      // Down into a lantern on the floor, and out of it again as it does when it wakes (30 ticks each way).
-      Fold: wraith(q => { const c = q % 120; return { out: c < 20 ? 1 : c < 50 ? 1 - (c - 20) / 30 : c < 70 ? 0 : c < 100 ? (c - 70) / 30 : 1 }; }),
+    soulwick: { camera: { distance: 100, height: 17 }, poses: {
+      Idle: wraith((s, q) => { s.headYaw = Math.sin(q / 29) * 30; }),
+      Drift: wraith((s, q) => { s.walkSpeed = 0.42; s.walkPos = q * 0.42; }),
+      // It sees prey, comes after it with its arms up, and claws it.
+      Claw: wraith((s, q, W) => { s.aggro = 1; s.slash = between(q % 44, 14, W.SLASH_TICKS); }),
+      // Down into a lantern on the floor, and out of it again as it does when it wakes.
+      Fold: wraith((s, q, W) => {
+        const c = q % 140;
+        if (c < 20) return;
+        if (c < 70) { s.kind = W.SETTLING; s.kindTime = Math.min(W.SETTLE_TICKS, c - 20); }
+        else if (c < 70 + W.EMERGE_TICKS) { s.kind = W.EMERGING; s.kindTime = c - 70; }
+      }),
     } },
     marionette: { camera: { distance: 160, height: 36 }, poses: {
       Idle: puppet(() => ({})),
@@ -155,9 +150,11 @@
     const sh = (type, src) => { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); return s; };
     const prog = gl.createProgram();
     gl.attachShader(prog, sh(gl.VERTEX_SHADER, 'attribute vec3 p; attribute vec2 uv; attribute float l; uniform mat4 m; uniform vec2 shift; varying vec2 v; varying float w; void main(){ v = uv + shift; w = l; gl_Position = m * vec4(p, 1.0); }'));
-    gl.attachShader(prog, sh(gl.FRAGMENT_SHADER, 'precision mediump float; varying vec2 v; varying float w; uniform sampler2D t; uniform float unlit; void main(){ vec4 c = texture2D(t, v); if (c.a < 0.1) discard; gl_FragColor = vec4(c.rgb * mix(w, 1.0, unlit), 1.0); }'));
+    gl.attachShader(prog, sh(gl.FRAGMENT_SHADER, 'precision mediump float; varying vec2 v; varying float w; uniform sampler2D t; uniform float unlit, burn; void main(){ vec4 c = texture2D(t, v); if (c.a < 0.02) discard; gl_FragColor = vec4(c.rgb * mix(w, 1.0, unlit), mix(1.0, c.a * burn, unlit)); }'));
     gl.linkProgram(prog); gl.useProgram(prog);
-    const loc = { p: gl.getAttribLocation(prog, 'p'), uv: gl.getAttribLocation(prog, 'uv'), l: gl.getAttribLocation(prog, 'l'), m: gl.getUniformLocation(prog, 'm'), shift: gl.getUniformLocation(prog, 'shift'), unlit: gl.getUniformLocation(prog, 'unlit') };
+    const loc = { p: gl.getAttribLocation(prog, 'p'), uv: gl.getAttribLocation(prog, 'uv'), l: gl.getAttribLocation(prog, 'l'), m: gl.getUniformLocation(prog, 'm'), shift: gl.getUniformLocation(prog, 'shift'), unlit: gl.getUniformLocation(prog, 'unlit'), burn: gl.getUniformLocation(prog, 'burn') };
+    // What glows only faintly is laid over what is under it (the canvas itself stays solid there).
+    gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA, gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
     gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL);
     function texture(source) {
       const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, source);
@@ -276,7 +273,11 @@
       gl.uniform1f(loc.unlit, 0);
       roots.forEach(r => draw(r, m, skin));
       // What glows is drawn again over the rest, at full brightness.
-      if (more.glow) { gl.uniform1f(loc.unlit, 1); roots.forEach(r => draw(r, m, more.glow)); gl.uniform1f(loc.unlit, 0); }
+      if (more.glow) {
+        gl.uniform1f(loc.unlit, 1); gl.uniform1f(loc.burn, parts.all && parts.all.burn !== undefined ? parts.all.burn : 1); gl.enable(gl.BLEND);
+        roots.forEach(r => draw(r, m, more.glow));
+        gl.disable(gl.BLEND); gl.uniform1f(loc.unlit, 0);
+      }
       // The game's own lantern, standing up from the lamp's pivot, and its chain above it, a block at a time.
       if (blocks && more.lantern && more.chain && parts.lamp.world) {
         show(blocks.lantern, parts.lamp.world, more.lantern, (parts.lamp.frame || 0) / 3);

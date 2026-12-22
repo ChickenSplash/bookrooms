@@ -61,7 +61,7 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 /**
  * The Soulwick: the mob asleep in a soul lantern (see {@link SoulLivingLanternBlock}). A hooded wraith in a long,
  * ragged cloak with no legs, the soul lantern burning where its face should be. It is the one living lantern that
- * roams: while a player is near, it now and then comes out by itself to wander the library, and hangs itself up
+ * roams: within simulation distance of a player, it now and then comes out by itself to wander the library, and hangs itself up
  * again somewhere else.
  *
  * <p><b>A ghost.</b> It walks through bookshelves (and chiseled ones, and book nests) as through air
@@ -92,7 +92,7 @@ public final class SoulwickEntity extends Monster implements LanternMob {
     public static final AttributeSupplier ATTRIBUTES = Monster.createMonsterAttributes()
         .add(Attributes.MAX_HEALTH, 20)
         .add(Attributes.ATTACK_DAMAGE, 5)
-        .add(Attributes.MOVEMENT_SPEED, 0.21)
+        .add(Attributes.MOVEMENT_SPEED, 0.25)
         //? if >=1.20.5
         .add(Attributes.STEP_HEIGHT, 1)
         .add(Attributes.FOLLOW_RANGE, FOLLOW)
@@ -137,6 +137,8 @@ public final class SoulwickEntity extends Monster implements LanternMob {
 
     /** Ticks since what it is doing last changed, and into the claw (-1 for none): counted on both sides. */
     public int kindAge, slashTicks = -1;
+    /** For the renderer: how far roused to a hunt it is, 0 to 1, with last tick's value. */
+    public float aggroAnim, aggroAnimO;
 
     /** The block it is going back to hang in, the floor under it, and where it rises from. */
     private BlockPos roost;
@@ -329,7 +331,13 @@ public final class SoulwickEntity extends Monster implements LanternMob {
         super.tick();
         kindAge++;
         if (slashTicks >= 0 && ++slashTicks >= SLASH_TICKS) slashTicks = -1;
-        if (!(level() instanceof ServerLevel level)) return;
+        if (!(level() instanceof ServerLevel level)) {
+            aggroAnimO = aggroAnim;
+            aggroAnim += ((isAggressive() ? 1 : 0) - aggroAnim) * 0.2f;
+            // Just seen: no easing into what it is already doing.
+            if (tickCount <= 1) aggroAnimO = aggroAnim = isAggressive() ? 1 : 0;
+            return;
+        }
         if (slashWait > 0) slashWait--;
         flicker(level);
         switch (kind()) {
@@ -544,6 +552,14 @@ public final class SoulwickEntity extends Monster implements LanternMob {
     }
     *///?}
 
+    // Undead: by the tag data/minecraft/tags/entity_type/undead.json, and before 1.20.5, which has no such tag, by this.
+    //? if <1.20.5 {
+    /*@Override
+    public net.minecraft.world.entity.MobType getMobType() {
+        return net.minecraft.world.entity.MobType.UNDEAD;
+    }
+    *///?}
+
     @Override
     public boolean isPushable() {
         return kind() == NORMAL && super.isPushable();
@@ -673,8 +689,15 @@ public final class SoulwickEntity extends Monster implements LanternMob {
             return kind() == NORMAL && target != null && target.isAlive();
         }
 
+        /** Seen by the players' games: its arms come up. */
+        @Override
+        public void start() {
+            setAggressive(true);
+        }
+
         @Override
         public void stop() {
+            setAggressive(false);
             navigation.stop();
         }
 

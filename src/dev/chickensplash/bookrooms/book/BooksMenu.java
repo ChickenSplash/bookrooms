@@ -2,10 +2,13 @@ package dev.chickensplash.bookrooms.book;
 
 import dev.chickensplash.bookrooms.Content;
 
+import java.util.ArrayList;
 import java.util.List;
 import dev.chickensplash.bookrooms.compat.Compat;
 import dev.chickensplash.bookrooms.compat.ItemData;
+import dev.chickensplash.bookrooms.compat.Tags;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.SimpleContainer;
 import net.minecraft.world.entity.player.Inventory;
@@ -15,6 +18,7 @@ import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.ContainerInput;
 import net.minecraft.world.inventory.DataSlot;
 import net.minecraft.world.inventory.Slot;
+import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.phys.Vec3;
@@ -25,8 +29,9 @@ import net.minecraft.world.phys.Vec3;
  * own: each book travels as a book item in a hidden slot, its details in the item's custom data, and the
  * game keeps them in step while the menu is open. A mode chosen on the screen comes back as a menu button
  * click (as the enchanting table's): button {@code row * MODES + mode} for one book, {@code ALL + mode} for every
- * book in reach, and ORDER before the ticked books' own clicks, so the whole order costs one use. Only books in
- * loaded chunks hear it. Every order that changes something costs the staff one use (see {@link BookStaffItem#spend}).
+ * book in reach, and ORDER before the ticked books' own clicks, so the whole order costs one use. Only books
+ * within simulation distance hear it. DISOWN + row disowns a book, near or far, for free (see {@link BookLedger#disown}).
+ * DROP + row turns one within simulation distance back into its book of Awakening, dropped where it is, an order like a mode. Every order that changes something costs the staff one use (see {@link BookStaffItem#spend}).
  */
 public final class BooksMenu extends AbstractContainerMenu {
     /** The most books the menu shows: a player's most (any more, claimed before there was a most, are counted below the list). */
@@ -34,6 +39,8 @@ public final class BooksMenu extends AbstractContainerMenu {
     public static final int MODES = BookEntity.Mode.values().length;
     /** Button ALL + mode: every book in reach. ORDER: the ticked books' clicks follow (within ORDER_TICKS), one use for them all. */
     public static final int ALL = ROWS * MODES, ORDER = ALL + MODES;
+    /** Button DISOWN + row: that book is the player's no longer. DROP + row: back to its book of Awakening. For several, the last row first: the rows below one move up when it goes. */
+    public static final int DISOWN = ORDER + 1, DROP = DISOWN + ROWS;
     private static final int ORDER_TICKS = 5;
     /** How often (ticks) the list is read again while open. */
     private static final int REFRESH = 10;
@@ -101,7 +108,7 @@ public final class BooksMenu extends AbstractContainerMenu {
         var server = player.level().getServer();
         BookEntity flying = BookLedger.flying(server, e);
         if (flying != null) BookLedger.seen(flying);
-        boolean loaded = flying != null || BookLedger.nest(server, e) != null;
+        boolean inReach = flying != null || BookLedger.nest(server, e) != null;
         CompoundTag tag = new CompoundTag();
         tag.putString("id", e.id.toString());
         if (e.name != null) tag.putString("name", e.name);
@@ -115,11 +122,12 @@ public final class BooksMenu extends AbstractContainerMenu {
         tag.putDouble("y", at.y);
         tag.putDouble("z", at.z);
         tag.putBoolean("nest", e.nest != null);
-        tag.putBoolean("loaded", loaded);
+        tag.putBoolean("loaded", inReach); // (Its name from when a loaded chunk was enough: older clients read it.)
         if (e.ability != null) {
             tag.putString("ability", e.ability);
             tag.putInt("ability_level", e.abilityLevel);
         }
+        if (!e.carried.isEmpty()) Tags.store(tag, "carried", BookEntity.CARRIED, e.carried);
         ItemStack stack = new ItemStack(Items.BOOK);
         ItemData.setCustomData(stack, tag);
         return stack;
@@ -129,7 +137,7 @@ public final class BooksMenu extends AbstractContainerMenu {
     @Override
     public boolean clickMenuButton(Player by, int id) {
         ItemStack staff = player == null || by != player ? null : staff();
-        if (staff == null || id < 0 || id > ORDER) return false;
+        if (staff == null || id < 0 || id >= DROP + ROWS) return false;
         long now = player.level().getGameTime();
         if (id == ORDER) {
             order = now;
@@ -137,19 +145,40 @@ public final class BooksMenu extends AbstractContainerMenu {
             return false;
         }
         var server = player.level().getServer();
+        if (id >= DISOWN && id < DROP) {
+            if (id - DISOWN >= shown.size()) return false;
+            BookLedger.disown(server, shown.get(id - DISOWN));
+            fill();
+            return true;
+        }
         boolean changed = false;
-        if (id >= ALL) {
+        if (!(player.level() instanceof ServerLevel level)) return false;
+        if (id >= ALL && id < DISOWN) {
             if (!BookStaffItem.canSpend(staff, player)) return false;
             BookEntity.Mode to = BookEntity.Mode.values()[id - ALL];
-            for (BookLedger.Entry e : BookLedger.of(server, player.getUUID())) changed |= BookLedger.setMode(server, e, to);
-            if (changed) BookStaffItem.spend(staff, player, hand);
+            List<DyeColor> told = new ArrayList<>();
+            for (BookLedger.Entry e : BookLedger.of(server, player.getUUID())) if (BookLedger.setMode(server, e, to)) told.add(DyeColor.byId(e.ribbon));
+            changed = !told.isEmpty();
+            if (changed) {
+                BookStaffItem.spend(staff, player, hand);
+                BookStaffItem.chime(level, player.position());
+            }
+            if (changed) BookStaffItem.ordered(level, player, told);
         } else {
-            int row = id / MODES;
+            int row = id >= DROP ? id - DROP : id / MODES;
             boolean inOrder = now - order <= ORDER_TICKS;
             if (row >= shown.size() || !(inOrder && paid) && !BookStaffItem.canSpend(staff, player)) return false;
-            changed = BookLedger.setMode(server, shown.get(row), BookEntity.Mode.values()[id % MODES]);
+            BookLedger.Entry e = shown.get(row);
+            if (id >= DROP) {
+                BookEntity book = BookLedger.fetch(server, e);
+                changed = book != null;
+                if (changed) BookStaffItem.drop((ServerLevel) book.level(), player, book);
+            } else changed = BookLedger.setMode(server, e, BookEntity.Mode.values()[id % MODES]);
+            // (A picked order's books each add their own glyphs.)
+            if (changed) BookStaffItem.ordered(level, player, List.of(DyeColor.byId(e.ribbon)));
             if (changed && !(inOrder && paid)) {
                 BookStaffItem.spend(staff, player, hand);
+                BookStaffItem.chime(level, player.position());
                 paid = inOrder;
             }
         }

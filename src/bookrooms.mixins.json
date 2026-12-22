@@ -13,6 +13,7 @@
     "client.MenuScreensMixin",
     "client.EntityRenderersMixin",
     "client.IrisBlockIdsMixin",
+    "client.GlyphBurstMixin",
     "client.GlyphParticleMixin"
   ],
   "mixins": [

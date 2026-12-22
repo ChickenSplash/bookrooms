@@ -13,8 +13,10 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.UUIDUtil;
@@ -36,7 +38,8 @@ import net.minecraft.world.phys.Vec3;
  * {@link BooksMenu}) can list a player's books even when they are far away in unloaded chunks. A book is
  * known by its book id (kept in its saved data, so it lasts through nests, which give a book a new entity
  * UUID each time it comes out). Kept up to date by the books themselves (every second while they fly, and on
- * each change), by the nests they rest in, and dropped when a book dies. Saved with the world (from
+ * each change), by the nests they rest in, and dropped when a book dies or is disowned (from the menu, however far
+ * away it is: the ledger remembers that until the book is next in ticking chunks, where it turns wild). Saved with the world (from
  * MinecraftServerMixin) to {@code bookrooms-books.json} in the world folder.
  */
 public final class BookLedger {
@@ -57,6 +60,8 @@ public final class BookLedger {
         /** Its ability's enchantment id and level (see BookEntity.ability), or null. */
         String ability;
         int abilityLevel;
+        /** The other enchantments it carries, by id. */
+        Map<String, Integer> carried = Map.of();
 
         Entry(UUID id, UUID owner) {
             this.id = id;
@@ -66,6 +71,8 @@ public final class BookLedger {
 
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
     private static final Map<UUID, Entry> BOOKS = new LinkedHashMap<>();
+    /** Book ids disowned whose books haven't heard yet: out of reach, until they next tick. */
+    private static final Set<UUID> DISOWNED = new LinkedHashSet<>();
     private static MinecraftServer server;
     private static Path file;
     private static boolean dirty;
@@ -91,6 +98,10 @@ public final class BookLedger {
     static void seen(BookEntity book) {
         // A dying book is removed partway through its tick (LivingEntity.tickDeath): seeing it after that would put it back.
         if (!(book.level() instanceof ServerLevel level) || book.ownerId() == null || book.isRemoved() || book.isDeadOrDying()) return;
+        if (takeDisowned(level.getServer(), book.bookId())) {
+            book.disown();
+            return;
+        }
         Entry e = entry(level.getServer(), book.bookId(), book.ownerId());
         e.entity = book.getUUID();
         e.nest = null;
@@ -104,6 +115,7 @@ public final class BookLedger {
         var ability = book.ability();
         e.ability = ability == null ? null : ability.unwrapKey().map(k -> k.identifier().toString()).orElse(null);
         e.abilityLevel = book.abilityLevel();
+        e.carried = Map.copyOf(book.carried());
         dirty = true;
     }
 
@@ -115,6 +127,8 @@ public final class BookLedger {
         UUID owner = BookEntity.ownerOf(tag);
         if (owner == null) return false;
         UUID id = BookEntity.idOf(tag);
+        // Disowned: its nest lets it go when it next ticks (BookNestBlockEntity.disown).
+        if (id != null && disowned(level.getServer(), id)) return false;
         boolean added = id == null;
         if (added) {
             id = UUID.randomUUID();
@@ -140,6 +154,7 @@ public final class BookLedger {
         e.pos = Vec3.atCenterOf(pos);
         e.ability = BookEntity.abilityOf(tag);
         e.abilityLevel = Tags.intOr(tag, "ability_level", 0);
+        e.carried = Tags.read(tag, "carried", BookEntity.CARRIED).orElse(Map.of());
         dirty = true;
         return added;
     }
@@ -168,23 +183,23 @@ public final class BookLedger {
         return n;
     }
 
-    /** The book in the air, if its chunk is loaded (and it is that book); null otherwise. */
+    /** The book in the air, if it is within simulation distance (where it can act on an order) and is that book; null otherwise. */
     static BookEntity flying(MinecraftServer of, Entry e) {
         if (e.entity == null) return null;
         ServerLevel level = of.getLevel(e.dimension);
         return level != null && level.getEntity(e.entity) instanceof BookEntity book && book.isAlive()
-            && e.id.equals(book.bookId()) ? book : null;
+            && e.id.equals(book.bookId()) && level.isPositionEntityTicking(book.blockPosition()) ? book : null;
     }
 
-    /** The nest the book rests in, if its chunk is loaded and the book is still in it; null otherwise. */
+    /** The nest the book rests in, if it is within simulation distance and the book is still in it; null otherwise. */
     static BookNestBlockEntity nest(MinecraftServer of, Entry e) {
         if (e.nest == null) return null;
         ServerLevel level = of.getLevel(e.dimension);
-        return level != null && level.isLoaded(e.nest) && level.getBlockEntity(e.nest) instanceof BookNestBlockEntity nest
+        return level != null && level.isPositionEntityTicking(e.nest) && level.getBlockEntity(e.nest) instanceof BookNestBlockEntity nest
             && nest.has(e.id) ? nest : null;
     }
 
-    /** Tells a book a mode from the menu: only a book in loaded chunks hears it. True if it changed (false: out of reach, or in that mode already). */
+    /** Tells a book a mode from the menu: only a book within simulation distance hears it. True if it changed (false: out of reach, or in that mode already). */
     static boolean setMode(MinecraftServer of, Entry e, BookEntity.Mode to) {
         BookEntity book = flying(of, e);
         if (book != null) {
@@ -200,15 +215,61 @@ public final class BookLedger {
         return true;
     }
 
+    /**
+     * A book no longer its owner's: off the ledger at once, wherever it is, and wild as soon as it can be told: now
+     * if it is in reach, or else when it next ticks.
+     */
+    static void disown(MinecraftServer of, Entry e) {
+        if (books(of).remove(e.id) == null) return;
+        BookEntity book = flying(of, e);
+        BookNestBlockEntity nest = nest(of, e);
+        DISOWNED.add(e.id);
+        dirty = true;
+        if (book != null) seen(book);
+        else if (nest != null) nest.disown((ServerLevel) nest.getLevel());
+    }
+
+    /** The book itself, if it is within simulation distance, out of its nest if it was in one; null otherwise. */
+    static BookEntity fetch(MinecraftServer of, Entry e) {
+        BookEntity book = flying(of, e);
+        if (book != null) return book;
+        BookNestBlockEntity nest = nest(of, e);
+        return nest == null ? null : nest.out((ServerLevel) nest.getLevel(), e.id);
+    }
+
+    private static boolean disowned(MinecraftServer of, UUID id) {
+        books(of);
+        return DISOWNED.contains(id);
+    }
+
+    /** Whether any disowned book hasn't heard yet. */
+    static boolean anyDisowned(MinecraftServer of) {
+        books(of);
+        return !DISOWNED.isEmpty();
+    }
+
+    /** Whether this book is disowned; it is being told now, so it is forgotten here. */
+    static boolean takeDisowned(MinecraftServer of, UUID id) {
+        books(of);
+        if (!DISOWNED.remove(id)) return false;
+        dirty = true;
+        return true;
+    }
+
     private static void load(MinecraftServer of) {
         server = of;
         file = of.getWorldPath(LevelResource.ROOT).resolve("bookrooms-books.json");
         BOOKS.clear();
+        DISOWNED.clear();
         dirty = false;
         if (!Files.exists(file)) return;
         try {
             for (var element : GSON.fromJson(Files.readString(file), JsonArray.class)) {
                 JsonObject o = element.getAsJsonObject();
+                if (o.has("disowned")) {
+                    DISOWNED.add(UUID.fromString(o.get("disowned").getAsString()));
+                    continue;
+                }
                 Entry e = new Entry(UUID.fromString(o.get("id").getAsString()), UUID.fromString(o.get("owner").getAsString()));
                 if (o.has("entity")) e.entity = UUID.fromString(o.get("entity").getAsString());
                 if (o.has("name")) e.name = o.get("name").getAsString();
@@ -222,6 +283,10 @@ public final class BookLedger {
                 if (o.has("ability")) {
                     e.ability = o.get("ability").getAsString();
                     e.abilityLevel = o.get("ability_level").getAsInt();
+                }
+                if (o.has("carried")) {
+                    e.carried = new LinkedHashMap<>();
+                    for (var c : o.getAsJsonObject("carried").entrySet()) e.carried.put(c.getKey(), c.getValue().getAsInt());
                 }
                 // Dead books the first menu (0.18) put back by mistake.
                 if (e.health > 0) BOOKS.put(e.id, e);
@@ -255,6 +320,12 @@ public final class BookLedger {
                 o.addProperty("ability", e.ability);
                 o.addProperty("ability_level", e.abilityLevel);
             }
+            if (!e.carried.isEmpty()) o.add("carried", GSON.toJsonTree(e.carried));
+            list.add(o);
+        }
+        for (UUID id : DISOWNED) {
+            JsonObject o = new JsonObject();
+            o.addProperty("disowned", id.toString());
             list.add(o);
         }
         try {

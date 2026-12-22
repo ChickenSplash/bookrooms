@@ -16,6 +16,7 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.SimpleMenuProvider;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -24,11 +25,11 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * The book staff (working name; the "bookmark wand" picture, painted by tools/staff.py). Used on a wild flying book it claims it for good, angry
+ * The book staff (working name; the "bookmark wand" picture, painted by tools/staff.py). Used on a wild flying book it claims it, angry
  * or not, for one use of the staff (a player can have at most {@link BookEntity#MAX_PER_PLAYER}); used while
- * sneaking on one of the player's own books it turns it back into its book of Awakening, for one use. Used anywhere else (the air, a block, one of their books without
- * sneaking) it opens the menu of all their books ({@link BooksMenu}), near or far, where each book in loaded
- * chunks can be told a mode, one use an order. Used on a nest it claims its wild books, a use each (as many
+ * sneaking on one of the player's own books it turns it back into its book of Awakening, dropped where it was, for one use. Used anywhere else (the air, a block, one of their books without
+ * sneaking) it opens the menu of all their books ({@link BooksMenu}), near or far, where each book within
+ * simulation distance can be told a mode or turned back the same way, one use an order. Used on a nest it claims its wild books, a use each (as many
  * as the staff has left and the player has room for), or moves the player's own books there all to the next
  * mode, one use. 250 uses, as an iron tool; takes Unbreaking and Mending. Like an elytra it never breaks: on its
  * last point it is worn out and won't claim, craft, give orders or unbind books until it is mended (it still
@@ -38,7 +39,8 @@ import net.minecraft.world.phys.Vec3;
  * enchanting glyphs: white ones drifting out of every open face of nests of wild books (as they drift from
  * bookshelves to an enchanting table) and drawn in to wild books, and the same in the books' ribbon colours
  * for the holder's own nests and books (see {@link Content#GLYPH}). Living lanterns show the same way,
- * with half as many white glyphs. Particles, so walls hide them.
+ * with half as many white glyphs. Particles, so walls hide them. An order bursts glyphs out of its holder, for
+ * everyone to see, in the ribbon colours of the books it went to: the more books, the more glyphs.
  */
 public final class BookStaffItem extends Item {
     /** How far from its holder the staff shows nests, and how often (ticks). */
@@ -185,14 +187,10 @@ public final class BookStaffItem extends Item {
             return InteractionResult.FAIL;
         }
         if (!canSpend(stack, player)) return InteractionResult.FAIL;
-        Vec3 at = book.position();
-        ItemStack item = book.toItem(player);
-        //? if >=1.21.2 {
-        player.handleExtraItemsCreatedOnUse(item);
-        //?} else
-        //if (!player.getInventory().add(item)) player.drop(item, false);
+        ordered(level, player, java.util.List.of(ribbon(book)));
+        drop(level, player, book);
         spend(stack, player, hand);
-        claimed(level, at);
+        chime(level, player.position());
         Compat.overlay(player, Component.translatable("bookrooms.staff.unawakened"));
         return Compat.serverSuccess();
     }
@@ -213,7 +211,7 @@ public final class BookStaffItem extends Item {
             if (!canSpend(stack, player)) return InteractionResult.FAIL;
             int room = room(server, player);
             if (room <= 0) return InteractionResult.FAIL;
-            int done = nest.claimWild(server, player, Math.min(room, Compat.infinite(player) ? Integer.MAX_VALUE : usesLeft(stack)));
+            int done = nest.claimWild(server, player, context.getClickedFace(), Math.min(room, Compat.infinite(player) ? Integer.MAX_VALUE : usesLeft(stack)));
             if (done == 0) return InteractionResult.FAIL;
             Compat.wear(stack, done, player, context.getHand());
             claimed(server, at);
@@ -226,15 +224,48 @@ public final class BookStaffItem extends Item {
         }
         if (!canSpend(stack, player)) return InteractionResult.FAIL;
         BookEntity.Mode to = nest.mode().next();
-        nest.setModes(server, to);
+        ordered(server, player, nest.ribbons());
+        nest.setModes(server, player, context.getClickedFace(), to);
         spend(stack, player, context.getHand());
         changed(server, at);
+        chime(server, player.position());
         Compat.overlay(player, Component.translatable("bookrooms.staff.mode_nest", Component.translatable(to.key())));
         return Compat.serverSuccess();
     }
 
+    /** One of the player's books back to its book of Awakening, dropped where the book was. It lies there until it is picked up, however long. */
+    static void drop(ServerLevel level, Player player, BookEntity book) {
+        Vec3 at = book.position();
+        ItemEntity item = new ItemEntity(level, at.x, at.y, at.z, book.toItem(player));
+        item.setDefaultPickUpDelay();
+        item.setUnlimitedLifetime();
+        level.addFreshEntity(item);
+        glyphs(level, at);
+    }
+
+    /** Glyphs a book in the burst of an order, and how far they go (blocks, the usual spread each way). */
+    private static final int GLYPHS_A_BOOK = 16;
+    private static final double BURST = 1.7;
+
+    /** An order given to books with these ribbons: glyphs burst out of the middle of the player all round, so many a book, each in its ribbon's colour. */
+    static void ordered(ServerLevel level, Player player, java.util.List<net.minecraft.world.item.DyeColor> ribbons) {
+        for (var colour : java.util.EnumSet.copyOf(ribbons)) {
+            level.sendParticles(Content.burstGlyph(BookEntity.ribbonRgb(colour)), player.getX(), player.getY(0.5), player.getZ(),
+                GLYPHS_A_BOOK * java.util.Collections.frequency(ribbons, colour), 0, 0, 0, BURST);
+        }
+    }
+
     private static void claimed(ServerLevel level, Vec3 at) {
+        glyphs(level, at);
+        chime(level, at);
+    }
+
+    private static void glyphs(ServerLevel level, Vec3 at) {
         level.sendParticles(ParticleTypes.ENCHANT, at.x, at.y + 0.3, at.z, 20, 0.3, 0.3, 0.3, 0.5);
+    }
+
+    /** The staff at work: once for an order, however many books it goes to. */
+    static void chime(ServerLevel level, Vec3 at) {
         level.playSound(null, at.x, at.y, at.z, SoundEvents.ENCHANTMENT_TABLE_USE, SoundSource.PLAYERS, 0.8f, 1.4f);
     }
 

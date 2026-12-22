@@ -3,8 +3,8 @@
 
 The game reads assets/bookrooms/entity_models/<name>.json and textures/entity/<name>.png; the page
 can't reach those (it is published by itself, and a browser won't read files beside a local page), so
-this writes them into one script the page loads, the texture and the spawn egg's picture as data URLs. The two lantern mobs' movement is copied
-in from their design pages (design/chainwarden.html, design/marionette.html). build.sh runs it, so the
+this writes them into one script the page loads, the texture and the spawn egg's picture as data URLs. The lantern mobs' movement is copied
+in from their design pages (design/chainwarden.html, design/marionette.html, design/soulwick.html). build.sh runs it, so the
 page always shows the models the jar was built with. Run by hand: python3 tools/models.py
 """
 import base64
@@ -38,12 +38,14 @@ def between(page, start, end):
     return text[text.index(start):text.index(end)]
 
 
-# The two lantern mobs' movement: the very code of their design pages (itself the twin of the game's
+# The lantern mobs' movement: the very code of their design pages (itself the twin of the game's
 # renderers), so the page, the wiki and the design pages can't drift apart.
 rigs = ("window.RIGS = {\nchainwarden: (() => {\n" + between("chainwarden.html", "const rad = d =>", "// End of the movement.")
         + "\nreturn { pose, NORMAL, UNFOLDING, SETTLING, UNFOLD_TICKS, SETTLE_TICKS, SLAM_TICKS, PULL_TICKS, PULL_HIT, PULL_DRAG_END };\n})(),\n"
         "marionette: (() => {\n" + between("marionette.html", "// <pose>", "// </pose>")
-        + "\nreturn { pose, PARTS, NAMES, NORMAL, WAKING, RETURNING, GRABBING, LIFTING, HOLDING, THROWING };\n})(),\n};\n")
+        + "\nreturn { pose, PARTS, NAMES, NORMAL, WAKING, RETURNING, GRABBING, LIFTING, HOLDING, THROWING };\n})(),\n"
+        "soulwick: (() => {\n" + between("soulwick.html", "const rad = d =>", "// End of the movement.")
+        + "\nreturn { pose, burn, NORMAL, EMERGING, SETTLING, EMERGE_TICKS, SETTLE_TICKS, SLASH_TICKS };\n})(),\n};\n")
 out = root / "showcase/models.js"
 out.write_text("// Made by tools/models.py from assets/bookrooms/entity_models, textures/entity and the design pages' movement: don't edit.\n"
                "window.MODELS = " + json.dumps(models, separators=(",", ":")) + ";\n" + rigs)

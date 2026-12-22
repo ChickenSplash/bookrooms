@@ -5,6 +5,7 @@ import dev.chickensplash.bookrooms.compat.Compat;
 import dev.chickensplash.bookrooms.enchant.Awakening;
 import dev.chickensplash.bookrooms.Bookrooms;
 
+import com.mojang.serialization.Codec;
 import java.util.EnumSet;
 import java.util.Locale;
 import java.util.Set;
@@ -70,7 +71,7 @@ import net.minecraft.world.phys.Vec3;
  * then a short wait). Each book gives up by itself, when its target stays GIVE_UP_RANGE away for
  * GIVE_UP_TICKS or it has had no way to them for PATHLESS_TICKS. Saved with the world like any mob.
  *
- * <p>A book claimed with the book staff (see {@link BookStaffItem}) belongs to that player for good, as a
+ * <p>A book claimed with the book staff (see {@link BookStaffItem}) belongs to that player until disowned, as a
  * tamed wolf does, carries a bookmark ribbon (red, or any colour it is dyed) and is in one of three
  * {@link Mode}s, kept on the book itself, through nests too. It never goes for its owner or its owner's
  * other books, and hurting it sets off no alarm. Its owner's fights become its own (what hurts them, what
@@ -162,10 +163,13 @@ public final class BookEntity extends PathfinderMob implements OwnableEntity {
      */
     private ResourceKey<Enchantment> ability;
     private int abilityLevel;
+    /** The other enchantments of that enchanted book (all but Awakening), by id, with their levels: they do nothing, but it gives them back (see {@link #toItem}). */
+    private final Map<String, Integer> carried = new LinkedHashMap<>();
+    public static final Codec<Map<String, Integer>> CARRIED = Codec.unboundedMap(Codec.STRING, Codec.INT);
 
-    /** Its owner, for good; null for a wild book. */
+    /** Its owner, until they disown it; null for a wild book. */
     private UUID owner;
-    /** Which book it is, for good, from its claiming on: its entity UUID changes each time it leaves a nest (see {@link BookLedger}). */
+    /** Which book it is, from its claiming on: its entity UUID changes each time it leaves a nest (see {@link BookLedger}). */
     private UUID bookId;
     private Mode mode = Mode.FOLLOW;
     /** Guard and Retreat: where it stays near (where it was put in that mode). Follow: where its owner last was. */
@@ -318,7 +322,7 @@ public final class BookEntity extends PathfinderMob implements OwnableEntity {
     }
     *///?}
 
-    /** Claimed with the staff: the player's for good, in Follow, done with any fight. */
+    /** Claimed with the staff: the player's, in Follow, done with any fight. */
     public void claim(Player player) {
         claim(player.getUUID(), player);
     }
@@ -344,21 +348,37 @@ public final class BookEntity extends PathfinderMob implements OwnableEntity {
         BookLedger.seen(this);
     }
 
+    /** Disowned from the staff's menu (see {@link BookLedger#disown}): a wild book again, done with any fight. It keeps its name and ability. */
+    void disown() {
+        owner = null;
+        bookId = null;
+        mode = Mode.FOLLOW;
+        home = null;
+        nest = null;
+        unreachable = null;
+        ribbon = DyeColor.RED;
+        entityData.set(RIBBON, -1);
+        calm();
+    }
+
     /** Its ribbon's colour, when it comes back from an Awakening book that kept it. */
     void setRibbon(DyeColor colour) {
         ribbon = colour;
         if (owner != null) entityData.set(RIBBON, colour.getId());
     }
 
-    /** Its ability (see {@link #ability}), from the Awakening book: the first of its enchantments in ABILITIES, if any. */
+    /** Its ability (see {@link #ability}), from the Awakening book: the first of its enchantments in ABILITIES, if any. The others it only carries. */
     void setAbility(Map<Holder<Enchantment>, Integer> enchantments) {
         ability = null;
         abilityLevel = 0;
+        carried.clear();
         for (var entry : enchantments.entrySet()) {
-            if (!entry.getKey().is(ABILITIES)) continue;
-            ability = entry.getKey().unwrapKey().orElse(null);
-            abilityLevel = entry.getValue();
-            break;
+            var key = entry.getKey().unwrapKey().orElse(null);
+            if (key == null || key.equals(Awakening.KEY)) continue;
+            if (ability == null && entry.getKey().is(ABILITIES)) {
+                ability = key;
+                abilityLevel = entry.getValue();
+            } else carried.put(key.identifier().toString(), entry.getValue());
         }
         arm();
     }
@@ -370,6 +390,11 @@ public final class BookEntity extends PathfinderMob implements OwnableEntity {
 
     int abilityLevel() {
         return abilityLevel;
+    }
+
+    /** Its other enchantments, by id. */
+    Map<String, Integer> carried() {
+        return carried;
     }
 
     /** The hidden book in its hand that carries its ability (never dropped, never drawn: the renderer has no held-item layer). */
@@ -386,7 +411,7 @@ public final class BookEntity extends PathfinderMob implements OwnableEntity {
 
     /**
      * Back to the enchanted book it can be awakened from (the staff, sneaking, on the owner's own book):
-     * Awakening and its ability, its name, and bound to its owner with its ribbon colour (see
+     * Awakening, its ability and the other enchantments it carries, its name, and bound to its owner with its ribbon colour (see
      * {@link Awakening#use}), so it comes back theirs. The book itself goes.
      */
     ItemStack toItem(Player by) {
@@ -394,6 +419,8 @@ public final class BookEntity extends PathfinderMob implements OwnableEntity {
         level().registryAccess().lookupOrThrow(Registries.ENCHANTMENT).get(Awakening.KEY).ifPresent(a -> enchantments.put(a, 1));
         var holder = ability();
         if (holder != null) enchantments.put(holder, abilityLevel);
+        var known = level().registryAccess().lookupOrThrow(Registries.ENCHANTMENT);
+        carried.forEach((id, level) -> known.get(ResourceKey.create(Registries.ENCHANTMENT, Compat.id(id))).ifPresent(e -> enchantments.put(e, level)));
         ItemStack stack = new ItemStack(Items.ENCHANTED_BOOK);
         ItemData.setEnchantments(stack, true, enchantments);
         if (hasCustomName()) ItemData.setCustomName(stack, getCustomName());
@@ -600,6 +627,11 @@ public final class BookEntity extends PathfinderMob implements OwnableEntity {
 
     // A stored book's data in a nest (see BookNestBlockEntity): the same keys as the book saves.
 
+    /** A stored book made wild, as {@link #disown()} does. */
+    static void disown(CompoundTag tag) {
+        for (String key : new String[] {"owner", "mode", "home", "ribbon", "book_id"}) tag.remove(key);
+    }
+
     static UUID ownerOf(CompoundTag tag) {
         return Tags.read(tag, "owner", UUIDUtil.CODEC).orElse(null);
     }
@@ -647,6 +679,7 @@ public final class BookEntity extends PathfinderMob implements OwnableEntity {
             out.store("ability", ResourceKey.codec(Registries.ENCHANTMENT), ability);
             out.putInt("ability_level", abilityLevel);
         }
+        if (!carried.isEmpty()) out.store("carried", CARRIED, carried);
     }
 
     //? if >=1.21.6 {
@@ -667,6 +700,8 @@ public final class BookEntity extends PathfinderMob implements OwnableEntity {
         bookId = in.read("book_id", UUIDUtil.CODEC).orElse(null);
         ability = in.read("ability", ResourceKey.codec(Registries.ENCHANTMENT)).orElse(null);
         abilityLevel = in.getIntOr("ability_level", 0);
+        carried.clear();
+        in.read("carried", CARRIED).ifPresent(carried::putAll);
         arm();
         // Books saved before their health and peck were doubled get today's.
         for (var attribute : java.util.List.of(Attributes.MAX_HEALTH, Attributes.ATTACK_DAMAGE)) {

@@ -1,6 +1,6 @@
-<p class="lead">A hooded wraith in a long, ragged cloak, with no legs and a soul lantern burning where its face should be. It is the one living lantern that doesn't wait for you: it comes out by itself and roams the library, through the bookshelves as if they weren't there.</p>
+<p class="lead">A hooded wraith in a cloak worn to rags, with no legs, long bone claws, and a soul lantern burning where its face should be. It is the one living lantern that doesn't wait for you: it comes out by itself and roams the library, through the bookshelves as if they weren't there.</p>
 <h2>Waking and roaming</h2>
-<p>1 in {{sw_one_in}} of the library's soul lanterns is a <a href="living-lanterns.html">Soulwick asleep</a>. Like the other living lanterns it wakes when something walks under it. Unlike them, it also comes out by itself, about once every {{sw_wander_every}} minutes while a player is within {{sw_wander_range}} blocks, with nothing to go for: the lantern drifts slowly down to the floor and its cloak pours out of it. Nothing can hurt it until it is out.</p>
+<p>1 in {{sw_one_in}} of the library's soul lanterns is a <a href="living-lanterns.html">Soulwick asleep</a>. Like the other living lanterns it wakes when something walks under it. Unlike them, it also comes out by itself, about once every {{sw_wander_every}} minutes while it is within the server's simulation distance of a player, with nothing to go for: the lantern drifts slowly down to the floor and rattles there, then a hood opens out of it and its cloak pours down under it. Nothing can hurt it until it is out.</p>
 <p>So a soul lantern you passed a minute ago may be gone, and one may hang where there was none.</p>
 <h2>A ghost</h2>
 <ul>
@@ -8,14 +8,15 @@
   <li><strong>No strikes from inside them.</strong> It moves through a shelf at its full speed, but it can't strike from inside one: it has to come out first.</li>
   <li><strong>Hard to see.</strong> You only see it within {{sw_visible}} blocks, faintly, and clearly from {{sw_clear}} blocks. Further off it isn't there at all, shadow included. A shelf it is passing through gives off soul particles, the one sign of it from further away.</li>
   <li><strong>Lanterns flicker.</strong> As it roams, the plain and copper lanterns within {{sw_flicker_range}} blocks of it flicker to soul lanterns and back, twice, quickly. Only you see it: the lanterns themselves never change. Living lanterns don't flicker.</li>
+  <li><strong>Undead.</strong> <a href="https://minecraft.wiki/w/Smite">Smite</a> does its extra damage to it, healing potions hurt it and harming ones heal it, and poison and regeneration do nothing to it. It doesn't drown, and daylight doesn't burn it. No fall hurts it either.</li>
 </ul>
 <h2>How it hunts</h2>
 <ul>
-  <li>Goes for every living thing it sees within {{sw_follow}} blocks, players and mobs alike, and only on its own floor (within {{sw_seek_height}} blocks up or down). Once it has seen you it follows you through the walls.</li>
+  <li>Goes for every living thing it sees within {{sw_follow}} blocks, players and mobs alike, and only on its own floor (within {{sw_seek_height}} blocks up or down). Once it has seen you it follows you through the walls, its arms up and reaching: with its arms down, it hasn't noticed you.</li>
   <li>Leaves <a href="archivist.html">Archivists</a>, the other living lanterns, <a href="flying-book.html">flying books</a>, endermen, creepers and bats alone, unless they hurt it.</li>
 </ul>
 <h2>Attacks</h2>
-<div class="wrap"><table class="data"><thead><tr><th>Attack</th><th>Damage</th><th>When</th><th>What it does</th></tr></thead><tbody><tr><td>Claw</td><td>{{sw_damage}}</td><td>In reach, every {{sw_slash_wait}} seconds</td><td>Both arms come up and down across you. It chills: Slowness for {{sw_chill}} seconds.</td></tr></tbody></table></div>
+<div class="wrap"><table class="data"><thead><tr><th>Attack</th><th>Damage</th><th>When</th><th>What it does</th></tr></thead><tbody><tr><td>Claw</td><td>{{sw_damage}}</td><td>In reach, every {{sw_slash_wait}} seconds</td><td>It rears up with both arms wide, then tears down and across you. It chills: Slowness for {{sw_chill}} seconds.</td></tr></tbody></table></div>
 <h2>Going back</h2>
 <p>Out on its own it roams for {{sw_roam}} to {{sw_roam_max}} seconds; after a hunt, {{sw_idle}} seconds with nothing to kill. Then it finds a ceiling near it, no more than {{sw_ceiling}} blocks over the floor, and rises into a soul lantern there, keeping its health for next time. With no such ceiling for {{sw_settle}} seconds more, it folds down into a soul lantern on the floor. In peaceful it turns straight back into a lantern.</p>
 <h2>Drops</h2>

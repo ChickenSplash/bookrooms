@@ -110,6 +110,8 @@ public final class ChainwardenEntity extends Monster implements LanternMob {
     /** A slam starts with prey this near (to its edge), lands this far in front, and hits everything this far round that; then it waits before the next. */
     private static final double SLAM_REACH = 2.3, SLAM_FORWARD = 1.6, SLAM_RADIUS = 1.3;
     private static final int SLAM_WAIT = 36;
+    /** A shield that blocks a slam is knocked out of use this long, in seconds, as by an axe. */
+    private static final float SHIELD_DISABLE = 5;
     /** How hard what it hits is thrown upward (an iron golem's is 0.4), less the victim's knockback resistance. */
     private static final double THROW_UP = 0.5;
     /**
@@ -643,6 +645,19 @@ public final class ChainwardenEntity extends Monster implements LanternMob {
         }
         return hurt;
     }
+
+    /** The slam knocks a shield aside; the chain pull doesn't, or there would be no blocking the slam that follows it. */
+    //? if >=1.21.5 {
+    @Override
+    public float getSecondsToDisableBlocking() {
+        return slamTicks == SLAM_HIT ? SHIELD_DISABLE : super.getSecondsToDisableBlocking();
+    }
+    //?} else {
+    /*@Override
+    public boolean canDisableShield() {
+        return slamTicks == SLAM_HIT || super.canDisableShield();
+    }
+    *///?}
 
     /** As a lantern, and half one, nothing hurts it or shoves it (as a warden digging in or out). */
     //? if >=1.21.2 {

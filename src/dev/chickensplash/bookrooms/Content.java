@@ -301,6 +301,11 @@ public final class Content {
         return ColorParticleOption.create(glyphType, 0xFF000000 | rgb);
     }
 
+    /** A glyph of this colour that bursts out from where it is sent, as far as its speed, rather than flying in to there: marked by its alpha, which is not drawn. */
+    public static ColorParticleOption burstGlyph(int rgb) {
+        return ColorParticleOption.create(glyphType, 0x80000000 | rgb);
+    }
+
     /**
      * What the mod adds to a tab of the creative inventory (from CreativeModeTabMixin): its spawn eggs to
      * Spawn Eggs, the book staff to Tools and Utilities, and to Functional Blocks a book nest holding 3 books (an empty one would turn straight

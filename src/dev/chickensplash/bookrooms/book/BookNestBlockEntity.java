@@ -71,12 +71,13 @@ public final class BookNestBlockEntity extends BlockEntity {
         return BookEntity.ownerOf(tag) == null;
     }
 
-    /** The book staff used on a nest of wild books (see {@link BookStaffItem}): up to max of them come out claimed by the player, in Follow. Returns how many. */
-    public int claimWild(ServerLevel level, net.minecraft.world.entity.player.Player player, int max) {
+    /** The book staff used on a nest of wild books (see {@link BookStaffItem}): up to max of them come out claimed by the player, in Follow, on the side clicked. Returns how many. */
+    public int claimWild(ServerLevel level, net.minecraft.world.entity.player.Player player, net.minecraft.core.Direction clicked, int max) {
         int claimed = 0;
+        BlockPos door = door(level, player, clicked);
         for (int i = books.size() - 1; i >= 0 && claimed < max; i--) {
             if (!wild(books.get(i))) continue;
-            BookEntity book = release(level, i, null);
+            BookEntity book = release(level, i, null, door);
             if (book == null) continue;
             book.claim(player);
             claimed++;
@@ -84,14 +85,21 @@ public final class BookNestBlockEntity extends BlockEntity {
         return claimed;
     }
 
-    /** Every book here (all one player's) to a mode; called to Follow, out they come to their owner. */
-    public void setModes(ServerLevel level, BookEntity.Mode to) {
+    /** Where books come out for a player who clicked the nest: the side clicked, if that is open, or else the open side facing them. */
+    private BlockPos door(ServerLevel level, net.minecraft.world.entity.player.Player player, net.minecraft.core.Direction clicked) {
+        BlockPos side = worldPosition.relative(clicked);
+        return clicked.getAxis().isHorizontal() && level.getBlockState(side).isAir() ? side : Nests.door(level, worldPosition, player);
+    }
+
+    /** Every book here (all one player's) to a mode; called to Follow, out they come to their owner, on the side clicked. */
+    public void setModes(ServerLevel level, net.minecraft.world.entity.player.Player player, net.minecraft.core.Direction clicked, BookEntity.Mode to) {
+        BlockPos door = door(level, player, clicked);
         for (CompoundTag tag : books) {
             BookEntity.setMode(tag, to, worldPosition);
             BookLedger.nested(level, worldPosition, tag);
         }
         setChanged();
-        if (to == BookEntity.Mode.FOLLOW) while (!books.isEmpty()) release(level, books.size() - 1, null);
+        if (to == BookEntity.Mode.FOLLOW) while (!books.isEmpty()) release(level, books.size() - 1, null, door);
     }
 
     /** Whether the book with this book id (see {@link BookLedger}) rests here. */
@@ -111,6 +119,28 @@ public final class BookNestBlockEntity extends BlockEntity {
             if (to == BookEntity.Mode.FOLLOW) release(level, i, null);
             return;
         }
+    }
+
+    /** Its disowned books (see {@link BookLedger#disown}) turn wild; with other claimed books here still, they leave, as the two never share a nest. */
+    void disown(ServerLevel level) {
+        boolean any = false;
+        for (CompoundTag tag : books) {
+            if (wild(tag)) continue;
+            java.util.UUID id = BookEntity.idOf(tag);
+            if (id == null || !BookLedger.takeDisowned(level.getServer(), id)) continue;
+            BookEntity.disown(tag);
+            any = true;
+        }
+        if (!any) return;
+        setChanged();
+        if (owner() == null) return;
+        for (int i = books.size() - 1; i >= 0; i--) if (wild(books.get(i))) release(level, i, null);
+    }
+
+    /** The book with this book id comes out, whatever its mode; null if it isn't here. */
+    BookEntity out(ServerLevel level, java.util.UUID id) {
+        for (int i = 0; i < books.size(); i++) if (id.equals(BookEntity.idOf(books.get(i)))) return release(level, i, null);
+        return null;
     }
 
     /** The modes of the player's books resting here (empty for anyone else's nest or wild books). */
@@ -135,6 +165,10 @@ public final class BookNestBlockEntity extends BlockEntity {
             // The last book has left (or it was placed empty): a plain bookshelf again.
             level.setBlockAndUpdate(pos, Blocks.BOOKSHELF.defaultBlockState());
             return;
+        }
+        if (BookLedger.anyDisowned(server.getServer())) {
+            nest.disown(server);
+            if (nest.books.isEmpty()) return;
         }
         // Its claimed books tell the ledger where they are (they may have travelled in it, picked up with Silk Touch).
         if (server.getGameTime() % 100 == 0) {
@@ -179,12 +213,20 @@ public final class BookNestBlockEntity extends BlockEntity {
         return true;
     }
 
-    /** One book (the one at index) comes out of the open face: after someone, or for a wander. */
+    /** One book (the one at index) comes out: after someone, on their side; a claimed one on its owner's side, if they are in this dimension; or out of any open face. */
     private BookEntity release(ServerLevel level, int index, LivingEntity after) {
+        if (index < 0 || index >= books.size()) return null;
+        java.util.UUID who = BookEntity.ownerOf(books.get(index));
+        var owner = who == null ? null : level.getServer().getPlayerList().getPlayer(who);
+        return release(level, index, after, after != null ? Nests.door(level, worldPosition, after.position())
+            : owner != null && owner.level() == level ? Nests.door(level, worldPosition, owner) : Nests.door(level, worldPosition));
+    }
+
+    /** One book comes out of this open face (null: there is none, so out of the shelf itself). */
+    private BookEntity release(ServerLevel level, int index, LivingEntity after, BlockPos door) {
         if (index < 0 || index >= books.size()) return null;
         CompoundTag tag = books.remove(index);
         setChanged();
-        BlockPos door = after != null ? Nests.door(level, worldPosition, after.position()) : Nests.door(level, worldPosition);
         Vec3 at = Vec3.atCenterOf(door != null ? door : worldPosition);
         BookEntity book = Compat.create(Content.bookType(), level, EntitySpawnReason.TRIGGERED);
         if (book == null) return null;

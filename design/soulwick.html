@@ -1,0 +1,536 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Soulwick · animation preview</title>
+<style>
+  :root { color-scheme: dark; --bg: #14110d; --panel: #1d1914; --line: #3a3226; --ink: #eadfc8; --dim: #a8997c; --gold: #5fd3ec; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.45 system-ui, sans-serif; display: grid; grid-template-columns: minmax(0, 1fr) 340px; height: 100vh; }
+  #view { position: relative; min-width: 0; }
+  canvas { width: 100%; height: 100%; display: block; touch-action: none; cursor: grab; }
+  aside { background: var(--panel); border-left: 1px solid var(--line); padding: 16px; overflow-y: auto; }
+  h1 { font-size: 20px; margin: 0 0 2px; }
+  h2 { font-size: 12px; text-transform: uppercase; letter-spacing: .08em; color: var(--dim); margin: 18px 0 6px; }
+  p, li { color: var(--dim); margin: 0 0 6px; }
+  ul { margin: 0; padding-left: 18px; }
+  .row { display: flex; flex-wrap: wrap; gap: 6px; }
+  button, select { font: inherit; color: var(--ink); background: #2a241b; border: 1px solid var(--line); border-radius: 6px; padding: 6px 10px; cursor: pointer; }
+  button[aria-pressed=true] { background: #17414d; border-color: var(--gold); color: #c4f4ff; }
+  #bar { position: absolute; left: 12px; right: 12px; bottom: 12px; background: rgba(20, 17, 13, .88); border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; display: grid; grid-template-columns: auto 1fr auto; gap: 10px; align-items: center; }
+  #bar input[type=range] { width: 100%; accent-color: var(--gold); }
+  #tick { font: 13px ui-monospace, monospace; color: var(--dim); min-width: 150px; text-align: right; }
+  #phase { position: absolute; left: 12px; top: 12px; background: rgba(20, 17, 13, .8); border: 1px solid var(--line); border-radius: 8px; padding: 6px 10px; font: 13px ui-monospace, monospace; color: #c4f4ff; }
+  label { display: flex; align-items: center; gap: 8px; color: var(--dim); margin: 6px 0; }
+  label select { margin-left: auto; }
+  kbd { font: 12px ui-monospace, monospace; border: 1px solid var(--line); border-radius: 4px; padding: 0 4px; }
+  @media (max-width: 900px) { body { grid-template-columns: 1fr; grid-template-rows: 60vh auto; height: auto; } aside { border-left: 0; border-top: 1px solid var(--line); } }
+</style>
+</head>
+<body>
+<div id="view">
+  <canvas id="c"></canvas>
+  <div id="phase"></div>
+  <div id="bar">
+    <button id="play" type="button">Pause</button>
+    <input id="scrub" type="range" min="0" max="100" step="0.05" value="0" aria-label="Timeline">
+    <span id="tick"></span>
+  </div>
+</div>
+<aside>
+  <h1>Soulwick</h1>
+  <p>The game's own model file and texture, moved by the same maths as the game's renderer. Drag to turn, wheel to zoom.</p>
+  <h2>Sequence</h2>
+  <div class="row" id="seqs"></div>
+  <h2>Playback</h2>
+  <label>Speed <select id="speed"><option value="0.1">0.1×</option><option value="0.25">0.25×</option><option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option></select></label>
+  <label>Ceiling <select id="ceil"><option value="3">3 blocks</option><option value="4" selected>4 blocks</option><option value="5">5 blocks</option><option value="6">6 blocks</option><option value="7">7 blocks</option></select></label>
+  <label>Look <select id="look"><option value="0.7">See-through (as in the game)</option><option value="1">Solid (to see detail)</option></select></label>
+  <label>Room light <select id="light"><option value="0.3">Dim (as the library)</option><option value="0.75">Bright (to see detail)</option></select></label>
+  <p><kbd>Space</kbd> play or pause · <kbd>←</kbd> <kbd>→</kbd> one tick · 20 ticks = 1 second</p>
+  <h2>What to check</h2>
+  <ul id="notes"></ul>
+  <h2>Stand-ins on this page</h2>
+  <ul>
+    <li>The room, the light and the grey-blue figure.</li>
+    <li>In the game it fades with distance: only seen within 5 blocks, clearest from 3.</li>
+  </ul>
+</aside>
+<script>
+'use strict';
+/*DATA*/const DATA = {"model":{"texture":"soulwick","size":[128,64],"parts":[{"name":"all","pivot":[0,24,0],"boxes":[],"children":[{"name":"body","pivot":[0,-17,0],"boxes":[],"children":[{"name":"chest","pivot":[0,0,0],"boxes":[{"uv":[46,17],"from":[-4,-6,-3],"size":[8,7,6]}],"children":[]},{"name":"robe_0","pivot":[0,-1,0],"boxes":[{"uv":[72,0],"from":[-5,0,-4],"size":[10,7,8],"faces":["down","west","north","east","south"]}],"children":[{"name":"robe_1","pivot":[0,4,0],"boxes":[{"uv":[0,31],"from":[-4,0,-3],"size":[8,7,6],"faces":["west","north","east","south"]}],"children":[{"name":"robe_2","pivot":[0,4.5,0],"boxes":[{"uv":[32,44],"from":[-3,0,-2],"size":[6,6,4],"faces":["west","north","east","south"]}],"children":[{"name":"robe_3","pivot":[0,4,0],"boxes":[{"uv":[26,54],"from":[-1.5,0,-1],"size":[3,5,2],"faces":["west","north","east","south"]}],"children":[]}]}]},{"name":"rag_0","pivot":[-3.6,4,-3.7],"boxes":[{"uv":[20,54],"from":[-1.5,0,0],"size":[3,7,0],"faces":["north"]}],"children":[]},{"name":"rag_1","pivot":[3.4,4,-3.8],"boxes":[{"uv":[84,44],"from":[-1.5,0,0],"size":[3,8,0],"faces":["north"]}],"children":[]},{"name":"rag_2","pivot":[-3.2,4,3.8],"boxes":[{"uv":[78,44],"from":[-1.5,0,0],"size":[3,9,0],"faces":["north"]}],"children":[]},{"name":"rag_3","pivot":[3.7,4,3.7],"boxes":[{"uv":[20,54],"from":[-1.5,0,0],"size":[3,7,0],"faces":["north"]}],"children":[]}]},{"name":"cape","pivot":[0,-5,4.2],"boxes":[{"uv":[0,54],"from":[-5,0,0],"size":[10,7,0],"faces":["south"]}],"children":[{"name":"cape_1","pivot":[0,7,0],"boxes":[{"uv":[52,44],"from":[-5,0,0],"size":[10,9,0],"faces":["south"]}],"children":[]}]},{"name":"mantle","pivot":[0,-6,0],"boxes":[{"uv":[0,17],"from":[-7,0,-4.5],"size":[14,5,9],"faces":["down","west","north","east","south"]},{"uv":[78,31],"from":[-5,-1.2,-4],"size":[10,2,8],"faces":["down","west","north","east","south"]}],"children":[]},{"name":"arm_l","pivot":[6,-4.5,0],"boxes":[{"uv":[62,31],"from":[-2,-1.5,-2],"size":[4,8,4]}],"children":[{"name":"fore_l","pivot":[0,5.5,0],"boxes":[{"uv":[74,17],"from":[-2.5,-0.5,-2.5],"size":[5,8,5],"faces":["down","west","north","east","south"]},{"uv":[90,44],"from":[-1,2,-1],"size":[2,5,2]}],"children":[{"name":"hand_l","pivot":[0,6.6,0],"boxes":[{"uv":[76,54],"from":[-1.5,0,-1],"size":[3,2,2]}],"children":[{"name":"finger_l0","pivot":[-1.1,1.6,-0.5],"boxes":[{"uv":[62,54],"from":[-0.5,0,-0.5],"size":[1,3,1]}],"children":[{"name":"claw_l0","pivot":[0,2.8,0],"boxes":[{"uv":[66,54],"from":[-0.5,0,-0.5],"size":[1,3,1]}],"children":[]}]},{"name":"finger_l1","pivot":[0,1.6,-0.6],"boxes":[{"uv":[52,54],"from":[-0.5,0,-0.5],"size":[1,4,1]}],"children":[{"name":"claw_l1","pivot":[0,3.8,0],"boxes":[{"uv":[66,54],"from":[-0.5,0,-0.5],"size":[1,3,1]}],"children":[]}]},{"name":"finger_l2","pivot":[1.1,1.6,-0.5],"boxes":[{"uv":[62,54],"from":[-0.5,0,-0.5],"size":[1,3,1]}],"children":[{"name":"claw_l2","pivot":[0,2.8,0],"boxes":[{"uv":[66,54],"from":[-0.5,0,-0.5],"size":[1,3,1]}],"children":[]}]},{"name":"finger_l3","pivot":[-1.4,1.6,0.6],"boxes":[{"uv":[86,54],"from":[-0.5,0,-0.5],"size":[1,2,1]}],"children":[{"name":"claw_l3","pivot":[0,1.8,0],"boxes":[{"uv":[66,54],"from":[-0.5,0,-0.5],"size":[1,3,1]}],"children":[]}]}]}]}]},{"name":"arm_r","pivot":[-6,-4.5,0],"boxes":[{"uv":[62,31],"from":[-2,-1.5,-2],"size":[4,8,4]}],"children":[{"name":"fore_r","pivot":[0,5.5,0],"boxes":[{"uv":[74,17],"from":[-2.5,-0.5,-2.5],"size":[5,8,5],"faces":["down","west","north","east","south"]},{"uv":[90,44],"from":[-1,2,-1],"size":[2,5,2]}],"children":[{"name":"hand_r","pivot":[0,6.6,0],"boxes":[{"uv":[76,54],"from":[-1.5,0,-1],"size":[3,2,2]}],"children":[{"name":"finger_r0","pivot":[-1.1,1.6,-0.5],"boxes":[{"uv":[62,54],"from":[-0.5,0,-0.5],"size":[1,3,1]}],"children":[{"name":"claw_r0","pivot":[0,2.8,0],"boxes":[{"uv":[66,54],"from":[-0.5,0,-0.5],"size":[1,3,1]}],"children":[]}]},{"name":"finger_r1","pivot":[0,1.6,-0.6],"boxes":[{"uv":[52,54],"from":[-0.5,0,-0.5],"size":[1,4,1]}],"children":[{"name":"claw_r1","pivot":[0,3.8,0],"boxes":[{"uv":[66,54],"from":[-0.5,0,-0.5],"size":[1,3,1]}],"children":[]}]},{"name":"finger_r2","pivot":[1.1,1.6,-0.5],"boxes":[{"uv":[62,54],"from":[-0.5,0,-0.5],"size":[1,3,1]}],"children":[{"name":"claw_r2","pivot":[0,2.8,0],"boxes":[{"uv":[66,54],"from":[-0.5,0,-0.5],"size":[1,3,1]}],"children":[]}]},{"name":"finger_r3","pivot":[1.4,1.6,0.6],"boxes":[{"uv":[86,54],"from":[-0.5,0,-0.5],"size":[1,2,1]}],"children":[{"name":"claw_r3","pivot":[0,1.8,0],"boxes":[{"uv":[66,54],"from":[-0.5,0,-0.5],"size":[1,3,1]}],"children":[]}]}]}]}]},{"name":"hood","pivot":[0,-6,0],"boxes":[],"children":[{"name":"cowl","pivot":[0,0,0],"boxes":[{"uv":[0,0],"from":[-5,-7,-5],"size":[10,8,9],"faces":["down","west","north","east","south"]},{"uv":[28,31],"from":[-4,-9.5,-5.6],"size":[8,3,9]},{"uv":[38,0],"from":[-4.5,-6.6,-4.6],"size":[9,7,8],"faces":["west","east","south"]},{"uv":[98,44],"from":[-2,-10.2,-7.4],"size":[4,3,4]}],"children":[{"name":"peak","pivot":[0,-6.5,3],"boxes":[{"uv":[0,44],"from":[-3,-2.4,-0.5],"size":[6,6,4]}],"children":[{"name":"peak_1","pivot":[0,0.5,3],"boxes":[{"uv":[20,44],"from":[-1.5,-1.5,-0.5],"size":[3,7,3]}],"children":[]}]}]},{"name":"hook","pivot":[0,-9,0],"boxes":[],"children":[{"name":"lamp","pivot":[0,9,0],"boxes":[{"uv":[94,17],"from":[-3,-7,-3],"size":[6,7,6]},{"uv":[36,54],"from":[-2,-9,-2],"size":[4,2,4]}],"children":[{"name":"loop","pivot":[0,0,0],"boxes":[{"uv":[90,54],"from":[-1.5,-11,0],"size":[3,2,0],"faces":["north"]},{"uv":[56,54],"from":[0,-11,-1.5],"size":[0,2,3],"faces":["west"]}],"children":[]},{"name":"links","pivot":[0,0,0],"boxes":[{"uv":[70,54],"from":[-1.5,-14,0],"size":[3,4,0],"faces":["north"]},{"uv":[72,44],"from":[0,-15,-1.5],"size":[0,6,3],"faces":["west"]}],"children":[]}]}]}]}]}]}]},"image":"data:image/png;base64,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","glow":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAIAAAABACAYAAADS1n9/AAABP0lEQVR4nO3ZP0rDYBgH4K/WQ2QJiAiCf6AgnsC7OAjas9jBwRt4AU/gJkJBHBycumRxEISiUCItrdba2qgpJunzQMmbj3xvCL+XZkgIAAAAACyFWiiBuNmKRnXn9CRZ1P642Yp+07/MCj0Aw+DewxtKfhLSvB7x2HBMWoZhWAnl0A+pMTxG34U2I/zx/d/dI5pzTeUUfQDGQ/lLOFP7xB+DNPWYddDKrOgDkEz55dan8/Uv/tO5V0Bx9INpj8LLGszwumRi/6z+yZQaAAAAAKqh0F8Dq65+dp5u7u0P6vub69A7OqzluZ7F6gKei4zWtnbCwcb6oH7pdsNDzusU3PHjU/r8mqZXvTTt13mvV+FrYOW16yE0eotbn8cr4B9d3t6FsLsdLkZ1zusAAAAAAAAAAAAAAAAAAAAAAIQyewPk28gq6FqSCAAAAABJRU5ErkJggg=="};/*END*/
+
+// ============================================================================================
+// Maths (column-major 4x4), and the game's own conventions: model space is pixels, y down, feet
+// at 24, front towards -z; a part is moved to its pivot, turned (z, then y, then x) and scaled.
+// ============================================================================================
+const M = {
+  mul(a, b) { const o = new Array(16); for (let c = 0; c < 4; c++) for (let r = 0; r < 4; r++) { let s = 0; for (let k = 0; k < 4; k++) s += a[k*4+r] * b[c*4+k]; o[c*4+r] = s; } return o; },
+  tr: (x, y, z) => [1,0,0,0, 0,1,0,0, 0,0,1,0, x,y,z,1],
+  sc: (x, y, z) => [x,0,0,0, 0,y,0,0, 0,0,z,0, 0,0,0,1],
+  rx(a) { const c = Math.cos(a), s = Math.sin(a); return [1,0,0,0, 0,c,s,0, 0,-s,c,0, 0,0,0,1]; },
+  ry(a) { const c = Math.cos(a), s = Math.sin(a); return [c,0,-s,0, 0,1,0,0, s,0,c,0, 0,0,0,1]; },
+  rz(a) { const c = Math.cos(a), s = Math.sin(a); return [c,s,0,0, -s,c,0,0, 0,0,1,0, 0,0,0,1]; },
+  persp(f, asp, n, fa) { const t = 1 / Math.tan(f / 2); return [t/asp,0,0,0, 0,t,0,0, 0,0,(fa+n)/(n-fa),-1, 0,0,2*fa*n/(n-fa),0]; },
+  // The model stood upright with its feet at 0, facing the viewer (+z).
+  upright: [1,0,0,0, 0,-1,0,0, 0,0,-1,0, 0,24,0,1],
+  pt: (m, x, y, z) => [m[0]*x+m[4]*y+m[8]*z+m[12], m[1]*x+m[5]*y+m[9]*z+m[13], m[2]*x+m[6]*y+m[10]*z+m[14]],
+};
+const rad = d => d * Math.PI / 180;
+const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
+const ease = t => { t = clamp(t); return t * t * (3 - 2 * t); };
+const lerp = (a, b, k) => a + (b - a) * k;
+
+// ============================================================================================
+// THE MOVEMENT. Everything from here to the next rule is written again, line for line, in
+// client/.../SoulwickRenderer.java (Model.setupAnim): change one, change the other. The showcase and
+// the wiki play this very code (tools/models.py copies it).
+// Angles are the game's own (radians on the parts), lengths are pixels, times are ticks.
+// ============================================================================================
+const NORMAL = 0, DRIFTING = 1, EMERGING = 2, RISING = 3, SETTLING = 4;
+const EMERGE_TICKS = 30, RISE_TICKS = 30, SETTLE_TICKS = 30, SLASH_TICKS = 14, SLASH_HIT = 6, DEATH_TICKS = 20;
+// Above its feet: the bottom of its chest, where the body hangs from. Above that: the neck. The lantern's height, its size in the hood, and its hook there above the neck.
+const CHEST = 17, NECK = 6, LAMP_HEIGHT = 9, LAMP_SMALL = 0.8, HOOK = 8.3;
+
+/** Up to 1 and a little past it before it rests there: cloth thrown open. */
+function over(t) { t = clamp(t); return ease(t) + Math.sin(t * Math.PI) * 0.16 * t; }
+/** 0 to 1 to 0: rises from a to b, holds, falls from c to d. */
+function swell(t, a, b, c, d) { return ease((t - a) / (b - a)) * (1 - ease((t - c) / (d - c))); }
+
+/**
+ * s: age, walkPos, walkSpeed, kind, kindTime, slash (ticks into the claw, or -1), aggro (0 to 1: how far roused
+ * to a hunt), hurt (1 just hit, down to 0), death (ticks since it died, 0 alive), headYaw and headPitch (degrees).
+ */
+function pose(P, s) {
+  const t = s.age / 20;
+  // ---- how far out of the lantern each piece is: 0 none of it, 1 all of it ----
+  let lift = 1, cowl = 1, robe = 1, arms = 1, unfurl = 1;
+  // bow: its hooded head bent down; reach: its arms thrown up at the ceiling; pour: how far the robe is drawn out long and thin; pool: how far it spreads on the floor.
+  let bow = 0, reach = 0, pour = 0, pool = 0, shake = 0, drop = 0;
+  let hang = false;
+  if (s.kind === DRIFTING) {
+    lift = cowl = robe = arms = unfurl = 0;
+    drop = 1; hang = true;
+  } else if (s.kind === EMERGING) {
+    // The lantern rattles; the hood opens out of it and lifts it off the floor, the robe pouring down under it; then the arms, and last the head comes up.
+    const u = s.kindTime / EMERGE_TICKS;
+    shake = Math.sin(s.kindTime * 2.6) * 9 * swell(u, 0, 0.06, 0.12, 0.3);
+    cowl = over((u - 0.1) / 0.32);
+    lift = over((u - 0.14) / 0.5);
+    robe = ease((u - 0.18) / 0.4);
+    arms = ease((u - 0.4) / 0.22);
+    unfurl = over((u - 0.52) / 0.44);
+    bow = swell(u, 0.12, 0.35, 0.62, 0.96);
+    pour = swell(u, 0.2, 0.4, 0.55, 0.9);
+    drop = Math.max(0, 1 - s.kindTime);
+  } else if (s.kind === RISING) {
+    // It gathers itself and throws its arms up; the lantern goes and drags the cloak up after it, thinner and thinner, into itself.
+    const u = s.kindTime / RISE_TICKS;
+    reach = swell(u, 0, 0.26, 0.5, 0.66);
+    arms = 1 - ease((u - 0.44) / 0.24);
+    robe = 1 - ease((u - 0.5) / 0.42);
+    cowl = 1 - ease((u - 0.62) / 0.32);
+    lift = 1 - ease((u - 0.3) / 0.66);
+    pour = swell(u, 0.16, 0.5, 0.95, 1.2);
+    hang = u > 0.94;
+    drop = ease((u - 0.85) / 0.13);
+  } else if (s.kind === SETTLING) {
+    // Its arms fold in and its head goes down; it sinks, the robe spreading on the floor, and the last of it is drawn in under the lantern.
+    const u = s.kindTime / SETTLE_TICKS;
+    unfurl = 1 - ease(u / 0.36);
+    arms = 1 - ease((u - 0.3) / 0.28);
+    lift = 1 - ease((u - 0.12) / 0.72);
+    robe = 1 - ease((u - 0.62) / 0.3);
+    cowl = 1 - ease((u - 0.68) / 0.31);
+    bow = swell(u, 0, 0.36, 0.6, 0.9);
+    pool = swell(u, 0.18, 0.56, 0.7, 0.94);
+  }
+  const live = Math.min(lift, 1) * Math.min(robe, 1) * (s.death > 0 ? Math.max(0, 1 - s.death / 4) : 1);
+
+  // ---- hovering ----
+  const walk = Math.min(1, s.walkSpeed * 2.2) * live, aggro = s.aggro * live;
+  // Two slow waves out of step, so it never quite repeats.
+  const waft = (Math.sin(t * 1.7) * 0.9 + Math.sin(t * 0.73 + 1) * 0.5) * live, breath = Math.sin(t * 1.7 - 0.7) * live;
+  const sway = Math.sin(t * 0.9) * live, glide = Math.sin(s.walkPos * 0.35) * walk;
+  let hover = 1.2 * live + waft, lean = 5 + walk * 13 + aggro * 7 + breath * 1.2, roll = sway * 1.5 + glide * 3.5, twist = glide * 4, ahead = 0;
+  let headX = -5 + s.headPitch * 0.7 - walk * 9 - aggro * 5 + breath * 1.5, headY = clamp(s.headYaw, -55, 55);
+  // Now and then its head tips slowly to one side and back, as if listening.
+  let headZ = sway * 2 + Math.sin(t * 0.31) * 13 * ease(Math.abs(Math.sin(t * 0.31)) * 2.6 - 1.4) * (1 - aggro) * live - glide * 3;
+
+  // ---- the arms: carried bent in front of it, hands hanging; hunting, they come up and reach. Degrees, forward negative, for the right (R) and the left (L). ----
+  const wave = Math.sin(t * 1.7 - 1.2) * live, waveL = Math.sin(t * 1.7 - 1.9) * live;
+  let armR = -14 + wave * 3 + walk * 18 * (1 - aggro) - aggro * 62 + glide * 7, armL = -14 + waveL * 3 + walk * 18 * (1 - aggro) - aggro * 52 - glide * 7;
+  let outR = 9 + breath * 2 + aggro * 5, outL = 9 + breath * 2 + aggro * 5;
+  let foreR = -58 + wave * 5 + walk * 26 * (1 - aggro) + aggro * 28, foreL = -58 + waveL * 5 + walk * 26 * (1 - aggro) + aggro * 16;
+  let handR = 46 - wave * 7 - walk * 20 * (1 - aggro) - aggro * 62, handL = 46 - waveL * 7 - walk * 20 * (1 - aggro) - aggro * 62;
+  // How far the fingers are hooked in towards the palm (degrees a joint), and spread.
+  let curl = 20 + aggro * 12, splay = 5 + aggro * 9;
+
+  // ---- the robe: how far it trails (degrees a length), and how hard the ripple runs down it ----
+  let trail = walk * 14 + aggro * 2, ripple = 3.5 + walk * 3, whip = 0, flare = 0;
+
+  // ---- the claw: it rears up with both arms wide, holds a moment, and tears down and across, the right a moment before the left ----
+  if (s.slash >= 0) {
+    const q = s.slash, rear = ease(q / (SLASH_HIT - 2)), back = ease((q - SLASH_HIT - 2) / (SLASH_TICKS - SLASH_HIT - 2));
+    const cutR = ease((q - SLASH_HIT + 2) / 2.4), cutL = ease((q - SLASH_HIT + 1.2) / 2.4), cut = (cutR + cutL) / 2;
+    const claw = (rest, up, down, c) => lerp(lerp(lerp(rest, up, rear), down, c), rest, back);
+    armR = claw(armR, -158, -34, cutR); armL = claw(armL, -158, -40, cutL);
+    // (Over its head, a negative angle is the one that leans outwards.)
+    outR = claw(outR, -36, -26, cutR); outL = claw(outL, -36, -26, cutL);
+    foreR = claw(foreR, -48, -14, cutR); foreL = claw(foreL, -48, -14, cutL);
+    handR = claw(handR, -38, 12, cutR); handL = claw(handL, -38, 12, cutL);
+    curl = claw(curl, 16, 30, cut); splay = claw(splay, 20, 6, cut);
+    lean = claw(lean, -13, 27, cut); headX = claw(headX, 12, -20, cut); headZ *= 1 - rear;
+    hover = claw(hover, hover + 3, hover - 1.5, cut); ahead = claw(0, -2, 5, cut);
+    twist = claw(twist, 0, 0, cut) + 11 * Math.sin(clamp((q - SLASH_HIT + 2) / 4) * Math.PI);
+    // The robe swings forward under it as it rears, and is flung out behind by the lunge.
+    trail = claw(trail, -7, 15, ease((q - SLASH_HIT + 1) / 3)); whip = 7 * Math.sin((q - SLASH_HIT) * 0.9) * back * (1 - back) * 4;
+  }
+  // ---- hit: thrown back, arms flung open ----
+  if (s.hurt > 0) {
+    const h = s.hurt * s.hurt * live;
+    lean -= 20 * h; headX -= 16 * h; headZ += 12 * h; ahead -= 2.5 * h;
+    outR += 24 * h; outL += 24 * h; foreR += 22 * h; foreL += 22 * h; splay += 12 * h; trail -= 9 * h; flare += 0.12 * h;
+  }
+
+  // ---- coming out, going back in ----
+  const fold = 1 - unfurl;
+  // Tucked: arms crossed over its chest, elbows shut, fingers closed.
+  armR = lerp(armR, -26, fold); armL = lerp(armL, -20, fold); foreR = lerp(foreR, -98, fold); foreL = lerp(foreL, -104, fold);
+  outR = lerp(outR, -24, fold); outL = lerp(outL, -24, fold); handR = lerp(handR, 40, fold); handL = lerp(handL, 40, fold); curl = lerp(curl, 55, clamp(fold));
+  headX += 34 * bow; lean += 9 * bow;
+  if (reach > 0) {
+    armR = lerp(armR, -168, reach); armL = lerp(armL, -168, reach); foreR = lerp(foreR, -10, reach); foreL = lerp(foreL, -10, reach);
+    outR = lerp(outR, -20, reach); outL = lerp(outL, -20, reach); handR = lerp(handR, -8, reach); handL = lerp(handL, -8, reach); splay += 10 * reach; curl *= 1 - reach;
+    headX = lerp(headX, -30, reach); lean = lerp(lean, -4, reach);
+  }
+  let dead = 0, fall = 0;
+  if (s.death > 0) {
+    // It throws its head back and its arms wide; then nothing holds the cloak up any more, and it drops round the lantern.
+    const q = s.death, gasp = swell(q, 0, 4, 6, 12);
+    dead = ease(q / 4); fall = clamp((q - 5) / 9); fall *= fall;
+    lean = lerp(lean, -14 * gasp + 4 * fall, dead); headX = lerp(headX, -26 * gasp + 38 * fall, dead); headZ = lerp(headZ, 9 * fall, dead);
+    armR = lerp(armR, -70 * gasp - 10 - 62 * fall, dead); armL = lerp(armL, -64 * gasp - 10 - 66 * fall, dead); outR = lerp(outR, 62 * gasp + 26 * fall, dead); outL = lerp(outL, 62 * gasp + 26 * fall, dead);
+    foreR = lerp(foreR, -20, dead); foreL = lerp(foreL, -20, dead); handR = lerp(handR, -20 * gasp + 30 * fall, dead); handL = lerp(handL, -20 * gasp + 30 * fall, dead);
+    curl = lerp(curl, 8, dead); splay = lerp(splay, 16 * gasp + 4, dead); hover += 2.5 * gasp * (1 - fall); pool = fall; trail *= 1 - dead;
+  }
+  // Nothing may be turned while only the lantern is left: it stands straight, as the block does.
+  const turned = Math.min(1, Math.min(lift, cowl) * 3);
+  lean *= turned; roll *= turned; twist *= turned; headX *= turned; headY *= turned; headZ *= turned;
+
+  // ---- the figure: its body hangs at its chest's height, or low enough that the lantern in its hood stands on the floor ----
+  const high = lerp(lerp(-NECK, CHEST, lift), 4, fall) + hover;
+  // No robe below the floor: there is none until there is room under the neck for it.
+  if (s.kind !== RISING) robe *= ease((high + NECK - 1) / 7);
+  const lampOff = lerp(0, LAMP_HEIGHT * LAMP_SMALL - HOOK, Math.min(1, lift)) + drop;
+  P.all.x = 0; P.all.y = 24; P.all.z = 0;
+  P.body.y = -high; P.body.z = -ahead;
+  P.body.xRot = rad(lean); P.body.yRot = rad(twist); P.body.zRot = rad(roll);
+  // Every piece grows from the neck, so the hood never parts from the rest.
+  scale(P.chest, robe); P.chest.y = -NECK * (1 - robe);
+  // ---- the hood, and the lantern swinging from its hook a little behind every move ----
+  P.hood.xRot = rad(headX - lean * 0.6); P.hood.yRot = rad(headY); P.hood.zRot = rad(headZ);
+  scale(P.cowl, lerp(0.3, 1, cowl)); P.cowl.visible = cowl > 0.15;
+  P.peak.xRot = rad(-6 + breath * 3 + walk * 14 + bow * 22 + trail * 0.6 + whip); P.peak.yRot = rad(-headY * 0.15 - glide * 5);
+  P.peak_1.xRot = rad(-10 + Math.sin(t * 1.7 - 1.6) * 5 * live + walk * 22 + bow * 26 + trail + whip * 1.5); P.peak_1.yRot = rad(-headY * 0.2 - glide * 8);
+  const lampSize = lerp(1, LAMP_SMALL, Math.min(1, lift));
+  P.hook.y = -(LAMP_HEIGHT * lampSize + lampOff); P.hook.z = -0.6 * Math.min(1, lift);
+  P.hook.xRot = rad((-headX * 0.35 - lean * 0.25 + Math.sin(t * 2.3) * 3 * live + trail * 0.35 + whip) * turned);
+  P.hook.zRot = rad((-headZ * 0.8 - roll + Math.sin(t * 1.9 + 0.6) * 3.5 * live - glide * 6) * turned + shake);
+  P.lamp.y = LAMP_HEIGHT * lampSize;
+  P.lamp.xScale = P.lamp.yScale = P.lamp.zScale = lampSize;
+  P.loop.yRot = P.links.yRot = rad(45);
+  // The handle goes as the lantern is taken up into the hood, which has no room for it.
+  scale(P.loop, hang ? 0 : 1 - Math.min(1, lift * 2)); P.links.visible = hang;
+
+  // ---- the robe: four lengths, each a beat behind the one above. It is only as long as there is room under it, unless it is being drawn up. ----
+  const seat = -NECK + 5 * robe, room = s.kind === RISING ? 1 : clamp((high - seat - 0.6) / (CHEST + 0.4), 0.05, 1.3), wide = (1 + 0.22 * pool + flare) * (1 - 0.3 * pour);
+  const length = Math.min(room, 1.25) * (s.kind === RISING ? 1 + 0.3 * pour : 1);
+  P.robe_0.visible = robe > 0.02;
+  P.robe_0.xScale = P.robe_0.zScale = Math.max(0.02, robe * wide); P.robe_0.yScale = Math.max(0.02, Math.min(1, robe * 1.4) * length);
+  P.robe_0.y = seat;
+  // Upright under a leaning body, but for what trails.
+  P.robe_0.xRot = rad((-lean * 0.75 + trail * 0.5 + Math.sin(t * 1.7) * ripple * 0.3 * live) * (1 - pool)); P.robe_0.zRot = rad(-roll * 0.6 + Math.sin(t * 1.1) * 1.5 * live);
+  for (let i = 1; i < 4; i++) {
+    const r = P['robe_' + i], late = i * 0.85;
+    r.xRot = rad((trail + whip + Math.sin(t * 2.1 - late) * ripple * live) * (1 - pool));
+    r.zRot = rad((Math.sin(t * 1.4 - late) * ripple * 0.9 * live - Math.sin(s.walkPos * 0.35 - late) * 5 * walk) * (1 - pool));
+  }
+  for (let i = 0; i < 4; i++) {
+    // The rags hang off the corners: two in front, two behind, each to its own time.
+    const r = P['rag_' + i], front = i < 2 ? -1 : 1;
+    r.xRot = rad(front * 5 + trail * 1.2 + whip + front * 20 * pool + Math.sin(t * 2.4 - i * 1.7) * (4 + walk * 4) * live);
+    r.yScale = 1 - 0.7 * pool;
+    r.zRot = rad((i % 2 === 0 ? 1 : -1) * (4 + 12 * pool) + Math.sin(t * 1.8 - i * 2.1) * 4 * live);
+  }
+  // ---- the mantle breathes; the cape hangs down its back, and lifts as it goes ----
+  scale(P.mantle, robe);
+  P.mantle.yScale *= 1 + breath * 0.03; P.mantle.xRot = rad(-lean * 0.15);
+  scale(P.cape, robe);
+  P.cape.y = robe - NECK; P.cape.z = 4.2 * robe;
+  P.cape.xRot = rad(5 - lean * 0.5 + walk * 9 + trail * 0.35 + whip + pool * 22 + Math.sin(t * 1.7 - 0.8) * 2.5 * live);
+  P.cape_1.xRot = rad(-2 + walk * 5 + trail * 0.5 + whip * 1.4 + pool * 30 + Math.sin(t * 1.7 - 1.7) * (4 + walk * 5) * live);
+  P.cape_1.zRot = rad(-glide * 5 + Math.sin(t * 1.1 - 1) * 2 * live);
+
+  // ---- arms and fingers ----
+  limb(P, 'r', -1, armR - lean * 0.5, outR, foreR, handR, arms, robe);
+  limb(P, 'l', 1, armL - lean * 0.5, outL, foreL, handL, arms, robe);
+  for (let side = 0; side < 2; side++) for (let i = 0; i < 4; i++) {
+    const n = (side === 0 ? 'r' : 'l') + i, thumb = i === 3;
+    // They stir one after another, always.
+    const stir = Math.sin(t * 2.6 - i * 0.8 - side * 1.3) * (6 + aggro * 5) * live;
+    P['finger_' + n].xRot = rad(thumb ? 28 : curl * 0.6 + stir);
+    P['finger_' + n].zRot = rad(thumb ? (side === 0 ? -30 : 30) : (1 - i) * splay);
+    P['claw_' + n].xRot = rad(thumb ? 14 : curl * 1.3 + stir * 0.8);
+  }
+}
+/** One arm: out is away from the body; side is -1 for its right. */
+function limb(P, name, side, arm, out, fore, hand, size, seat) {
+  const a = P['arm_' + name];
+  scale(a, size);
+  a.x = side * 6 * seat; a.y = 1.5 * seat - NECK;
+  a.xRot = rad(arm); a.zRot = rad(-side * out);
+  P['fore_' + name].xRot = rad(fore);
+  P['hand_' + name].xRot = rad(hand);
+}
+function scale(p, g) { p.visible = g > 0.02; p.xScale = p.yScale = p.zScale = g; }
+/** How bright its lantern burns, 0 to 1: it gutters a little always, flares as it strikes, and goes out as it dies. */
+function burn(s) {
+  const t = s.age / 20, gutter = 0.88 + Math.sin(t * 7.3) * 0.05 + Math.sin(t * 11.9 + 1) * 0.05;
+  if (s.death > 0) return Math.max(0, 1 - s.death / 14) * (Math.sin(s.death * 2.1) > -0.3 ? 1 : 0.35);
+  return clamp(gutter - s.hurt * 0.5 * Math.abs(Math.sin(s.age * 1.9)) + (s.slash >= 0 ? 0.12 : 0));
+}
+// ============================================================================================
+// End of the movement.
+// ============================================================================================
+
+// ---------- WebGL ----------
+const canvas = document.getElementById('c');
+const gl = canvas.getContext('webgl', { antialias: true, alpha: false });
+const sh = (type, src) => { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) console.error(gl.getShaderInfoLog(s)); return s; };
+const prog = gl.createProgram();
+gl.attachShader(prog, sh(gl.VERTEX_SHADER, `attribute vec3 p; attribute vec2 uv; attribute float l; attribute vec3 col;
+uniform mat4 vp, mm; varying vec2 v; varying float w; varying vec3 wp, c;
+void main(){ vec4 q = mm * vec4(p, 1.0); wp = q.xyz; v = uv; w = l; c = col; gl_Position = vp * q; }`));
+gl.attachShader(prog, sh(gl.FRAGMENT_SHADER, `precision highp float; varying vec2 v; varying float w; varying vec3 wp, c;
+uniform sampler2D t; uniform vec3 lamp; uniform float amb, unlit, lampLight, alpha;
+void main(){ vec4 k = texture2D(t, v); if (k.a < 0.02) discard;
+  if (unlit > 0.5) { gl_FragColor = vec4(k.rgb, k.a * alpha); return; }
+  float d = distance(wp, lamp); vec3 L = lampLight * vec3(0.72, 0.93, 1.0) / (1.0 + d * d / 500.0);
+  gl_FragColor = vec4(k.rgb * c * w * (amb + L), alpha); }`));
+gl.linkProgram(prog); gl.useProgram(prog);
+const loc = {}; for (const a of ['p', 'uv', 'l', 'col']) loc[a] = gl.getAttribLocation(prog, a);
+for (const u of ['vp', 'mm', 't', 'lamp', 'amb', 'unlit', 'lampLight', 'alpha']) loc[u] = gl.getUniformLocation(prog, u);
+gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+function texture(source) {
+  const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, source);
+  for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.NEAREST], [gl.TEXTURE_MAG_FILTER, gl.NEAREST], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v);
+  return t;
+}
+const white = (() => { const c = document.createElement('canvas'); c.width = c.height = 1; const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, 1, 1); return texture(c); })();
+const STRIDE = 36;
+function buffer(v) { const b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(v), gl.STATIC_DRAW); return { b, n: v.length / 9 }; }
+function drawBuffer(buf, mm) {
+  if (!buf.n) return;
+  gl.uniformMatrix4fv(loc.mm, false, new Float32Array(mm));
+  gl.bindBuffer(gl.ARRAY_BUFFER, buf.b);
+  for (const [a, size, offset] of [[loc.p, 3, 0], [loc.uv, 2, 12], [loc.l, 1, 20], [loc.col, 3, 24]]) { gl.enableVertexAttribArray(a); gl.vertexAttribPointer(a, size, gl.FLOAT, false, STRIDE, offset); }
+  gl.drawArrays(gl.TRIANGLES, 0, buf.n);
+}
+
+// ---------- the model, built from the file as the game builds it (ModelPart.Cube): which corners, which rectangle of the texture ----------
+function build(model) {
+  const [tw, th] = model.size, parts = {};
+  function make(part) {
+    const v = [];
+    for (const { uv: [u, t], from: [x0, y0, z0], size: [w, h, d], faces: only } of part.boxes) {
+      const x1 = x0 + w, y1 = y0 + h, z1 = z0 + d;
+      const c = [[x0,y0,z0], [x1,y0,z0], [x1,y1,z0], [x0,y1,z0], [x0,y0,z1], [x1,y0,z1], [x1,y1,z1], [x0,y1,z1]];
+      const faces = [
+        [[5, 4, 0, 1], u + d, t, u + d + w, t + d, 1.0],
+        [[2, 3, 7, 6], u + d + w, t + d, u + d + w + w, t, 0.5],
+        [[0, 4, 7, 3], u, t + d, u + d, t + d + h, 0.6],
+        [[1, 0, 3, 2], u + d, t + d, u + d + w, t + d + h, 0.8],
+        [[5, 1, 2, 6], u + d + w, t + d, u + d + w + d, t + d + h, 0.6],
+        [[4, 5, 6, 7], u + d + w + d, t + d, u + d + w + d + w, t + d + h, 0.8],
+      ];
+      const names = ['down', 'up', 'west', 'north', 'east', 'south'];
+      for (const [n, [corners, u0, v0, u1, v1, light]] of faces.entries()) {
+        if (only && !only.includes(names[n])) continue;
+        const at = [[u1, v0], [u0, v0], [u0, v1], [u1, v1]];
+        for (const i of [0, 1, 2, 0, 2, 3]) v.push(...c[corners[i]], at[i][0] / tw, at[i][1] / th, only ? 0.85 : light, 1, 1, 1);
+      }
+    }
+    const node = { name: part.name, home: [...part.pivot], x: 0, y: 0, z: 0, xRot: 0, yRot: 0, zRot: 0, xScale: 1, yScale: 1, zScale: 1, visible: true, v, kids: part.children.map(make) };
+    return parts[part.name] = node;
+  }
+  return { roots: model.parts.map(make), parts };
+}
+function reset(parts) { for (const n of Object.values(parts)) { [n.x, n.y, n.z] = n.home; n.xRot = n.yRot = n.zRot = 0; n.xScale = n.yScale = n.zScale = 1; n.visible = true; } }
+function drawPart(n, parent, into) {
+  if (!n.visible) return;
+  let m = M.mul(parent, M.tr(n.x, n.y, n.z));
+  m = M.mul(M.mul(M.mul(m, M.rz(n.zRot)), M.ry(n.yRot)), M.rx(n.xRot));
+  m = M.mul(m, M.sc(n.xScale, n.yScale, n.zScale));
+  n.m = m;
+  for (let i = 0; i < n.v.length; i += 54) {
+    const face = [];
+    for (let j = 0; j < 54; j += 9) face.push(...M.pt(m, n.v[i + j], n.v[i + j + 1], n.v[i + j + 2]), ...n.v.slice(i + j + 3, i + j + 9));
+    into.push(face);
+  }
+  for (const k of n.kids) drawPart(k, m, into);
+}
+
+// ---------- the room and the figure: plain coloured boxes ----------
+function boxes(list) {
+  const v = [];
+  for (const [x0, y0, z0, w, h, d, [r, g, b], only] of list) {
+    const x1 = x0 + w, y1 = y0 + h, z1 = z0 + d;
+    const F = [[[x0,y0,z1],[x1,y0,z1],[x1,y1,z1],[x0,y1,z1], 0.8], [[x1,y0,z0],[x0,y0,z0],[x0,y1,z0],[x1,y1,z0], 0.8], [[x0,y0,z0],[x0,y0,z1],[x0,y1,z1],[x0,y1,z0], 0.6],
+      [[x1,y0,z1],[x1,y0,z0],[x1,y1,z0],[x1,y1,z1], 0.6], [[x0,y1,z1],[x1,y1,z1],[x1,y1,z0],[x0,y1,z0], 1.0], [[x0,y0,z0],[x1,y0,z0],[x1,y0,z1],[x0,y0,z1], 0.5]];
+    // A box may name the one face it shows (the ceiling its underside, so that it never hides the room from above).
+    for (const [n, [a, b2, c, e, light]] of F.entries()) if (only === undefined || only === n) for (const p of [a, b2, c, a, c, e]) v.push(...p, 0, 0, light, r / 255, g / 255, b / 255);
+  }
+  return buffer(v);
+}
+function room(ceiling) {
+  const list = [], H = ceiling * 16;
+  for (let x = -8; x < 8; x++) for (let z = -4; z < 10; z++) list.push([x * 16, -16, z * 16, 16, 16, 16, (x + z) & 1 ? [216, 203, 155] : [206, 192, 144]]);   // sandstone floor
+  for (let x = -8; x < 8; x++) for (let z = -4; z < 10; z++) list.push([x * 16, H, z * 16, 16, 8, 16, (x + z) & 1 ? [196, 179, 123] : [186, 168, 113], 5]);  // birch ceiling
+  const books = [[122, 43, 34], [47, 93, 58], [45, 74, 120], [138, 106, 37], [91, 51, 32], [107, 47, 106]];
+  let n = 7;
+  for (let x = -8; x < 8; x++) for (let y = 0; y < ceiling; y++) {   // a wall of shelves behind
+    list.push([x * 16, y * 16, -64 - 16, 16, 16, 16, [156, 123, 74]]);
+    for (const row of [2, 9]) for (let i = 0; i < 7; i++) { n = (n * 1103515245 + 12345) >>> 0; list.push([x * 16 + 1 + i * 2, y * 16 + row, -64 - 0.5, 2, 4 + (n >>> 8) % 3, 0.6, books[(n >>> 16) % 6]]); }
+  }
+  return boxes(list);
+}
+const figure = boxes([[-2, 0, -2, 4, 12, 4, [55, 64, 110]], [2 - 4 + 2, 0, -2, 0, 0, 0, [0, 0, 0]], [-4, 0, -2, 4, 12, 4, [55, 64, 110]], [0, 0, -2, 4, 12, 4, [50, 58, 100]],
+  [-4, 12, -2, 8, 12, 4, [63, 143, 138]], [-8, 12, -2, 4, 12, 4, [185, 138, 106]], [4, 12, -2, 4, 12, 4, [185, 138, 106]], [-4, 24, -4, 8, 8, 8, [185, 138, 106]], [-4, 30, -4.2, 8, 2, 8.4, [74, 50, 30]]]);
+const chainStub = boxes([[-1, 0, -1, 2, 16, 2, [62, 68, 83]]]);
+
+// ---------- the sequences: what the server would be doing, tick by tick ----------
+const base = () => ({ age: 0, walkPos: 0, walkSpeed: 0, kind: NORMAL, kindTime: 0, slash: -1, aggro: 0, hurt: 0, death: 0, headYaw: 0, headPitch: 0 });
+const DRIFT = 0.08 * 16;   // pixels a tick
+const SEQ = {
+  Wake: { length: w => 15 + (w.ceiling - 1) * 16 / DRIFT + EMERGE_TICKS + 40,
+    notes: ['It drifts down slowly as the lantern, then rattles on the floor for a moment.', 'The hood opens out of the lantern and lifts it; the robe pours down under it.', 'Arms come out crossed over the chest and unfold; the head comes up last.', 'Same 30 ticks as before, so the game plays the same.'],
+    at(q, w) {
+      const s = base(), top = w.ceiling * 16 - 16, down = 15 + top / DRIFT;
+      if (q < down) { s.kind = DRIFTING; w.y = q < 15 ? top : top - (q - 15) * DRIFT; w.phase = q < 15 ? 'asleep' : 'DRIFTING'; }
+      else if (q < down + EMERGE_TICKS) { s.kind = EMERGING; s.kindTime = q - down; w.phase = `EMERGING · tick ${s.kindTime.toFixed(1)} of ${EMERGE_TICKS} · cannot be hurt`; }
+      else w.phase = 'awake';
+      return s;
+    } },
+  Idle: { length: () => 400, notes: ['Never still, never quite repeating: hover, robe, fingers and lantern each keep their own time.', 'Now and then the head tips slowly to one side, as if listening.', 'The lantern swings from a hook in the hood.'],
+    at(q) { const s = base(); s.headYaw = Math.sin(q / 29) * 30; return s; } },
+  Drift: { turn: -58, length: () => 200, notes: ['Leans into it; robe, cape and hood point stream behind, each length a beat later than the last.'],
+    at(q, w) { const s = base(); s.walkSpeed = 0.42; s.walkPos = q * 0.42; w.figure = [60, 0, -30]; w.phase = 'roaming'; return s; } },
+  Hunt: { turn: -58, length: () => 160, notes: ['New: once it has seen prey its arms come up and reach.'],
+    at(q, w) { const s = base(); s.walkSpeed = 0.42; s.walkPos = q * 0.42; w.figure = [60, 0, -30]; s.aggro = ease((q - 20) / 10) * (1 - ease((q - 145) / 10)); w.phase = s.aggro > 0.5 ? 'after prey' : 'roaming'; return s; } },
+  Claw: { turn: -62, length: () => 44, notes: [`Rears up, holds a beat, tears down and across: right first, then left. Lands on tick ${SLASH_HIT} of ${SLASH_TICKS}, as before.`],
+    at(q, w) { const s = base(), a = q - 14; s.aggro = 1; s.slash = a >= 0 && a < SLASH_TICKS ? a : -1; w.figure = [0, 0, 28]; w.figureYaw = 180; w.phase = s.slash < 0 ? 'in reach' : a < SLASH_HIT - 2 ? 'CLAW · rearing up' : a < SLASH_HIT + 2 ? 'CLAW · the blow' : 'CLAW · recovering'; return s; } },
+  Hurt: { length: () => 50, notes: ['Thrown back, arms open; the lantern stutters.'],
+    at(q, w) { const s = base(), a = q - 10; s.aggro = 1; s.hurt = a >= 0 && a < 10 ? 1 - a / 10 : 0; w.phase = s.hurt ? 'hit' : ''; return s; } },
+  Death: { length: () => 50, notes: ['Before, it only faded. Now it throws its head back, the cloak drops round the lantern, and the light goes out as it fades.'],
+    at(q, w) { const s = base(); s.death = clamp(q - 10, 0, DEATH_TICKS); w.phase = s.death ? `dying · tick ${s.death.toFixed(1)} of ${DEATH_TICKS}` : ''; return s; } },
+  'Go back': { length: () => 20 + RISE_TICKS + 25, notes: ['Throws its arms up at the ceiling; the lantern goes up and drags the cloak after it, into itself.', 'The last frame must be the hanging lantern exactly.'],
+    at(q, w) {
+      const s = base(), top = w.ceiling * 16 - 16;
+      if (q < 20) w.phase = 'under a ceiling that will do';
+      else if (q < 20 + RISE_TICKS) { s.kind = RISING; s.kindTime = q - 20; w.y = top * s.kindTime / RISE_TICKS; w.phase = `RISING · tick ${s.kindTime.toFixed(1)} of ${RISE_TICKS} · cannot be hurt`; }
+      else { s.kind = DRIFTING; w.y = top; w.phase = 'asleep: the lantern block again'; }
+      return s;
+    } },
+  Settle: { length: () => 20 + SETTLE_TICKS + 25, notes: ['Arms fold in, the head bows, the robe spreads on the floor and is drawn in under the lantern.'],
+    at(q, w) { const s = base(); if (q >= 20) { s.kind = SETTLING; s.kindTime = Math.min(SETTLE_TICKS, q - 20); w.phase = `SETTLING · tick ${s.kindTime.toFixed(1)} of ${SETTLE_TICKS}`; } return s; } },
+};
+
+// ---------- the page ----------
+const view = { turn: -32, tilt: 8, zoom: 1, focus: 0 };
+const bare = new URLSearchParams(location.search).has('bare');   // the mob alone, for checking by script
+let figures, model, image, glow, rooms = {}, seq = 'Wake', tick = 0, playing = true, last = 0;
+const el = id => document.getElementById(id), speed = el('speed'), ceil = el('ceil'), light = el('light'), look = el('look'), scrub = el('scrub');
+for (const name of Object.keys(SEQ)) {
+  const b = document.createElement('button'); b.type = 'button'; b.textContent = name; b.dataset.seq = name;
+  b.onclick = () => choose(name); el('seqs').append(b);
+}
+function choose(name) {
+  seq = name; tick = 0; playing = true; el('play').textContent = 'Pause';
+  view.turn = SEQ[name].turn ?? -32; view.tilt = 8; view.zoom = SEQ[name].zoom ?? 1; view.focus = SEQ[name].focus ?? 0;
+  for (const b of el('seqs').children) b.setAttribute('aria-pressed', b.dataset.seq === name);
+  el('notes').innerHTML = SEQ[name].notes.map(n => `<li>${n}</li>`).join('');
+}
+el('play').onclick = () => { playing = !playing; el('play').textContent = playing ? 'Pause' : 'Play'; };
+scrub.oninput = () => { tick = +scrub.value; playing = false; el('play').textContent = 'Play'; };
+addEventListener('keydown', e => {
+  if (e.target.tagName === 'SELECT') return;
+  if (e.code === 'Space') { e.preventDefault(); el('play').click(); }
+  if (e.code === 'ArrowRight' || e.code === 'ArrowLeft') { e.preventDefault(); playing = false; el('play').textContent = 'Play'; tick = Math.max(0, Math.round(tick) + (e.code === 'ArrowRight' ? 1 : -1)); }
+});
+let drag = null;
+canvas.addEventListener('pointerdown', e => { drag = [e.clientX, e.clientY]; canvas.setPointerCapture(e.pointerId); });
+canvas.addEventListener('pointerup', () => { drag = null; });
+canvas.addEventListener('pointermove', e => { if (!drag) return; view.turn += (e.clientX - drag[0]) * 0.5; view.tilt = clamp(view.tilt + (e.clientY - drag[1]) * 0.4, -80, 89); drag = [e.clientX, e.clientY]; });
+canvas.addEventListener('wheel', e => { e.preventDefault(); view.zoom = clamp(view.zoom * Math.exp(-e.deltaY * 0.0015), 0.4, 5); }, { passive: false });
+
+function frame(ms) {
+  requestAnimationFrame(frame);
+  const world = { ceiling: +ceil.value, y: 0, figure: [44, 0, 20], figureYaw: -60, phase: '', open: false };
+  const length = SEQ[seq].length(world);
+  if (playing) tick += (ms - last) / 50 * +speed.value;
+  last = ms;
+  if (tick >= length) tick = playing ? tick % length : length - 0.001;
+  render(tick, world);
+  scrub.max = length; if (document.activeElement !== scrub || playing) scrub.value = tick;
+  el('tick').textContent = `tick ${tick.toFixed(1)} / ${length} · ${(tick / 20).toFixed(2)} s`;
+  el('phase').textContent = seq + (world.phase ? ' · ' + world.phase : '');
+}
+/** Draws one moment of the current sequence. */
+function render(q, world) {
+  const s = SEQ[seq].at(q, world); s.age = q;
+  const w = Math.round(canvas.clientWidth * devicePixelRatio), h = Math.round(canvas.clientHeight * devicePixelRatio);
+  if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
+  gl.viewport(0, 0, w, h); gl.clearColor(0.05, 0.04, 0.03, 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+  const H = world.ceiling * 16, far = (150 + H * 0.9) * (w < h ? h / w : 1) / view.zoom;
+  let vp = M.mul(M.persp(rad(35), w / h, 2, 3000), M.tr(0, 0, -far));
+  vp = M.mul(M.mul(M.mul(vp, M.rx(rad(view.tilt))), M.ry(rad(view.turn))), M.tr(0, -H * 0.45, -view.focus));
+  reset(model.parts); pose(model.parts, s);
+  const mob = M.mul(M.tr(0, world.y, 0), M.upright), list = [];
+  for (const r of model.roots) drawPart(r, mob, list);
+  const lamp = M.pt(model.parts.lamp.m, 0, -4, 0), lit = burn(s);
+  // It fades over the last ticks of its death; the faces go back to front, as the game sorts see-through ones.
+  const seen = +look.value * (1 - ease((s.death - 11) / 9)), deep = f => { let z = 0; for (let i = 0; i < 54; i += 9) z += vp[3] * f[i] + vp[7] * f[i + 1] + vp[11] * f[i + 2]; return z; };
+  list.sort((a, b) => deep(b) - deep(a));
+  if (figures) gl.deleteBuffer(figures.b);
+  figures = buffer(list.flat());
+  gl.uniformMatrix4fv(loc.vp, false, new Float32Array(vp));
+  gl.uniform3fv(loc.lamp, lamp); gl.uniform1f(loc.amb, +light.value); gl.uniform1f(loc.lampLight, 0.6 * lit * seen); gl.uniform1f(loc.alpha, 1); gl.uniform1f(loc.unlit, 0);
+  gl.bindTexture(gl.TEXTURE_2D, white);
+  if (bare) ; else if (!world.open) { rooms[world.ceiling] ||= room(world.ceiling); drawBuffer(rooms[world.ceiling], M.tr(0, 0, 0)); }
+  else { rooms.open ||= boxes([...Array(224)].map((_, i) => [(i % 16 - 8) * 16, -16, (Math.floor(i / 16) - 4) * 16, 16, 16, 16, (i + Math.floor(i / 16)) & 1 ? [112, 150, 78] : [104, 142, 72]])); drawBuffer(rooms.open, M.tr(0, 0, 0)); }
+  if (!bare) drawBuffer(figure, M.mul(M.tr(...world.figure), M.ry(rad(world.figureYaw))));
+  // The model: once lit, then what glows at full brightness.
+  gl.enable(gl.BLEND);
+  gl.uniform1f(loc.alpha, seen); gl.bindTexture(gl.TEXTURE_2D, image); drawBuffer(figures, M.tr(0, 0, 0));
+  gl.uniform1f(loc.unlit, 1); gl.uniform1f(loc.alpha, Math.min(1, seen / +look.value) * lit); gl.bindTexture(gl.TEXTURE_2D, glow); drawBuffer(figures, M.tr(0, 0, 0));
+  gl.disable(gl.BLEND);
+}
+function load(src) { return new Promise(done => { const i = new Image(); i.onload = () => done(i); i.src = src; }); }
+(async () => {
+  if (!DATA) { document.body.textContent = 'Run python3 tools/soulwick.py to put the model in this page.'; return; }
+  model = build(DATA.model); image = texture(await load(DATA.image)); glow = texture(await load(DATA.glow));
+  choose(new URLSearchParams(location.search).get('seq') || 'Wake');
+  // For checking frames by script: ?seq=Wake&tick=31.5&turn=-30&tilt=10&zoom=1&ceil=4&light=0.75 draws that one moment and stops.
+  const q = new URLSearchParams(location.search);
+  for (const k of ['turn', 'tilt', 'zoom']) if (q.has(k)) view[k] = +q.get(k);
+  if (q.has('ceil')) ceil.value = q.get('ceil');
+  if (q.has('light')) light.value = q.get('light');
+  if (q.has('look')) look.value = q.get('look');
+  if (q.has('tick')) { tick = +q.get('tick'); playing = false; el('play').textContent = 'Play'; }
+  requestAnimationFrame(ms => { last = ms; frame(ms); });
+})();
+</script>
+</body>
+</html>

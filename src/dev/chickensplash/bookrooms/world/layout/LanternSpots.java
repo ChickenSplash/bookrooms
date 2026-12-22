@@ -33,7 +33,7 @@ final class LanternSpots {
      * Marionette, from the seed and the lantern's position.
      */
     static final int LIVING_LANTERN_ONE_IN = 10;
-    /** And 1 in this many soul lanterns is a Soulwick: soul lanterns are rare (1 lantern in 10), and it is the one that roams. */
+    /** And 1 in this many soul lanterns is a Soulwick: fewer lanterns are soul ones than iron (2 in 10 against 6), and it is the one that roams. */
     static final int SOULWICK_ONE_IN = 4;
 
     static boolean isLivingLantern(byte b) {

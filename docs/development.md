@@ -36,6 +36,7 @@
 ## Portal texture
 
 - `python3 tools/book_armor.py` paints the ribbon on the flying book's item, the book armour items and makes the plates a flying book wears (their model and a texture a kind).
+- `python3 tools/book_bed.py` makes the book bed's texture, its two block models and the wiki's picture of it.
 - `node tools/portal.mjs` draws the animated portal swirl (original, generated with maths like the pre-1.5 game did) into `assets/bookrooms/textures/block/portal.png` and its `.mcmeta`: a 16 × 512 strip of 32 frames, translucent through its alpha channel. `PICK` at the top chooses the palette and style (paper · calm since 0.10.0).
 - `node tools/portal.mjs preview` writes `build/portal-preview/index.html`: every palette and style animated side by side, with vanilla's swirl copied from the Prism client jar to compare (in `build/`, never committed).
 

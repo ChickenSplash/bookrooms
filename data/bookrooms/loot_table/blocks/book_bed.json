@@ -1,0 +1,25 @@
+{
+  "type": "minecraft:block",
+  "pools": [
+    {
+      "condition": {
+        "type": "minecraft:survives_explosion"
+      },
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "condition": {
+            "type": "minecraft:match_block",
+            "blocks": "bookrooms:book_bed",
+            "state": {
+              "part": "head"
+            }
+          },
+          "name": "bookrooms:book_bed"
+        }
+      ],
+      "rolls": 1
+    }
+  ],
+  "random_sequence": "bookrooms:blocks/book_bed"
+}

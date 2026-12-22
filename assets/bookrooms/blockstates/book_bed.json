@@ -1,0 +1,34 @@
+{
+  "variants": {
+    "facing=north,part=foot": {
+      "model": "bookrooms:block/book_bed_foot"
+    },
+    "facing=north,part=head": {
+      "model": "bookrooms:block/book_bed_head"
+    },
+    "facing=east,part=foot": {
+      "model": "bookrooms:block/book_bed_foot",
+      "y": 90
+    },
+    "facing=east,part=head": {
+      "model": "bookrooms:block/book_bed_head",
+      "y": 90
+    },
+    "facing=south,part=foot": {
+      "model": "bookrooms:block/book_bed_foot",
+      "y": 180
+    },
+    "facing=south,part=head": {
+      "model": "bookrooms:block/book_bed_head",
+      "y": 180
+    },
+    "facing=west,part=foot": {
+      "model": "bookrooms:block/book_bed_foot",
+      "y": 270
+    },
+    "facing=west,part=head": {
+      "model": "bookrooms:block/book_bed_head",
+      "y": 270
+    }
+  }
+}

@@ -12,6 +12,8 @@ import com.mojang.serialization.Codec;
 import com.mojang.serialization.MapCodec;
 import dev.chickensplash.bookrooms.archivist.ArchivistEntity;
 import dev.chickensplash.bookrooms.book.BookArmorItem;
+//? if >=26.4
+import dev.chickensplash.bookrooms.book.BookBedBlock;
 import dev.chickensplash.bookrooms.book.BookEntity;
 import dev.chickensplash.bookrooms.book.BookNestBlock;
 import dev.chickensplash.bookrooms.book.BookNestBlockEntity;
@@ -64,6 +66,11 @@ import net.minecraft.world.item.crafting.RecipeSerializer;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
+//? if >=26.4 {
+import net.minecraft.world.level.block.sounds.BlockSoundSets;
+import net.minecraft.world.level.material.MapColor;
+import net.minecraft.world.level.material.PushReaction;
+//?}
 import dev.chickensplash.bookrooms.compat.ItemData;
 //? if >=1.20.5 {
 import net.minecraft.core.component.DataComponentType;
@@ -125,6 +132,9 @@ public final class Content {
     public static final Identifier NEST = Bookrooms.id("book_nest");
     public static final Identifier BOOKS = Bookrooms.id("books");
     public static final Codec<List<CompoundTag>> BOOKS_CODEC = CompoundTag.CODEC.listOf();
+
+    /** The book bed, the one bed that works in the Bookrooms (see {@link BookBedBlock}): a block and its item. */
+    public static final Identifier BOOK_BED = Bookrooms.id("book_bed");
 
     /**
      * A coloured glyph: the enchanting table's glyph particle, tinted (the client draws it with the game's own
@@ -191,6 +201,10 @@ public final class Content {
         out.add(new Entry<>(Registries.ITEM, SOULWICK_EGG, () -> spawnEgg(SOULWICK_EGG, soulwickType)));
         out.add(new Entry<>(Registries.BLOCK, NEST, Content::createNestBlock));
         out.add(new Entry<>(Registries.ITEM, NEST, Content::createNestItem));
+        //? if >=26.4 {
+        out.add(new Entry<>(Registries.BLOCK, BOOK_BED, Content::createBookBed));
+        out.add(new Entry<>(Registries.ITEM, BOOK_BED, Content::createBookBedItem));
+        //?}
         out.add(new Entry<>(Registries.ITEM, BOOK_STAFF, Content::createBookStaff));
         out.add(new Entry<>(Registries.ITEM, FLYING_BOOK, Content::createFlyingBook));
         for (BookArmorItem.Kind kind : BookArmorItem.Kind.values()) out.add(new Entry<>(Registries.ITEM, kind.id(), () -> createBookArmor(kind)));
@@ -239,6 +253,8 @@ public final class Content {
     private static BlockEntityType<LivingLanternBlockEntity> lanternType;
     private static BookNestBlock nestBlock;
     private static BlockEntityType<BookNestBlockEntity> nestType;
+    //? if >=26.4
+    private static BookBedBlock bookBed;
     //? if >=1.20.5
     private static DataComponentType<List<CompoundTag>> booksComponent;
     private static Item flyingBook;
@@ -328,7 +344,7 @@ public final class Content {
     /**
      * What the mod adds to a tab of the creative inventory (from CreativeModeTabMixin): its spawn eggs to
      * Spawn Eggs, the book staff and the flying book to Tools and Utilities, book armour to Combat, and to Functional Blocks a book nest holding 3 books (an empty one would turn straight
-     * back into a bookshelf) and the three living lanterns.
+     * back into a bookshelf), the three living lanterns and the book bed.
      */
     public static List<ItemStack> creativeItems(Identifier tab) {
         if (!tab.getNamespace().equals("minecraft")) return List.of();
@@ -346,7 +362,10 @@ public final class Content {
             var nest = new ItemStack(item(NEST));
             ItemData.setBooks(nest, List.of(new CompoundTag(), new CompoundTag(), new CompoundTag()));
             return List.of(nest, new ItemStack(item(CHAINWARDEN_LANTERN)), new ItemStack(item(MARIONETTE_LANTERN)),
-                new ItemStack(item(SOULWICK_LANTERN)));
+                new ItemStack(item(SOULWICK_LANTERN))
+                //? if >=26.4
+                , new ItemStack(item(BOOK_BED))
+            );
         }
         return List.of();
     }
@@ -477,6 +496,21 @@ public final class Content {
         Item.BY_BLOCK.put(nestBlock, item);
         return item;
     }
+
+    //? if >=26.4 {
+    /** As easily broken as a bed, but sounding of books and without a bed's bounce. */
+    private static BookBedBlock createBookBed() {
+        return bookBed = new BookBedBlock(BlockBehaviour.Properties.of().setId(ResourceKey.create(Registries.BLOCK, BOOK_BED))
+            .mapColor(MapColor.SAND).sound(BlockSoundSets.CHISELED_BOOKSHELF).strength(0.2f).noOcclusion().ignitedByLava()
+            .pushReaction(PushReaction.POPPED));
+    }
+
+    private static Item createBookBedItem() {
+        Item item = new BlockItem(bookBed, itemProperties(BOOK_BED, true).stacksTo(1));
+        Item.BY_BLOCK.put(bookBed, item);
+        return item;
+    }
+    //?}
 
     /**
      * A mob's spawn egg, made as the game makes its own. Before 1.21.5 the game's eggs are one shape in two

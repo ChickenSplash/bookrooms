@@ -4,7 +4,9 @@
 @font-face{font-family:'Monocraft';src:url('fonts/monocraft-400.woff2') format('woff2');font-weight:400;font-display:swap}
 @font-face{font-family:'Monocraft';src:url('fonts/monocraft-700.woff2') format('woff2');font-weight:700;font-display:swap}
 @font-face{font-family:'Inter';src:url('fonts/inter.woff2') format('woff2');font-weight:100 900;font-display:swap}
-:root{color-scheme:dark;--bg:#0c0a07;--panel:#16120c;--panel2:#1c170f;--edge:#2c241a;--edge2:#4a3c2a;--ink:#efe6d3;--text:#e2d7c1;--dim:#b2a58d;--amber:#f4b448;--brown:#8b5a2b;--px:'Monocraft',ui-monospace,monospace;--bar:60px}
+:root{color-scheme:dark;--bg:#0c0a07;--panel:#16120c;--panel2:#1c170f;--edge:#2c241a;--edge2:#4a3c2a;--ink:#efe6d3;--text:#e2d7c1;--dim:#b2a58d;--amber:#f4b448;--brown:#8b5a2b;--px:'Monocraft',ui-monospace,monospace;--bar:60px;
+  /* Space either side of the page. Capped at 5% of the 1240px page width: uncapped, a wider window meant more padding and so narrower content. */
+  --pad:clamp(16px,5vw,62px)}
 *{box-sizing:border-box;min-width:0}
 html{background:var(--bg);scroll-behavior:smooth}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Inter,ui-sans-serif,system-ui,sans-serif;overflow-x:clip}
@@ -12,7 +14,7 @@ a{color:var(--amber)}
 h1,h2,h3{font-family:var(--px);font-weight:700;line-height:1.1;letter-spacing:-.01em;margin:0}
 p{margin:0 0 12px;max-width:70ch}
 img{display:block;max-width:100%}
-.in{max-width:1240px;margin:0 auto;padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.in{max-width:1240px;margin:0 auto;padding-left:max(var(--pad),env(safe-area-inset-left,0px));padding-right:max(var(--pad),env(safe-area-inset-right,0px))}
 
 /* Top bar: Bookrooms (the main page) on the left, Wiki and GitHub on the right */
 .site-top{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:rgb(12 10 7/.88);backdrop-filter:blur(8px);border-bottom:1px solid var(--edge)}
@@ -26,6 +28,12 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
 .site-nav a[aria-current]{color:var(--ink);border-color:var(--edge);background:var(--panel)}
 .site-nav svg{width:18px;height:18px;flex:none;fill:currentColor}
 @media(max-width:420px){.site-nav a{padding:6px 8px}.brand{font-size:19px}}
+/* The wiki's menu button, which opens its page list as a drawer (wiki/wiki.css) */
+.menu{display:none;flex:none;width:44px;height:44px;margin:0 -8px 0 -10px;padding:10px;color:var(--ink);background:none;border:0;cursor:pointer}
+.menu:hover{color:var(--amber)}
+.menu svg{display:block;width:24px;height:24px;fill:currentColor}
+@media(max-width:1100px){.menu{display:block}.menu~.site-nav{gap:4px}}
+@media(max-width:420px){.menu~.site-nav a{font-size:0;gap:0;padding:10px}.menu~.site-nav svg{width:20px;height:20px}}
 
 /* Buttons */
 .btn{display:inline-flex;align-items:center;gap:10px;padding:12px 20px;font-family:var(--px);font-size:18px;color:var(--ink);background:#241d14;border:2px solid var(--edge2);box-shadow:inset 0 -4px 0 rgb(0 0 0/.35);text-decoration:none}

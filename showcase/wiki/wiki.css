@@ -1,22 +1,23 @@
 /* The wiki's own components, on top of ../site.css. Written by hand; the pages are made by tools/wiki.py.
    Layout: the page list, the article and its infobox. On wide screens the article takes exactly the main
    page's content width (.in's: 1240px less its padding), and the page list and infobox sit out in the
-   margins either side; narrower, all three share that width, as most wikis do. */
+   margins either side; narrower, all three share that width, as most wikis do. On tablets and phones the
+   page list is a drawer that slides in from the left: a popover, opened by the top bar's menu button. */
 html{scroll-padding-top:calc(var(--bar) + 16px)}
-.wiki{display:grid;grid-template-areas:"side head box" "side main box";grid-template-rows:auto 1fr;grid-template-columns:200px minmax(0,1fr) 300px;gap:0 clamp(24px,3vw,40px);align-items:start;
-  max-width:1240px;margin:0 auto;padding:28px max(5vw,16px,env(safe-area-inset-right,0px)) 64px max(5vw,16px,env(safe-area-inset-left,0px))}
+.wiki{display:grid;grid-template-areas:"side head box" "side main box";grid-template-rows:auto 1fr;grid-template-columns:200px minmax(0,1fr) 300px;gap:0 clamp(24px,3vw,36px);align-items:start;
+  max-width:1240px;margin:0 auto;padding:28px max(var(--pad),env(safe-area-inset-right,0px)) 64px max(var(--pad),env(safe-area-inset-left,0px))}
 .wiki:not(.has-box){grid-template-areas:"side head head" "side main main"}
-.side{grid-area:side}
+.side{grid-area:side;display:block;inset:auto;width:auto;height:auto;margin:0;padding:0;border:0;background:none;color:inherit} /* undoes the browser's popover styles */
+.side-top{display:none}
 .title{grid-area:head}
 article{grid-area:main}
 .infobox{grid-area:box}
-@media(min-width:1800px){
-  .wiki{max-width:none;padding-inline:0;gap:0;grid-template-columns:1fr minmax(0,calc(1240px - 10vw)) 1fr}
+@media(min-width:1840px){
+  .wiki{max-width:none;padding-inline:0;gap:0;grid-template-columns:1fr minmax(0,calc(1240px - 2*var(--pad))) 1fr}
   .wiki:not(.has-box){grid-template-areas:"side head ." "side main ."}
   .side{justify-self:end;width:220px;margin-right:48px}
   .infobox{justify-self:start;width:300px;margin-left:48px}
 }
-@media(max-width:1100px){.wiki{grid-template-columns:200px minmax(0,1fr) 260px}}
 
 /* Page list */
 .side{position:sticky;top:calc(var(--bar) + 20px);align-self:start;max-height:calc(100vh - var(--bar) - 40px);overflow-y:auto;scrollbar-width:thin;font-size:15px}
@@ -28,6 +29,26 @@ article{grid-area:main}
 .side a img{width:16px;height:16px;flex:none;image-rendering:pixelated}
 .side .toc a{font-size:14px;color:var(--dim);padding:3px 10px 3px 35px;border-left-color:var(--amber)}
 .side .toc a:hover{color:var(--ink)}
+
+/* The page list as a drawer */
+@media(max-width:1100px){
+  .side{display:none;position:fixed;inset:0 auto 0 0;width:min(320px,85vw);height:100dvh;max-height:none;padding:0 12px max(24px,env(safe-area-inset-bottom,0px)) max(12px,env(safe-area-inset-left,0px));
+    background:var(--panel);border-right:1px solid var(--edge2);font-size:16px;overscroll-behavior:contain;
+    transform:translateX(-100%);transition:transform .22s ease-out,display .22s allow-discrete,overlay .22s allow-discrete}
+  .side:popover-open{display:block;transform:none}
+  .side::backdrop{background:rgb(0 0 0/.6);opacity:0;transition:opacity .22s,display .22s allow-discrete,overlay .22s allow-discrete}
+  .side:popover-open::backdrop{opacity:1}
+  @starting-style{.side:popover-open{transform:translateX(-100%)}.side:popover-open::backdrop{opacity:0}}
+  html:has(.side:popover-open){overflow:hidden}
+  .side-top{position:sticky;top:0;z-index:1;display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;padding:calc(8px + env(safe-area-inset-top,0px)) 0 8px 10px;background:var(--panel);border-bottom:1px solid var(--edge);font-family:var(--px);font-size:17px}
+  .side-top button{width:44px;height:44px;padding:10px;color:var(--ink);background:none;border:0;cursor:pointer}
+  .side-top button:hover{color:var(--amber)}
+  .side-top svg{display:block;width:24px;height:24px;fill:currentColor}
+  .side a{padding-block:9px}
+  .side a:hover,.side a[aria-current]{background:var(--panel2)}
+  .side .toc a{font-size:15px;padding-block:7px}
+}
+@media(prefers-reduced-motion:reduce){.side,.side::backdrop{transition:none!important}}
 
 /* Article */
 .crumbs{font-size:14px;color:var(--dim);margin-bottom:6px}
@@ -101,16 +122,12 @@ table.data{border-collapse:collapse;width:100%;margin:10px 0 8px;font-size:15px}
 .tile h3{font-size:18px;margin:0 0 6px}
 .tile p{color:var(--dim);margin:0;font-size:14.5px}
 
-@media(max-width:860px){
-  .wiki,.wiki.has-box{grid-template-areas:"side side" "head head" "main box";grid-template-rows:auto;grid-template-columns:minmax(0,1fr) 240px;padding-top:0;row-gap:0}
+@media(max-width:1100px){
+  .wiki,.wiki.has-box{grid-template-areas:"head head" "main box";grid-template-columns:minmax(0,1fr) 260px}
+  .wiki:not(.has-box){grid-template-areas:"head" "main";grid-template-columns:minmax(0,1fr)}
   .infobox{margin-bottom:20px}
-  .wiki:not(.has-box){grid-template-areas:"side" "head" "main";grid-template-columns:minmax(0,1fr)}
-  .side{position:static;max-height:none;display:flex;gap:6px;overflow-x:auto;margin:0 calc(-1 * max(5vw,16px)) 20px;padding:12px max(5vw,16px);border-bottom:1px solid var(--edge)}
-  .side h4,.side .toc{display:none}
-  .side a{white-space:nowrap;border:1px solid var(--edge);flex:none}
-  .side a[aria-current]{border-color:var(--amber)}
 }
-@media(max-width:700px){.wiki.has-box{grid-template-areas:"side" "head" "box" "main";grid-template-columns:minmax(0,1fr)}.infobox{width:100%;max-width:380px}}
+@media(max-width:700px){.wiki.has-box{grid-template-areas:"head" "box" "main";grid-template-rows:auto;grid-template-columns:minmax(0,1fr)}.infobox{width:100%;max-width:380px}}
 
 /* Screenshots, and the placeholder that stands in until one is taken (it names the file to save) */
 .ib-media.wide{aspect-ratio:4/3}

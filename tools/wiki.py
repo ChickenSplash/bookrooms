@@ -9,6 +9,8 @@ page is built here from the same files. The site's shared header and footer are 
 page (showcase/index.html) too, between its site-header and site-footer markers, so every page has the same
 top bar. build.sh runs this. Run by hand: python3 tools/wiki.py
 """
+import functools
+import hashlib
 import html
 import json
 import re
@@ -805,14 +807,26 @@ if "nest.fill(3 + r.nextInt(4))" not in java_text("MazeChunkGenerator"):
 GITHUB_SVG = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>'
 WIKI_SVG = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M1 2h5a2 2 0 0 1 2 2v10a1.5 1.5 0 0 0-1.5-1.5H1zm14 0h-5a2 2 0 0 0-2 2v10a1.5 1.5 0 0 1 1.5-1.5H15z"/></svg>'
 
+MENU_SVG = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M1 3h14v2H1zm0 4h14v2H1zm0 4h14v2H1z"/></svg>'
+CLOSE_SVG = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.4 2 8 6.6 12.6 2 14 3.4 9.4 8l4.6 4.6-1.4 1.4L8 9.4 3.4 14 2 12.6 6.6 8 2 3.4z"/></svg>'
+# The page list is a popover on small screens, which the browser opens and closes by itself (button, tap outside, Escape).
+# This adds: open at the current page, and close on following a link within the page or on growing to the desktop layout.
+DRAWER_JS = """<script>
+{const side=document.getElementById('pages'),close=()=>side.matches(':popover-open')&&side.hidePopover();
+side.addEventListener('toggle',e=>{if(e.newState==='open')side.querySelector('[aria-current]')?.scrollIntoView({block:'center',behavior:'instant'})});
+side.addEventListener('click',e=>{if(e.target.closest('a'))close()});
+matchMedia('(max-width:1100px)').addEventListener('change',close)}
+</script>"""
+
 
 def site_header(up, wiki):
     """The top bar of every page. up: the way back to the site's root ('' or '../')."""
     return (f'<header class="site-top"><div class="in">'
+            + (f'<button class="menu" type="button" popovertarget="pages" aria-label="Wiki pages">{MENU_SVG}</button>' if wiki else "") +
             f'<a class="brand" href="{up}index.html"><img src="{up}logo.svg" alt="">Bookrooms</a>'
             f'<nav class="site-nav" aria-label="Site">'
-            f'<a href="{up}wiki/index.html"{" aria-current=page" if wiki else ""}>{WIKI_SVG}Wiki</a>'
-            f'<a href="{GITHUB_URL}">{GITHUB_SVG}GitHub</a></nav></div></header>')
+            f'<a href="{up}wiki/index.html"{" aria-current=page" if wiki else ""} aria-label="Wiki">{WIKI_SVG}Wiki</a>'
+            f'<a href="{GITHUB_URL}" aria-label="GitHub">{GITHUB_SVG}GitHub</a></nav></div></header>')
 
 
 def site_footer(up):
@@ -890,7 +904,7 @@ def page(p):
 <!-- Made by tools/wiki.py from tools/wiki/pages/{source}.html and the mod's files: don't edit. -->
 {site_header("../", True)}
 <div class="wiki{" has-box" if box else ""}">
-<nav class="side" aria-label="Wiki pages">{"".join(side)}</nav>
+<nav class="side" id="pages" popover aria-label="Wiki pages"><div class="side-top">Wiki pages<button type="button" popovertarget="pages" popovertargetaction="hide" aria-label="Close">{CLOSE_SVG}</button></div>{"".join(side)}</nav>
 <div class="title">{crumbs}<h1>{esc("Bookrooms wiki" if home else p["title"])}</h1></div>
 <article>
 {body}
@@ -898,6 +912,7 @@ def page(p):
 {box}
 </div>
 {site_footer("../")}
+{DRAWER_JS}
 {viewer}</body>
 </html>
 """
@@ -909,16 +924,29 @@ def splice(text, marker, content):
     return text[:i] + "\n" + content + "\n" + text[j:]
 
 
+@functools.cache
+def file_code(path):
+    return hashlib.sha256(path.read_bytes()).hexdigest()[:8]
+
+
+def versioned(text, folder):
+    """Adds ?v=<code from the file's contents> to every picture, stylesheet and script a page in folder loads. The web
+    server lets browsers keep those addresses for a year without asking again; a changed file gets a new one."""
+    def sub(m):
+        return f'{m[1]}="{m[2]}?v={file_code((folder / m[2]).resolve())}"'
+    return re.sub(r'\b(src|href)="([\w./-]+\.(?:png|webp|svg|css|js))(?:\?v=\w+)?"', sub, text)
+
+
 (out / "img").mkdir(parents=True, exist_ok=True)
 for item in ("book_staff", "book_spawn_egg", "archivist_spawn_egg", "chainwarden_spawn_egg", "marionette_spawn_egg", "soulwick_spawn_egg"):
     shutil.copy(root / f"assets/bookrooms/textures/item/{item}.png", out / f"img/{item}.png")
 written = set()
 for p in PAGES:
-    (out / (p["slug"] + ".html")).write_text(page(p))
+    (out / (p["slug"] + ".html")).write_text(versioned(page(p), out))
     written.add(p["slug"] + ".html")
 for old in out.glob("*.html"):
     if old.name not in written:
         old.unlink()
 main = site / "index.html"
-main.write_text(splice(splice(main.read_text(), "site-header", site_header("", False)), "site-footer", site_footer("")))
-print("Wrote", out, "and the main page's header and footer")
+main.write_text(versioned(splice(splice(main.read_text(), "site-header", site_header("", False)), "site-footer", site_footer("")), site))
+print("Wrote", out, "and the main page's header, footer and file codes")

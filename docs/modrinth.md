@@ -18,13 +18,14 @@ Supports Minecraft 1.20.1, 1.21.1 and the latest version (26.4), but is mainly t
 - **Flying books** nest in bookshelves and leave you alone, like bees, until you break a shelf near them. Claim them with a **book staff** and they follow you, guard your base or stay home
 - **The Archivist** comes out of the shelves when you break them, and crawls after you through gaps you thought were safe
 - **Living lanterns:** some lanterns are monsters asleep. The **Chainwarden** drops from an iron one and drags you back on its chain; the **Marionette** hangs from a copper one, and hauls you up to the ceiling to throw you down; the **Soulwick** slips out of a soul lantern by itself and roams, through the bookshelves, unseen until it is close
+- **The book bed** (26.4): the only bed that works in there. Craft it from 3 books over 3 planks and use it to set your spawn inside; anywhere else it explodes
 - **Four enchantments** found only in the library: Withering, Venom, Frostbite and Awakening
 
 Every mob, enchantment and drop, with the odds, is on the **[wiki](https://minecraft-mods.chickensplash.dpdns.org/bookrooms/wiki/)**.
 
 ## Vanilla plus
 
-Bookrooms is vanilla plus: install it on the server and on every player's game. Apart from the portal, the book nests and the flying books, everything is vanilla blocks, so taking the mod out leaves your world plain vanilla.
+Bookrooms is vanilla plus: install it on the server and on every player's game. Apart from the portal, the book nests, the book bed and the flying books, everything is vanilla blocks, so taking the mod out leaves your world plain vanilla.
 
 ## In beta
 

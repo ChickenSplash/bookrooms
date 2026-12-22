@@ -78,17 +78,17 @@ def slugify(text):
 T = "../textures/"
 NAMES = {"minecraft:book": "Book", "minecraft:paper": "Paper", "minecraft:written_book": "Written book",
          "minecraft:enchanted_book": "Enchanted book", "minecraft:fire_aspect": "Fire Aspect",
-         "bookrooms:book_staff": "Book staff", "bookrooms:book_nest": "Book nest",
+         "bookrooms:book_staff": "Book staff", "bookrooms:book_nest": "Book nest", "bookrooms:book_bed": "Book bed",
          "bookrooms:chainwarden_lantern": "Chainwarden lantern", "bookrooms:marionette_lantern": "Marionette lantern",
          "bookrooms:soulwick_lantern": "Soulwick lantern", "minecraft:soul_lantern": "Soul lantern", "minecraft:soul_sand": "Soul sand",
          "minecraft:iron_chain": "Iron chain", "minecraft:iron_nugget": "Iron nugget", "minecraft:lantern": "Lantern",
          "minecraft:copper_ingot": "Copper ingot", "minecraft:copper_nugget": "Copper nugget", "minecraft:copper_chain": "Copper chain"}
 ICONS = {"minecraft:book": T + "book.png", "minecraft:paper": T + "paper.png", "minecraft:written_book": T + "written_book.png",
          "minecraft:enchanted_book": T + "enchanted_book.png", "bookrooms:book_staff": "img/book_staff.png",
-         "bookrooms:book_nest": T + "bookshelf.png", "minecraft:lantern": T + "lantern.png",
+         "bookrooms:book_nest": T + "bookshelf.png", "bookrooms:book_bed": T + "book_bed.png", "minecraft:lantern": T + "lantern.png",
          "bookrooms:chainwarden_lantern": T + "lantern.png", "bookrooms:marionette_lantern": T + "lantern.png",
          "bookrooms:soulwick_lantern": T + "soul_lantern.png", "minecraft:soul_lantern": T + "soul_lantern.png", "minecraft:soul_sand": T + "soul_sand.png"}
-LINKS = {"bookrooms:book_staff": "book-staff.html", "bookrooms:book_nest": "book-nest.html",
+LINKS = {"bookrooms:book_staff": "book-staff.html", "bookrooms:book_nest": "book-nest.html", "bookrooms:book_bed": "book-bed.html",
          "bookrooms:chainwarden_lantern": "living-lanterns.html", "bookrooms:marionette_lantern": "living-lanterns.html",
          "bookrooms:soulwick_lantern": "living-lanterns.html"}
 EFFECTS = {"minecraft:poison": "Poison", "minecraft:wither": "Wither", "minecraft:freezing": "Freezing"}
@@ -496,6 +496,23 @@ def ib_book_staff():
     ])
 
 
+def ib_book_bed():
+    return infobox("Book bed", img_media(T + "book_bed.png", "The book bed: a giant open book with a page for a blanket and a red ribbon hanging off its foot"), [
+        ("head", "Block"),
+        ("Size", "2 blocks long, 7 pixels high"),
+        ("Tool", "Any"),
+        ("Stacks", "No"),
+        ("Works in", "The Bookrooms"),
+        ("Explodes in", "Every other dimension"),
+        ("head", "Obtaining"),
+        ("Crafted from", "3 books over 3 planks"),
+        ("head", "Drops"),
+        ("Broken", "Itself"),
+        ("head", "Technical"),
+        ("ID", code("bookrooms:book_bed")),
+    ])
+
+
 def ib_book_nest():
     return infobox("Book nest", img_media(T + "bookshelf.png", "A book nest: it looks just like a bookshelf"), [
         ("head", "Block"),
@@ -700,6 +717,7 @@ PAGES = [
     {"slug": "marionette", "title": "Marionette", "group": "Mobs", "icon": "img/marionette_spawn_egg.png", "infobox": ib_marionette},
     {"slug": "soulwick", "title": "Soulwick", "group": "Mobs", "icon": "img/soulwick_spawn_egg.png", "infobox": ib_soulwick},
     {"slug": "book-staff", "title": "Book staff", "group": "Items and blocks", "icon": "img/book_staff.png", "infobox": ib_book_staff},
+    {"slug": "book-bed", "title": "Book bed", "group": "Items and blocks", "icon": T + "book_bed.png", "infobox": ib_book_bed},
     {"slug": "book-nest", "title": "Book nest", "group": "Items and blocks", "icon": T + "bookshelf.png", "infobox": ib_book_nest},
     {"slug": "living-lanterns", "title": "Living lanterns", "group": "Items and blocks", "icon": T + "lantern.png", "infobox": ib_living_lanterns},
     {"slug": "enchantments", "title": "All enchantments", "group": "Enchantments", "icon": T + "enchanted_book.png", "infobox": ib_enchantments},

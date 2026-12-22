@@ -9,7 +9,8 @@ set -euo pipefail
 
 here=$(cd "$(dirname "$0")" && pwd)
 repo=$(dirname "$here")
-instance="$HOME/.local/share/PrismLauncher/instances/26.4 Bookrooms/minecraft/mods"
+# Found by the name Prism shows, as a renamed or copied instance keeps its old folder name.
+instance=$(grep -lx 'name=Bookrooms 26.4' "$HOME"/.local/share/PrismLauncher/instances/*/instance.cfg 2>/dev/null | head -1 || true)
 fresh=false build=true
 for arg in "$@"; do
   case $arg in
@@ -38,10 +39,14 @@ fi
 docker compose -f "$here/compose.yaml" up -d --wait
 
 # The game may be open, so the new jar is moved into place, never written over the old one.
-if [[ -d $instance ]]; then
+if [[ -n $instance ]]; then
+  folder=$(dirname "$instance") instance=$(dirname "$instance")/minecraft/mods
   cp "$jar" "$instance/.bookrooms.new"
   rm -f "$instance"/bookrooms-*.jar
   mv "$instance/.bookrooms.new" "$instance/$(basename "$jar")"
-  pgrep -f 'instances/26.4 Bookrooms' >/dev/null && echo "The game is open: reconnect for server-side changes; restart it if client code, assets or registrations changed"
+  pgrep -f "instances/$(basename "$folder" | sed 's/[().]/\\&/g')/" >/dev/null && echo "The game is open: reconnect for server-side changes; restart it if client code, assets or registrations changed"
+  echo "Prism instance updated: $folder"
+else
+  echo "Prism NOT updated: no instance named \"Bookrooms 26.4\"" >&2
 fi
 echo "Deployed $(basename "$jar"): join localhost:25596"

@@ -30,6 +30,7 @@ Break a frame bookshelf or the portal itself to close it.
 - **The Archivist** comes out of the shelves when you break them, and hunts everything it sees. See [Archivist](https://minecraft-mods.chickensplash.dpdns.org/bookrooms/wiki/archivist.html).
 - **Living lanterns:** some lanterns are monsters asleep. The **Chainwarden** drops from an iron one and drags you back on its chain; the **Marionette** hangs from a copper one, and hauls you up to the ceiling to throw you down; the **Soulwick** slips out of a soul lantern by itself and roams, through the bookshelves, unseen until it is close. See [Living lanterns](https://minecraft-mods.chickensplash.dpdns.org/bookrooms/wiki/living-lanterns.html).
 - **Four enchantments** found only in the library: Withering, Venom, Frostbite and Awakening. See [Enchantments](https://minecraft-mods.chickensplash.dpdns.org/bookrooms/wiki/enchantments.html).
+- **The book bed** (26.4) is the only bed that works in there: craft it from 3 books over 3 planks and use it to set your spawn inside. Anywhere else it explodes, as ordinary beds and respawn anchors do in the Bookrooms. See [Book bed](https://minecraft-mods.chickensplash.dpdns.org/bookrooms/wiki/book-bed.html).
 - **`/bookrooms`** tells you the level and zone you're in.
 
 Everything else, with the figures, is on the **[wiki](https://minecraft-mods.chickensplash.dpdns.org/bookrooms/wiki/)**.
@@ -50,7 +51,7 @@ The older versions are supported, but the mod is mainly tested on the latest (26
 
 ## Removing it
 
-Stop the server and delete the jar. The world loads as plain vanilla: the Bookrooms dimension is skipped, and lit portals turn to air, leaving empty bookshelf frames. Players who were inside are moved to the overworld. Book nests turn to air (about 1 bookshelf in 375 in the Bookrooms, and any you placed), and flying books in the air are dropped with a "Skipping Entity" line in the log. Book staffs disappear from inventories.
+Stop the server and delete the jar. The world loads as plain vanilla: the Bookrooms dimension is skipped, and lit portals turn to air, leaving empty bookshelf frames. Players who were inside are moved to the overworld. Book nests turn to air (about 1 bookshelf in 375 in the Bookrooms, and any you placed), and flying books in the air are dropped with a "Skipping Entity" line in the log. Book beds turn to air too, and with book staffs disappear from inventories.
 
 ## More
 

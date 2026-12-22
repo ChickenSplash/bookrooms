@@ -1,6 +1,6 @@
 **An endless, dark library in a new dimension.** Build a bookshelf frame, hang a lantern in it, and step through into five levels of bookshelf corridors, lit only by the odd lantern.
 
-New versions are for Minecraft 26.4. On 1.21.1 and 1.20.1 the newest is 0.20.0: flying books as items, book armour and the book bed aren't in it yet.
+New versions are for Minecraft 26.4. On 1.21.1 and 1.20.1 the newest is 0.20.0: flying books as items and book armour aren't in it yet.
 
 ![A lantern-lit room of bookshelves with a dark corridor beyond](https://raw.githubusercontent.com/ChickenSplash/bookrooms/main/showcase/shots/room.webp)
 
@@ -19,13 +19,12 @@ New versions are for Minecraft 26.4. On 1.21.1 and 1.20.1 the newest is 0.20.0: 
 - **The Archivist** comes out of the shelves when you break them, and crawls after you through gaps you thought were safe
 - **Living lanterns:** some lanterns are monsters asleep. The **Chainwarden** drops from an iron one and drags you back on its chain; the **Marionette** hangs from a copper one, and hauls you up to the ceiling to throw you down; the **Soulwick** slips out of a soul lantern by itself and roams, through the bookshelves, unseen until it is close
 - **Five enchantments** found only in the library: Withering, Venom, Frostbite and, for flying books, Thick Pages and Fresh Ink
-- **The book bed** (26.4): the only bed that works in there. Craft it from 3 books over 3 planks and use it to set your spawn inside; anywhere else it explodes
 
 Every mob, enchantment and drop, with the odds, is on the **[wiki](https://minecraft-mods.chickensplash.dpdns.org/bookrooms/wiki/)**.
 
 ## Vanilla plus
 
-Bookrooms is vanilla plus: install it on the server and on every player's game. Apart from the portal, the book nests, the book bed and the flying books, everything is vanilla blocks, so taking the mod out leaves your world plain vanilla.
+Bookrooms is vanilla plus: install it on the server and on every player's game. Apart from the portal, the book nests and the flying books, everything is vanilla blocks, so taking the mod out leaves your world plain vanilla.
 
 ## In beta
 

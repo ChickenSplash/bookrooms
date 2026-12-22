@@ -23,7 +23,6 @@
     "EntityCollisionContextMixin",
     "EntityPortalMixin",
     "FireBlockMixin",
-    "ItemMixin",
     "LibrarianTradesMixin",
     "MinecraftServerMixin",
     "ServerLevelMixin",

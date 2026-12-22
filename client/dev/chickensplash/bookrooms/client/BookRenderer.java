@@ -1,6 +1,7 @@
 package dev.chickensplash.bookrooms.client;
 
 import dev.chickensplash.bookrooms.Bookrooms;
+import dev.chickensplash.bookrooms.book.BookArmorItem;
 import dev.chickensplash.bookrooms.book.BookEntity;
 import net.minecraft.client.model.EntityModel;
 import net.minecraft.client.model.geom.ModelPart;
@@ -20,7 +21,9 @@ import net.minecraft.util.Mth;
  * half hangs from the edge where its cover meets the spine. Its boxes are in
  * assets/bookrooms/entity_models/book.json (see {@link ModelFile}), which the showcase page draws from
  * too, and tools/book.py paints the texture to that layout. A claimed book also gets its bookmark ribbon,
- * a sheet in the model that is clear in book.png and drawn again from book_ribbon.png in its dye colour.
+ * a sheet in the model that is clear in book.png and drawn again from book_ribbon.png in its dye colour, and its armour,
+ * if it wears any: plates round its covers and spine, a model of their own with the same parts (entity_models/book_armor.json,
+ * made with its textures, one a kind, by tools/book_armor.py).
  */
 public final class BookRenderer extends MobRenderer<BookEntity, BookRenderer.State, BookRenderer.Model> {
     private static final Identifier TEXTURE = Bookrooms.id("textures/entity/book.png");
@@ -29,10 +32,13 @@ public final class BookRenderer extends MobRenderer<BookEntity, BookRenderer.Sta
     public static final class State extends LivingEntityRenderState {
         /** The ribbon's DyeColor id, or -1 for a wild book. */
         int ribbon = -1;
+        /** The armour it wears, or null. */
+        BookArmorItem.Kind armor;
     }
 
     public BookRenderer(EntityRendererProvider.Context context) {
         super(context, new Model(ModelFile.load(context, "book").bakeRoot()), 0.15f);
+        addLayer(new Armor(this, new Model(ModelFile.load(context, "book_armor").bakeRoot())));
         addLayer(new Ribbon(this));
     }
 
@@ -45,11 +51,29 @@ public final class BookRenderer extends MobRenderer<BookEntity, BookRenderer.Sta
     public void extractRenderState(BookEntity book, State state, float partial) {
         super.extractRenderState(book, state, partial);
         state.ribbon = book.ribbonColour();
+        state.armor = BookArmorItem.kind(book.armor());
     }
 
     @Override
     public Identifier getTextureLocation(State state) {
         return TEXTURE;
+    }
+
+    /** The plates round its covers and spine: a model of their own that moves as the book does. */
+    private static final class Armor extends RenderLayer<State, Model> {
+        private final Model plates;
+
+        Armor(RenderLayerParent<State, Model> parent, Model plates) {
+            super(parent);
+            this.plates = plates;
+        }
+
+        @Override
+        public void submit(PoseStack pose, SubmitNodeCollector collector, int light, State state, float yRot, float xRot) {
+            if (state.armor == null || state.isInvisible) return;
+            coloredCutoutModelCopyLayerRender(plates, Bookrooms.id("textures/entity/book_armor/" + state.armor.key() + ".png"),
+                pose, collector, light, state, 0xFFFFFFFF, 1);
+        }
     }
 
     /** The bookmark ribbon of a claimed book, in its dye colour. */

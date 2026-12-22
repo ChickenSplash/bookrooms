@@ -8,7 +8,8 @@ overlay/<version>/remove.txt lists; see buildSrc/src/main/kotlin/bookrooms.gradl
                   the "type" of each; the named predicate minecraft:tool/can_silk_touch written out in full
   enchantments    the same for "requirements"; #minecraft:enchantable/sword for melee_weapon (no spears);
                   the mod's own bookrooms:freezing for the game's Freezing effect, which 1.21.1 lacks
-  recipe          the ingredient as {"item": ...}
+  recipes         each ingredient as {"item": ...}, and #minecraft:netherite_tool_materials as the ingot
+  item tags       the flying book in #minecraft:enchantable/sword and sharp_weapon for melee_weapon
   block tags      #minecraft:bats_spawnable_on (new in 26.x) written out as 26.4 has it
   dimension type  the old fields for the attributes (beds explode, no anchors, fixed time)
   biomes          the old spawners, and the dimension's fog, sky and sounds as each biome's effects
@@ -21,8 +22,9 @@ Copper that 1.21.1 lacks: the Marionette drops a plain chain for its copper chai
   loot tables     copy_nbt for copy_components (the nest's books as BlockEntityTag.books), enchant_randomly with a
                   list for a tag (bookrooms:library_loot) or none for any (minecraft:on_random_loot),
                   enchant_with_levels with treasure, looting_enchant, and the old silk touch predicate
-  recipe          the result as an item with its NBT
+  recipes         the result of a crafting or smithing recipe as {"item": ...}
   enchantments    none: the mod's are code in 1.20.1 (enchant/Enchantments), and so are the trades
+                  and which items take them: the flying book needs code there to take a sword's (not written yet)
 Run again after changing any of those files:
   python3 tools/overlay.py
 """
@@ -170,16 +172,25 @@ def enchantments():
         write(path.relative_to(repo), renamed(enchantment))
 
 
-def recipe():
-    path = "data/bookrooms/recipe/awakening_book.json"
-    value = read(path)
-    value["ingredient"] = {"item": value["ingredient"]}
-    if old:
-        result = value["result"]
-        stored = result.pop("components")["minecraft:stored_enchantments"]
-        value["result"] = {"id": result["id"], "Count": result.get("count", 1),
-                           "tag": {"StoredEnchantments": [{"id": k, "lvl": v} for k, v in stored.items()]}}
-    write(path, value)
+def ingredient(value):
+    value = {"#minecraft:netherite_tool_materials": "minecraft:netherite_ingot"}.get(value, value)
+    return {"tag": value[1:]} if value.startswith("#") else {"item": value}
+
+
+def recipes():
+    for path in sorted((repo / "data/bookrooms/recipe").glob("*.json")):
+        value = read(path.relative_to(repo))
+        for key in ("ingredient", "addition", "base", "template"):
+            if key in value:
+                value[key] = ingredient(value[key])
+        if "key" in value:
+            value["key"] = {k: ingredient(v) for k, v in value["key"].items()}
+        if old:
+            result = value["result"]
+            # The staff's own recipe reads an item stack as 1.20.1 saves one; the game's read {"item": ...}.
+            staffs = value["type"] == "bookrooms:book_staff"
+            value["result"] = {"id": result["id"], "Count": result.get("count", 1)} if staffs else {"item": result["id"]}
+        write(path.relative_to(repo), value)
 
 
 def color(hex_color):
@@ -248,6 +259,11 @@ def models():
         model = read(path.relative_to(repo))["model"]
         if model["type"] != "minecraft:model":
             raise SystemExit(f"{path.name}: only plain models have a 1.21.1 form")
+        if "tints" in model:  # no tints there: the layers as they are painted for it (<texture>_red)
+            classic = read(f"assets/bookrooms/models/item/{path.stem}.json")
+            classic["textures"] = {k: v + "_red" if v.endswith("_ribbon") else v for k, v in classic["textures"].items()}
+            write(f"assets/bookrooms/models/item/{path.stem}.json", classic)
+            continue
         if model["model"] == f"bookrooms:item/{path.stem}":
             continue  # the classic model is already there
         parent = RENAMED.get(model["model"], model["model"]).replace("minecraft:item/copper_lantern", "minecraft:item/lantern")
@@ -260,6 +276,10 @@ def tags():
     for path in sorted((repo / "data").glob("*/tags/item/**/*.json")) if old else []:
         if "/enchantable/" not in str(path):
             write(path.relative_to(repo), read(path.relative_to(repo)))
+    if not old:
+        melee = read("data/minecraft/tags/item/enchantable/melee_weapon.json")
+        for name in ("sword", "sharp_weapon"):
+            write(f"data/minecraft/tags/item/enchantable/{name}.json", melee)
     for path in sorted((repo / "data").glob("*/tags/block/**/*.json")):
         tag = read(path.relative_to(repo))
         if old or any(value in EXPANDED for value in tag["values"]):
@@ -300,7 +320,7 @@ def build(version):
     loot_tables()
     if not old:
         enchantments()
-    recipe()
+    recipes()
     tags()
     biomes(dimension())
     models()

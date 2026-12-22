@@ -24,7 +24,7 @@ import net.minecraft.world.level.Level;
 /**
  * A shapeless craft of a book staff and one other item (the ingredient) that gives the result and hands the
  * staff back one use the worse; a worn-out staff (see {@link BookStaffItem#usesLeft}) won't do. The library's
- * one: a book and the staff make an enchanted book of Awakening (data/bookrooms/recipe/awakening_book.json).
+ * one: a book and the staff make a flying book (data/bookrooms/recipe/flying_book.json).
  * A special recipe, as the game's own book cloning is, so it isn't shown in the recipe book.
  * <p>
  * Before 26.1 the result is a plain item stack (the same JSON), which assemble copies. Before 1.20.5 the

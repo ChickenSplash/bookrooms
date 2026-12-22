@@ -27,6 +27,12 @@ import net.minecraft.world.level.LevelHeightAccessor;
 public final class Compat {
     private Compat() {}
 
+    /** The slot a flying book wears its armour in: an animal's, or before there was one, a chestplate's. */
+    //? if >=1.20.5
+    public static final net.minecraft.world.entity.EquipmentSlot BODY = net.minecraft.world.entity.EquipmentSlot.BODY;
+    //? else
+    //public static final net.minecraft.world.entity.EquipmentSlot BODY = net.minecraft.world.entity.EquipmentSlot.CHEST;
+
     /** An id from its text (namespace:path). (1.20.1's Forge marks the old way for removal, though it is the game's.) */
     @SuppressWarnings("removal")
     public static net.minecraft.resources.Identifier id(String text) {
@@ -152,6 +158,16 @@ public final class Compat {
         //stack.hurtAndBreak(amount, by, LivingEntity.getSlotForHand(hand));
         //? else
         //stack.hurtAndBreak(amount, by, entity -> entity.broadcastBreakEvent(hand));
+    }
+
+    /** This player counts as having just hurt it (for as long as a hit of their own would: 5 seconds). */
+    public static void hurtBy(LivingEntity target, java.util.UUID player) {
+        //? if >=1.21.5 {
+        target.setLastHurtByPlayer(player, 100);
+        //?} else {
+        /*Player by = target.level().getPlayerByUUID(player);
+        if (by != null) target.setLastHurtByPlayer(by);
+        *///?}
     }
 
     /** The mob hits target as in melee (its own attack, sounds and knockback). */

@@ -5,31 +5,35 @@
 <div class="wrap"><table class="data keys"><tbody>
   <tr><td>Hold it</td><td>Shows nests and flying books within {{reveal_range}} blocks with enchanting glyphs: white for wild ones, your ribbon colours for yours. <a href="living-lanterns.html">Living lanterns</a> give off fainter white ones, so the staff tells them from real lanterns.</td></tr>
   <tr><td>Use on a wild book</td><td>Claims it, angry or not, unless you already have {{book_cap}}. Costs 1 use.</td></tr>
-  <tr><td>Use on a nest</td><td>Claims every wild book inside, 1 use each, up to your {{book_cap}}. On a nest of your own books, moves them all to the next mode for 1 use.</td></tr>
-  <tr><td>Sneak + use on your book</td><td>Turns it back into its enchanted book of <a href="awakening.html">Awakening</a>, keeping its enchantments and name, bound to you, and drops it where it was. It lies there until someone picks it up. Costs 1 use.</td></tr>
+  <tr><td>Use on a nest</td><td>Claims every wild book inside, 1 use each, up to your {{book_cap}}. On a nest of your own books, switches them all between Follow and Stay for 1 use.</td></tr>
+  <tr><td>Sneak + use on your book</td><td>Turns it back into a <a href="flying-book.html#as-an-item">flying book item</a>, keeping its enchantments and name, bound to you, and drops it where it was, with any armour beside it. They lie there until someone picks them up. Costs 1 use.</td></tr>
   <tr><td>Use in the air</td><td>Opens the list of all your books (see below). Also on any block that isn't a nest, and on one of your books without sneaking. Opening it is free; each order costs 1 use.</td></tr>
-  <tr><td>Craft with a book</td><td>Makes an enchanted book of <a href="awakening.html">Awakening</a>. Costs 1 use.</td></tr>
+  <tr><td>Craft with a book</td><td>Makes a <a href="flying-book.html#as-an-item">flying book item</a>. Costs 1 use.</td></tr>
+  <tr><td>Armour on your book</td><td>Puts <a href="book-armour.html">book armour</a> on it. What it wore comes back to you.</td></tr>
   <tr><td>Dye on your book</td><td>Colours its bookmark ribbon, as a wolf's collar. Red to start with.</td></tr>
 </tbody></table></div>
 <h2>Your books</h2>
-<p>Using the staff in the air opens a list of every flying book you've claimed, near or far, in the game's own menu style. Each row shows the book in its ribbon colour, its name (from a name tag), its enchantments, its health in hearts and whether it's flying or resting in a nest. On the right are its mode, how far away it is and which way (or which dimension it's in), and its coordinates. If its enchantments don't all fit, the row says how many more there are: point at it to see them all.</p>
-<p><strong>Giving orders.</strong> Click a book to pick it, as many as you like, then press a button under the list: Follow, Guard, Retreat, Drop or Disown. With none picked, the three modes go to every book in reach. Every order costs the staff 1 use, whether it's for one book or all of them; the list shows how many uses are left.</p>
-<p>Only books within the server's simulation distance, where mobs move, can hear you. Books further away are greyed out as out of reach, showing where they were last seen, until you go near them again.</p>
-<p><strong>Drop</strong> turns a book back into its enchanted book, as sneaking and using the staff on it does: it drops where the book is, or in front of its nest, on your side of the shelf. Picked books out of reach stay as they are.</p>
-<p><strong>Orders show.</strong> Each order rings like an enchanting table and sets off a burst of bright glyphs all round you, in the ribbon colours of the books it went to: 16 for each book, so the more books, the bigger the burst.</p>
-<p><strong>Disowning.</strong> Disown lets the picked books go, after asking first. It's free, and works on books out of reach too: the book leaves your list at once, making room for another, and goes wild where it is (one far away, as soon as anyone is near enough for it to move). It keeps its name and ability, and you can claim it again. If other books of yours share its nest, it leaves that nest.</p>
+<p>Use the staff in the air to see every book you've claimed, near or far.</p>
+{{staff_screen:all}}
+{{staff_notes:all}}
 <h2>Modes</h2>
-<p>Each claimed book has its own mode, kept even while it rests in a nest. Modes go round in this order.</p>
+<p>Each claimed book has two settings, kept even while it rests in a nest. The first is where it keeps:</p>
 <div class="modes">
-  <div class="mode" style="--c:#e4a23c"><h3>Follow</h3><p>Flies round your head and comes with you everywhere, through portals and to other dimensions if within {{travel_range}} blocks. Teleports to you when more than {{teleport_range}} blocks behind. Attacks whatever you hit and whatever hits you.</p></div>
-  <div class="mode" style="--c:#7fb069"><h3>Guard</h3><p>Lives like a wild book, in shelves and out on outings, but stays within {{guard_range}} blocks of its home. Comes out to defend you when you're hurt nearby.</p></div>
-  <div class="mode" style="--c:#8aa6d6"><h3>Retreat</h3><p>Goes into a bookshelf near its home and stays in. With none nearby, it wanders close to home. Ignores your fights.</p></div>
+  <div class="mode" style="--c:#e4a23c"><h3>Follow</h3><p>Flies round your head and comes with you everywhere, through portals and to other dimensions if within {{travel_range}} blocks. Teleports to you when more than {{teleport_range}} blocks behind.</p></div>
+  <div class="mode" style="--c:#8aa6d6"><h3>Stay</h3><p>Rests in the nearest bookshelf and comes out only to fight. With no shelf nearby, it hovers around the spot.</p></div>
 </div>
+<p>The second is what it fights:</p>
+<div class="modes">
+  <div class="mode" style="--c:#f08070"><h3>Attack</h3><p>Goes for any monster it sees within {{guard_range}} blocks of you, or of its home in Stay, as an iron golem does. Also fights whatever Neutral would.</p></div>
+  <div class="mode" style="--c:#c8c8c8"><h3>Neutral</h3><p>Fights only what hurts you or one of your books nearby, and whatever you hit. New books start like this.</p></div>
+  <div class="mode" style="--c:#7fb069"><h3>Passive</h3><p>Never fights, even when it's hurt.</p></div>
+</div>
+<p>No book ever fights a creeper, even if you hit it or it hurts you.</p>
 <h2>Durability</h2>
-<p>{{staff_uses}} uses, and it takes Unbreaking and Mending. Like an elytra, it never breaks: on its last use it's worn out and won't claim or craft until it's mended. Holding it and opening the list still work, but it can't give orders or turn books back into Awakening books.</p>
+<p>{{staff_uses}} uses, and it takes Unbreaking and Mending. Like an elytra, it never breaks: on its last use it's worn out and won't claim or craft until it's mended. Holding it and opening the list still work, but it can't give orders or turn books back into items.</p>
 <h2>Good to know</h2>
 <ul>
-  <li>Claimed books never attack you, your other books or your pets, and hitting one of yours angers nobody.</li>
+  <li>Claimed books never attack you, your other books or your pets, and hitting one of your own angers nobody.</li>
   <li>Wild books and an Archivist's call never set your books off.</li>
   <li>Books never share a nest: a nest holds wild books, or one player's books.</li>
   <li>The Archivist leaves books alone, but fights back if your books attack it.</li>

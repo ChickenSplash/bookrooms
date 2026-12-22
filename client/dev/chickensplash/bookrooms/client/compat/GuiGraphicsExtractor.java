@@ -21,6 +21,14 @@ public final class GuiGraphicsExtractor {
         this.partial = partial;
     }
 
+    public int mouseX() {
+        return mouseX;
+    }
+
+    public int mouseY() {
+        return mouseY;
+    }
+
     public void centeredText(Font font, Component text, int x, int y, int color) {
         graphics.drawCenteredString(font, text, x, y, color);
     }

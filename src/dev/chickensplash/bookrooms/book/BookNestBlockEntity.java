@@ -1,5 +1,6 @@
 package dev.chickensplash.bookrooms.book;
 
+import dev.chickensplash.bookrooms.compat.Tags;
 import net.minecraft.core.HolderLookup;
 import dev.chickensplash.bookrooms.compat.Compat;
 import dev.chickensplash.bookrooms.Content;
@@ -121,6 +122,17 @@ public final class BookNestBlockEntity extends BlockEntity {
         }
     }
 
+    /** What one book here fights, from the staff's menu. */
+    void setStance(ServerLevel level, java.util.UUID id, BookEntity.Stance to) {
+        for (CompoundTag tag : books) {
+            if (!id.equals(BookEntity.idOf(tag))) continue;
+            tag.putString("stance", to.name());
+            BookLedger.nested(level, worldPosition, tag);
+            setChanged();
+            return;
+        }
+    }
+
     /** Its disowned books (see {@link BookLedger#disown}) turn wild; with other claimed books here still, they leave, as the two never share a nest. */
     void disown(ServerLevel level) {
         boolean any = false;
@@ -135,6 +147,38 @@ public final class BookNestBlockEntity extends BlockEntity {
         setChanged();
         if (owner() == null) return;
         for (int i = books.size() - 1; i >= 0; i--) if (wild(books.get(i))) release(level, i, null);
+    }
+
+    /** Fresh Ink heals the books that have it in here too, as often as outside. */
+    private void ink(ServerLevel level) {
+        if (level.getGameTime() % 20 != 0) return;
+        for (CompoundTag tag : books) {
+            if (tag.isEmpty()) continue;
+            var carried = Tags.read(tag, "carried", BookEntity.CARRIED).orElse(java.util.Map.of());
+            int every = BookEntity.inkTicks(carried);
+            float most = BookEntity.maxHealth(carried), now = Tags.floatOr(tag, "Health", most);
+            if (every == 0 || now >= most || level.getGameTime() % every != 0) continue;
+            tag.putFloat("Health", Math.min(most, now + 1));
+            BookLedger.nested(level, worldPosition, tag);
+            setChanged();
+            BookEntity.inked(level, Vec3.atCenterOf(worldPosition).add(0, 0.7, 0), BookEntity.ribbonOf(tag));
+        }
+    }
+
+    /** Mends a book resting here. False if it was whole (or isn't here). */
+    boolean mend(ServerLevel level, java.util.UUID id, float health) {
+        for (CompoundTag tag : books) {
+            if (!id.equals(BookEntity.idOf(tag))) continue;
+            float most = BookEntity.maxHealth(Tags.read(tag, "carried", BookEntity.CARRIED).orElse(java.util.Map.of()));
+            float now = Tags.floatOr(tag, "Health", most);
+            if (now >= most) return false;
+            tag.putFloat("Health", Math.min(most, now + health));
+            BookLedger.nested(level, worldPosition, tag);
+            setChanged();
+            BookEntity.mended(level, Vec3.atCenterOf(worldPosition).add(0, 0.7, 0));
+            return true;
+        }
+        return false;
     }
 
     /** The book with this book id comes out, whatever its mode; null if it isn't here. */
@@ -176,28 +220,55 @@ public final class BookNestBlockEntity extends BlockEntity {
             for (CompoundTag tag : nest.books) if (!wild(tag)) added |= BookLedger.nested(server, pos, tag);
             if (added) nest.setChanged();
         }
+        nest.ink(server);
         if (Nests.door(level, pos) == null) return;
-        // Claimed books: Follow ones (a nest moved with Silk Touch) go straight to their owner, and Guard
-        // ones come out after whoever their owner is fighting near here.
-        if (server.getGameTime() % 10 == 0) {
-            for (int i = nest.books.size() - 1; i >= 0; i--) {
-                CompoundTag tag = nest.books.get(i);
-                if (wild(tag)) continue;
-                if (BookEntity.modeOf(tag) == BookEntity.Mode.FOLLOW) nest.release(server, i, null);
-                else {
-                    LivingEntity enemy = BookEntity.guardCall(server, tag, pos);
-                    if (enemy != null) nest.release(server, i, enemy);
-                }
-            }
-        }
-        // As bees leave a hive: wherever the nest ticks (within simulation distance), seen or not. A wild book only
-        // while the wild books already out round here are few, as the game caps mobs (or there would be thousands);
-        // a claimed one in Guard whenever it likes; one in Retreat stays in.
+        // Claimed books: Follow ones (a nest moved with Silk Touch) go straight to their owner; the others stay in, and
+        // come out only to fight: whoever their owner is fighting near here, or (Attack) a monster in sight.
+        if (server.getGameTime() % 10 == 0 && nest.owner() != null) nest.call(server);
+        // Wild ones as bees leave a hive: wherever the nest ticks (within simulation distance), seen or not. Only
+        // while the wild books already out round here are few, as the game caps mobs (or there would be thousands).
         if (nest.books.isEmpty() || level.getRandom().nextInt(OUTING_TICKS) >= nest.books.size()) return;
         int i = level.getRandom().nextInt(nest.books.size());
-        CompoundTag tag = nest.books.get(i);
-        if (wild(tag) ? level.getEntitiesOfClass(BookEntity.class, new AABB(pos).inflate(CAP_RANGE), book -> !book.isOwned()).size() < CAP
-            : BookEntity.modeOf(tag) == BookEntity.Mode.GUARD) nest.release(server, i, null);
+        if (wild(nest.books.get(i)) && level.getEntitiesOfClass(BookEntity.class, new AABB(pos).inflate(CAP_RANGE), book -> !book.isOwned()).size() < CAP) nest.release(server, i, null);
+    }
+
+    /** Lets out the claimed books with somewhere to be: to their owner (Follow), or to a fight. */
+    private void call(ServerLevel level) {
+        LivingEntity monster = null;
+        boolean looked = false;
+        for (int i = books.size() - 1; i >= 0; i--) {
+            CompoundTag tag = books.get(i);
+            if (wild(tag)) continue;
+            if (BookEntity.modeOf(tag) == BookEntity.Mode.FOLLOW) {
+                release(level, i, null);
+                continue;
+            }
+            LivingEntity enemy = BookEntity.guardCall(level, tag, worldPosition);
+            if (enemy == null && BookEntity.stanceOf(tag) == BookEntity.Stance.ATTACK) {
+                if (!looked) monster = monster(level, BookEntity.ownerOf(tag));
+                looked = true;
+                enemy = monster;
+            }
+            if (enemy != null) release(level, i, enemy);
+        }
+    }
+
+    /** A monster near here that can be seen from the open face on its side. */
+    private LivingEntity monster(ServerLevel level, java.util.UUID owner) {
+        Vec3 at = Vec3.atCenterOf(worldPosition);
+        return Nests.monster(level, at, owner, at, mob -> {
+            BlockPos door = Nests.door(level, worldPosition, mob.position());
+            return door != null && level.clip(new net.minecraft.world.level.ClipContext(Vec3.atCenterOf(door), mob.getEyePosition(),
+                net.minecraft.world.level.ClipContext.Block.COLLIDER, net.minecraft.world.level.ClipContext.Fluid.NONE, mob)).getType() == net.minecraft.world.phys.HitResult.Type.MISS;
+        });
+    }
+
+    /** Another of their owner's books was hurt near here (see {@link Nests#rally}): those that fight come out after whoever did it. */
+    void rally(ServerLevel level, LivingEntity by) {
+        if (Nests.door(level, worldPosition) == null) return;
+        for (int i = books.size() - 1; i >= 0; i--) {
+            if (!wild(books.get(i)) && BookEntity.stanceOf(books.get(i)) != BookEntity.Stance.PASSIVE) release(level, i, by);
+        }
     }
 
     /** A book flies in. False if the nest is full. */

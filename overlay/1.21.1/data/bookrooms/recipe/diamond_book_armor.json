@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "X": {
+      "item": "minecraft:diamond"
+    }
+  },
+  "pattern": [
+    " X",
+    "X ",
+    " X"
+  ],
+  "result": {
+    "id": "bookrooms:diamond_book_armor"
+  }
+}

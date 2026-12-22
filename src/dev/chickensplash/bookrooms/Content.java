@@ -11,6 +11,7 @@ import net.minecraft.world.entity.Entity;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.MapCodec;
 import dev.chickensplash.bookrooms.archivist.ArchivistEntity;
+import dev.chickensplash.bookrooms.book.BookArmorItem;
 //? if >=26.4
 import dev.chickensplash.bookrooms.book.BookBedBlock;
 import dev.chickensplash.bookrooms.book.BookEntity;
@@ -18,8 +19,10 @@ import dev.chickensplash.bookrooms.book.BookNestBlock;
 import dev.chickensplash.bookrooms.book.BookNestBlockEntity;
 import dev.chickensplash.bookrooms.book.BookNestItem;
 import dev.chickensplash.bookrooms.book.BookStaffItem;
+import dev.chickensplash.bookrooms.book.HealingPaper;
 import dev.chickensplash.bookrooms.book.BookStaffRecipe;
 import dev.chickensplash.bookrooms.book.BooksMenu;
+import dev.chickensplash.bookrooms.book.FlyingBookItem;
 //? if >=1.21
 import dev.chickensplash.bookrooms.enchant.FreezeEffect;
 import dev.chickensplash.bookrooms.lantern.ChainwardenEntity;
@@ -103,6 +106,7 @@ public final class Content {
 
     /** The flying book (see {@link BookEntity}) and the Archivist (see {@link ArchivistEntity}). */
     public static final Identifier BOOK = Bookrooms.id("book");
+    public static final Identifier HEALING_PAPER = Bookrooms.id("healing_paper");
     public static final Identifier ARCHIVIST = Bookrooms.id("archivist");
 
     /**
@@ -142,6 +146,8 @@ public final class Content {
     public static final Identifier BOOK_STAFF = Bookrooms.id("book_staff");
     public static final Identifier STAFF_RECIPE = Bookrooms.id("book_staff");
     public static final Identifier BOOKS_MENU = Bookrooms.id("books");
+    /** The flying book as an item (see {@link FlyingBookItem}). Its armour's ids are {@link BookArmorItem.Kind#id}. */
+    public static final Identifier FLYING_BOOK = Bookrooms.id("flying_book");
 
     /**
      * The Soulwick's own sounds (assets/bookrooms/sounds.json says which files they play: for now the game's Soul
@@ -187,6 +193,7 @@ public final class Content {
         out.add(new Entry<>(Registries.ENTITY_TYPE, CHAINWARDEN, Content::createChainwardenType));
         out.add(new Entry<>(Registries.ENTITY_TYPE, MARIONETTE, Content::createMarionetteType));
         out.add(new Entry<>(Registries.ENTITY_TYPE, SOULWICK, Content::createSoulwickType));
+        out.add(new Entry<>(Registries.ENTITY_TYPE, HEALING_PAPER, Content::createHealingPaperType));
         out.add(new Entry<>(Registries.ITEM, BOOK_EGG, () -> spawnEgg(BOOK_EGG, bookType)));
         out.add(new Entry<>(Registries.ITEM, ARCHIVIST_EGG, () -> spawnEgg(ARCHIVIST_EGG, archivistType)));
         out.add(new Entry<>(Registries.ITEM, CHAINWARDEN_EGG, () -> spawnEgg(CHAINWARDEN_EGG, chainwardenType)));
@@ -199,6 +206,8 @@ public final class Content {
         out.add(new Entry<>(Registries.ITEM, BOOK_BED, Content::createBookBedItem));
         //?}
         out.add(new Entry<>(Registries.ITEM, BOOK_STAFF, Content::createBookStaff));
+        out.add(new Entry<>(Registries.ITEM, FLYING_BOOK, Content::createFlyingBook));
+        for (BookArmorItem.Kind kind : BookArmorItem.Kind.values()) out.add(new Entry<>(Registries.ITEM, kind.id(), () -> createBookArmor(kind)));
         out.add(new Entry<>(Registries.PARTICLE_TYPE, GLYPH, Content::createGlyphType));
         out.add(new Entry<>(Registries.MENU, BOOKS_MENU, Content::createBooksMenu));
         for (SoundEvent sound : SOUNDS) out.add(new Entry<>(Registries.SOUND_EVENT, soundId(sound), () -> sound));
@@ -233,6 +242,7 @@ public final class Content {
 
     private static PortalBlock portalBlock;
     private static EntityType<BookEntity> bookType;
+    private static EntityType<HealingPaper> healingPaperType;
     private static EntityType<ArchivistEntity> archivistType;
     private static EntityType<ChainwardenEntity> chainwardenType;
     private static EntityType<MarionetteEntity> marionetteType;
@@ -247,11 +257,16 @@ public final class Content {
     private static BookBedBlock bookBed;
     //? if >=1.20.5
     private static DataComponentType<List<CompoundTag>> booksComponent;
+    private static Item flyingBook;
     private static ParticleType<ColorParticleOption> glyphType;
     private static MenuType<BooksMenu> booksMenu;
 
     public static PortalBlock portalBlock() {
         return portalBlock;
+    }
+
+    public static Item flyingBook() {
+        return flyingBook;
     }
 
     public static ParticleType<ColorParticleOption> glyphType() {
@@ -260,6 +275,10 @@ public final class Content {
 
     public static EntityType<BookEntity> bookType() {
         return bookType;
+    }
+
+    public static EntityType<HealingPaper> healingPaperType() {
+        return healingPaperType;
     }
 
     public static EntityType<ArchivistEntity> archivistType() {
@@ -324,7 +343,7 @@ public final class Content {
 
     /**
      * What the mod adds to a tab of the creative inventory (from CreativeModeTabMixin): its spawn eggs to
-     * Spawn Eggs, the book staff to Tools and Utilities, and to Functional Blocks a book nest holding 3 books (an empty one would turn straight
+     * Spawn Eggs, the book staff and the flying book to Tools and Utilities, book armour to Combat, and to Functional Blocks a book nest holding 3 books (an empty one would turn straight
      * back into a bookshelf), the three living lanterns and the book bed.
      */
     public static List<ItemStack> creativeItems(Identifier tab) {
@@ -334,7 +353,8 @@ public final class Content {
                 new ItemStack(item(CHAINWARDEN_EGG)), new ItemStack(item(MARIONETTE_EGG)),
                 new ItemStack(item(SOULWICK_EGG)));
         }
-        if (tab.getPath().equals("tools_and_utilities")) return List.of(new ItemStack(item(BOOK_STAFF)));
+        if (tab.getPath().equals("tools_and_utilities")) return List.of(new ItemStack(item(BOOK_STAFF)), new ItemStack(flyingBook));
+        if (tab.getPath().equals("combat")) return Arrays.stream(BookArmorItem.Kind.values()).map(kind -> new ItemStack(item(kind.id()))).toList();
         //? if >=1.20.5
         if (tab.getPath().equals("functional_blocks") && booksComponent != null) {
         //? else
@@ -401,6 +421,11 @@ public final class Content {
             .eyeHeight(0.2f)
             .clientTrackingRange(8)
             , BOOK);
+    }
+
+    private static EntityType<HealingPaper> createHealingPaperType() {
+        return healingPaperType = build(EntityType.Builder.<HealingPaper>of(HealingPaper::new, MobCategory.MISC)
+            .sized(0.25f, 0.25f).noSave().noSummon().fireImmune().clientTrackingRange(6).updateInterval(1), HEALING_PAPER);
     }
 
     private static EntityType<ArchivistEntity> createArchivistType() {
@@ -506,6 +531,19 @@ public final class Content {
         return new BookStaffItem(itemProperties(BOOK_STAFF, false).durability(250).enchantable(14).rarity(Rarity.RARE));
         //? else
         //return new BookStaffItem(itemProperties(BOOK_STAFF, false).durability(250).rarity(Rarity.RARE));
+    }
+
+    /** Takes a sword's enchantments, as easily as the staff takes its own. */
+    private static Item createFlyingBook() {
+        //? if >=1.21.2
+        return flyingBook = new FlyingBookItem(itemProperties(FLYING_BOOK, false).stacksTo(1).enchantable(14));
+        //? else
+        //return flyingBook = new FlyingBookItem(itemProperties(FLYING_BOOK, false).stacksTo(1));
+    }
+
+    private static Item createBookArmor(BookArmorItem.Kind kind) {
+        var properties = itemProperties(kind.id(), false);
+        return new BookArmorItem(kind, kind == BookArmorItem.Kind.NETHERITE ? properties.fireResistant() : properties);
     }
 
     private static ParticleType<ColorParticleOption> createGlyphType() {

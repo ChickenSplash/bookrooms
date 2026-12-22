@@ -77,7 +77,9 @@ small{display:block;color:var(--dim);font-size:13px;line-height:1.35}
 .poses{display:flex;flex-wrap:wrap;justify-content:center;gap:5px;padding:9px;border-bottom:1px solid var(--edge)}
 .poses button{font-size:13px;padding:4px 9px;background:#241d14}
 .poses button[aria-pressed=true]{background:var(--amber);border-color:var(--amber);color:#1a120a}
-.zoom button:hover,.poses button:hover{border-color:var(--amber)}
+.poses .armour{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--dim)}
+.poses select{font:13px var(--px);color:var(--ink);background:#241d14;border:1px solid var(--edge2);padding:3px 6px;cursor:pointer}
+.zoom button:hover,.poses button:hover,.poses select:hover{border-color:var(--amber)}
 .no-gl .ib-media,.no-gl .poses{display:none}
 .infobox table{width:100%;table-layout:fixed;border-collapse:collapse;margin:0;font-size:14px}
 .infobox th,.infobox td{overflow-wrap:break-word;padding:7px 12px;border-bottom:1px solid var(--edge);vertical-align:top;text-align:left}
@@ -110,6 +112,47 @@ table.data{border-collapse:collapse;width:100%;margin:10px 0 8px;font-size:15px}
 .mode{background:var(--panel);border:1px solid var(--edge);border-top:3px solid var(--c,var(--amber));padding:12px 14px}
 .mode h3{margin:0 0 6px;font-size:16px;color:var(--c,var(--amber))}
 .mode p{font-size:14.5px;margin:0}
+
+/* The book staff's screen, drawn at the game's own sizes: --u is one of its pixels, so it scales with the column. Narrower than 480px it scrolls sideways. */
+.gui-wrap{container-type:inline-size;overflow-x:auto;margin:14px 0;border:1px solid var(--edge2)}
+.gui{--u:max(100cqw,480px)/375;width:max(100cqw,480px);font:400 calc(var(--u)*7.4)/calc(var(--u)*11) var(--px);color:#a0a0a0;background:linear-gradient(#2b2013,#1a130b 60%,#3a2c17);text-shadow:calc(var(--u)*.8) calc(var(--u)*.8) 0 rgb(0 0 0/.6);user-select:none}
+.gui img{display:block;image-rendering:pixelated}
+.gui-head{text-align:center;color:#fff;padding:calc(var(--u)*5) 0}
+.gui-head span{color:#a0a0a0}
+.gui-list{background:rgb(0 0 0/.5);border-block:calc(var(--u)*1) solid rgb(255 255 255/.25);padding:calc(var(--u)*5) calc(var(--u)*8) calc(var(--u)*9)}
+.gui-row{position:relative;display:flex;align-items:center;height:calc(var(--u)*38);margin-bottom:calc(var(--u)*4);border:calc(var(--u)*1) solid transparent;padding:0 calc(var(--u)*4) 0 calc(var(--u)*2)}
+.gui-row.picked{border-color:#fff;background:#000}
+.gui-ribbon{width:calc(var(--u)*3);height:calc(var(--u)*30);flex:none}
+.gui-book{width:calc(var(--u)*32);height:calc(var(--u)*32);margin:0 calc(var(--u)*3) 0 calc(var(--u)*2);flex:none}
+.gui-slot{width:calc(var(--u)*18);height:calc(var(--u)*18);border:calc(var(--u)*1) solid #808080;background:#2b2b2b;margin-right:calc(var(--u)*5);flex:none}
+.gui-slot img{width:100%;height:100%}
+.gui-l{flex:1;white-space:nowrap}
+.gui-r{text-align:right;white-space:nowrap}
+.gui-row b{font-weight:400;color:#fff}
+.gui .ench{color:#b9a0e0}
+.gui .none{color:#808080}
+.gui-row.far,.gui-row.far b{color:#808080}
+.gui-row.far .state{color:#e4a23c}
+.gui-hearts{display:inline-flex;vertical-align:calc(var(--u)*-1.5)}
+.gui-hearts img{width:calc(var(--u)*9);height:calc(var(--u)*9);margin-right:calc(var(--u)*-1);background:url(../textures/heart_empty.png) 0 0/100% 100%}
+.gui-foot{padding:calc(var(--u)*4) calc(var(--u)*8) calc(var(--u)*8)}
+.gui-foot p{text-align:center;max-width:none;margin:0 0 calc(var(--u)*4);font:inherit;color:inherit}
+.gui-bs{display:flex;gap:calc(var(--u)*4);margin-top:calc(var(--u)*4)}
+.gui-b{position:relative;flex:1;display:grid;place-items:center;height:calc(var(--u)*20);color:#fff;border:calc(var(--u)*3) solid transparent;border-image:url(../textures/button.png) 3 fill}
+.gui-b img{position:absolute;left:0;top:calc(var(--u)*-1);width:calc(var(--u)*16);height:calc(var(--u)*16)}
+/* The marks on it, and beside the notes under it */
+.gui-n{display:inline-grid;place-items:center;min-width:20px;height:20px;padding:0 4px;font:700 12px/1 var(--px);color:#0c0a07;background:var(--amber);border:1px solid #0c0a07;border-radius:10px;text-decoration:none;text-shadow:none}
+.gui .gui-n{min-width:18px;height:18px;font-size:11px;margin:-4px 5px;vertical-align:middle}
+.gui .gui-n:hover{background:#fff}
+.gui-b .gui-n{position:absolute;right:-9px;top:-9px;margin:0}
+.at-pick,.at-slot{position:absolute;line-height:0}
+.at-pick{left:-9px;top:-9px}
+.at-slot{left:calc(var(--u)*51);top:calc(var(--u)*2)}
+.gui .at-pick .gui-n,.gui .at-slot .gui-n{margin:0}
+.data.notes td,.data.notes th{padding-block:6px}
+.notes td:first-child{width:1%;padding-right:0}
+.notes tr:target{background:var(--panel2)}
+.data.notes tbody th{white-space:normal;width:30%;font-size:14px}
 
 /* Note box */
 .note{background:var(--panel);border:1px solid var(--edge);border-left:3px solid var(--amber);padding:10px 14px;margin:12px 0;color:var(--text);font-size:15px;max-width:none}

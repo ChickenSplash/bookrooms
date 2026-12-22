@@ -64,6 +64,12 @@ public final class ItemData {
         //stack.setHoverName(name);
     }
 
+    /** The colour of the tinted layer of its picture (assets/bookrooms/items/flying_book.json). Before 1.21.4 items have no such tint: it stays as painted. */
+    public static void setTint(ItemStack stack, int rgb) {
+        //? if >=1.21.4
+        stack.set(DataComponents.CUSTOM_MODEL_DATA, new net.minecraft.world.item.component.CustomModelData(List.of(), List.of(), List.of(), List.of(0xFF000000 | rgb)));
+    }
+
     /** Lines under the item's name. */
     public static void setLore(ItemStack stack, List<Component> lines) {
         //? if >=1.20.5 {

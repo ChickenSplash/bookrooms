@@ -200,6 +200,24 @@ public final class Nests {
         return filled;
     }
 
+    /** One of this player's books was hurt here: their others near it, flying or in nests, go for whoever did it (never the passive ones). */
+    static void rally(ServerLevel level, Vec3 at, java.util.UUID owner, LivingEntity by) {
+        if (!BookEntity.foe(owner, by)) return;
+        double range = BookEntity.GUARD_RANGE;
+        for (BookEntity book : level.getEntitiesOfClass(BookEntity.class, new AABB(at, at).inflate(range),
+                book -> owner.equals(book.ownerId()) && book.position().distanceToSqr(at) <= range * range)) book.rally(by);
+        for (BookNestBlockEntity nest : nests(level, at, range)) if (owner.equals(nest.owner())) nest.rally(level, by);
+    }
+
+    /** The nearest monster to a book (as an iron golem picks them: any but creepers) that is within GUARD_RANGE of a point, and that it sees; null for none. */
+    static LivingEntity monster(ServerLevel level, Vec3 round, java.util.UUID owner, Vec3 book, java.util.function.Predicate<LivingEntity> sees) {
+        double range = BookEntity.GUARD_RANGE;
+        return level.getEntitiesOfClass(net.minecraft.world.entity.Mob.class, new AABB(round, round).inflate(range),
+                mob -> mob instanceof net.minecraft.world.entity.monster.Enemy && BookEntity.foe(owner, mob) && mob.position().distanceToSqr(round) <= range * range
+                    && !mob.isInLava())
+            .stream().sorted(java.util.Comparator.comparingDouble(mob -> mob.position().distanceToSqr(book))).filter(sees).findFirst().orElse(null);
+    }
+
     /** The nests within a distance of a point, found from the loaded chunks' block entities (no block scanning). */
     public static java.util.List<BookNestBlockEntity> nests(ServerLevel level, Vec3 at, double range) {
         return near(level, at, range, BookNestBlockEntity.class);

@@ -16,6 +16,7 @@ import json
 import re
 import shutil
 from pathlib import Path
+from PIL import Image
 
 root = Path(__file__).resolve().parent.parent
 src = root / "tools/wiki"
@@ -79,20 +80,26 @@ T = "../textures/"
 NAMES = {"minecraft:book": "Book", "minecraft:paper": "Paper", "minecraft:written_book": "Written book",
          "minecraft:enchanted_book": "Enchanted book", "minecraft:fire_aspect": "Fire Aspect",
          "bookrooms:book_staff": "Book staff", "bookrooms:book_nest": "Book nest", "bookrooms:book_bed": "Book bed",
+         "bookrooms:flying_book": "Flying book",
          "bookrooms:chainwarden_lantern": "Chainwarden lantern", "bookrooms:marionette_lantern": "Marionette lantern",
          "bookrooms:soulwick_lantern": "Soulwick lantern", "minecraft:soul_lantern": "Soul lantern", "minecraft:soul_sand": "Soul sand",
          "minecraft:iron_chain": "Iron chain", "minecraft:iron_nugget": "Iron nugget", "minecraft:lantern": "Lantern",
          "minecraft:copper_ingot": "Copper ingot", "minecraft:copper_nugget": "Copper nugget", "minecraft:copper_chain": "Copper chain"}
 ICONS = {"minecraft:book": T + "book.png", "minecraft:paper": T + "paper.png", "minecraft:written_book": T + "written_book.png",
          "minecraft:enchanted_book": T + "enchanted_book.png", "bookrooms:book_staff": "img/book_staff.png",
+         "bookrooms:flying_book": "img/flying_book.png",
          "bookrooms:book_nest": T + "bookshelf.png", "bookrooms:book_bed": T + "book_bed.png", "minecraft:lantern": T + "lantern.png",
          "bookrooms:chainwarden_lantern": T + "lantern.png", "bookrooms:marionette_lantern": T + "lantern.png",
          "bookrooms:soulwick_lantern": T + "soul_lantern.png", "minecraft:soul_lantern": T + "soul_lantern.png", "minecraft:soul_sand": T + "soul_sand.png"}
-LINKS = {"bookrooms:book_staff": "book-staff.html", "bookrooms:book_nest": "book-nest.html", "bookrooms:book_bed": "book-bed.html",
+LINKS = {"bookrooms:flying_book": "flying-book.html#as-an-item",
+         "bookrooms:book_staff": "book-staff.html", "bookrooms:book_nest": "book-nest.html", "bookrooms:book_bed": "book-bed.html",
          "bookrooms:chainwarden_lantern": "living-lanterns.html", "bookrooms:marionette_lantern": "living-lanterns.html",
          "bookrooms:soulwick_lantern": "living-lanterns.html"}
+for _kind in ("leather", "copper", "iron", "golden", "diamond", "netherite"):
+    _id = f"bookrooms:{_kind}_book_armor"
+    NAMES[_id], ICONS[_id], LINKS[_id] = f"{_kind.capitalize()} book armour", f"img/{_kind}_book_armor.png", "book-armour.html"
 EFFECTS = {"minecraft:poison": "Poison", "minecraft:wither": "Wither", "minecraft:freezing": "Freezing"}
-TAGS = {"#minecraft:enchantable/fire_aspect": "Swords, spears and maces"}
+TAGS = {"bookrooms:flying_book": "Flying books only", "#minecraft:enchantable/fire_aspect": "Swords, spears, maces and flying books"}
 RARITY = {10: "Common", 5: "Uncommon", 2: "Rare", 1: "Very rare"}
 
 
@@ -200,6 +207,7 @@ library_loot = read("data/bookrooms/tags/enchantment/library_loot.json")["values
 trades = read("data/bookrooms/tags/enchantment/library_trades.json")["values"]
 chest = read("data/bookrooms/loot_table/chests/library.json")
 main_pool = chest["pools"][0]
+armour_pool = chest["pools"][2]   # its first entry is nothing at all
 chest_total = sum(e.get("weight", 1) for e in main_pool["entries"])
 lib_roll = next(e for e in main_pool["entries"] if "library_loot" in json.dumps(e.get("modifier", "")))["weight"] / chest_total
 ENCH = sorted((f.stem for f in (root / "data/bookrooms/enchantment").glob("*.json")),
@@ -212,6 +220,11 @@ def ench(e):
 
 def effects(e, level):
     """(icon, text) for what a hit does at a level."""
+    if e == "thick_pages":
+        return [("heart", f"{num((java('BookEntity', 'MAX_HEALTH') + java('BookEntity', 'THICK_PAGES_HEALTH') * level) / 2)} hearts")]
+    if e == "fresh_ink":
+        secs = (java("BookEntity", "FRESH_INK_TICKS") - java("BookEntity", "FRESH_INK_LESS") * level) / 20
+        return [("heart", f"A heart every {num(secs * 2)} seconds")]
     lines = []
     for hook in ench(e).get("effects", {}).get("minecraft:post_attack", []):
         eff = hook["effect"]
@@ -273,7 +286,14 @@ def c_chest(_):
         p = e.get("weight", 1) / chest_total
         rows.append(f"<tr><td>{item_label(e)}</td><td class=n>{count_of(e)}</td><td class=n>{e.get('weight', 1)}</td><td class=n>{pct(p)}</td><td class=n>{pct(chance_in_chest(main_pool, p))}</td></tr>")
     for pool in chest["pools"][1:]:
+        total = sum(e.get("weight", 1) for e in pool["entries"])
         for e in pool["entries"]:
+            if e["type"] == "minecraft:empty":
+                continue
+            if len(pool["entries"]) > 1:   # the book armour: draws of its own, most of them empty
+                p = e["weight"] / total
+                rows.append(f"<tr><td>{item_label(e)}</td><td class=n>{count_of(e)}</td><td class=n>own draws</td><td class=n>{pct(p)}</td><td class=n>{pct(chance_in_chest(pool, p))}</td></tr>")
+                continue
             rows.append(f"<tr><td>{item_label(e)}</td><td class=n>{count_of(e)}</td><td class=n>own roll</td><td class=n>{pct(pool_chance(pool))}</td><td class=n>{pct(pool_chance(pool))}</td></tr>")
     return table(["Item", "Count", "Weight", "Each draw", "Chests with one"], rows)
 
@@ -285,7 +305,7 @@ def c_levels(e):
         if fx:
             cells = "".join(f'<span class="fx"><img class="ic" src="{T}{k}.png" alt="">{esc(t)}</span>' for k, t in fx)
             rows.append(f"<tr><th>{esc(name('bookrooms:' + e))} {roman(lv)}</th><td>{cells}</td></tr>")
-    return table(["Level", "Each direct hit"], rows) if rows else "<p>Nothing on a hit: it works by being used on a block, as above.</p>"
+    return table(["Level", {"thick_pages": "A flying book's health", "fresh_ink": "A hurt flying book heals"}.get(e, "Each direct hit")], rows) if rows else ""
 
 
 def c_sources(e):
@@ -296,7 +316,11 @@ def c_enchantments(_):
     rows = []
     for e in ENCH:
         fx, top = effects(e, 1), ench(e)["max_level"]
-        what = ("; ".join(t for _, t in fx) + (f" at level I, longer at {roman(top)}" if top > 1 else "")) if fx else "Used on a block, it turns into a flying book"
+        what = ("; ".join(t for _, t in fx) + (f" at level I, longer at {roman(top)}" if top > 1 else "")) if fx else ""
+        if e == "thick_pages":
+            what = f"More health for a flying book: {effects(e, 1)[0][1]} at level I, {effects(e, top)[0][1]} at {roman(top)}"
+        if e == "fresh_ink":
+            what = f"Slowly heals a flying book: a heart every {num((java('BookEntity', 'FRESH_INK_TICKS') - java('BookEntity', 'FRESH_INK_LESS') * top) / 10)} seconds at {roman(top)}"
         rows.append(f'<tr><td><div class="item"><img class="ic" src="{T}enchanted_book.png" alt=""><a href="{e}.html">{esc(name("bookrooms:" + e))}</a></div></td>'
                     f"<td class=n>{roman(top)}</td><td>{esc(ench_applies(e))}</td><td>{esc(what)}</td></tr>")
     return table(["Enchantment", "Max", "Goes on", "What it does"], rows)
@@ -334,11 +358,17 @@ def infobox(title, media, rows, caption=""):
             f'{f"<div class=ib-caption>{caption}</div>" if caption else ""}<table>{body}</table></aside>')
 
 
-def mob_media(mob, poses, label):
+def armour_menu(chosen=""):
+    """The menu that dresses the flying book's 3D model (see showcase/mobs.js)."""
+    options = "".join(f'<option value="{k}"{" selected" if k == chosen else ""}>{k.capitalize() or "None"}</option>' for k in ["", *(k[0] for k in armour_kinds())])
+    return f'<label class="armour">Armour <select data-armor autocomplete="off">{options}</select></label>'
+
+
+def mob_media(mob, poses, label, extra=""):
     buttons = "".join(f'<button type="button" data-pose="{p}" aria-pressed="{str(i == 0).lower()}">{p}</button>' for i, p in enumerate(poses))
     return (f'<div data-mob="{mob}"><div class="ib-media"><canvas role="img" aria-label="{esc(label)}"></canvas>'
             '<div class="zoom"><button type="button" data-zoom="1.25" aria-label="Zoom in">+</button><button type="button" data-zoom="0.8" aria-label="Zoom out">-</button></div></div>'
-            f'<div class="poses" role="group" aria-label="Pose">{buttons}</div></div>')
+            f'<div class="poses" role="group" aria-label="Pose">{buttons}{extra}</div></div>')
 
 
 def img_media(path, alt, shot=False):
@@ -356,21 +386,22 @@ def book_size():
 
 
 def ib_flying_book():
-    return infobox("Flying book", mob_media("book", ["Fly", "Angry"], "A 3D model of a flying book flapping its two halves like wings"), [
+    return infobox("Flying book", mob_media("book", ["Fly", "Angry"], "A 3D model of a flying book flapping its two halves like wings", armour_menu()), [
         ("head", "Statistics"),
         ("Behaviour", "Neutral"),
-        ("Health", hearts(D["book_health"])),
+        ("Health", hearts(D["book_health"]) + f'<br>Up to {effects("thick_pages", 4)[0][1]} with <a href="thick_pages.html">Thick Pages</a>'),
         ("Attack", hearts(D["book_damage"])),
         ("Size", book_size()),
         ("Flying speed", f'{num(java("BookEntity", "FLYING_SPEED"))}, faster as it dives'),
         ("Experience", num(D["book_xp"])),
         ("head", "Spawning"),
         ("Lives in", f'<a href="book-nest.html">Book nests</a>, {D["nest_books"]} each'),
-        ("Also from", '<a href="awakening.html">Awakening</a> books'),
+        ("Also from", 'Its <a href="#as-an-item">item</a>'),
         ("head", "Drops"),
-        ("Killed", drops_cell("entities/book")),
+        ("Killed", drops_cell("entities/book") + "and its armour"),
         ("head", "Technical"),
         ("ID", code("bookrooms:book")),
+        ("Item", code("bookrooms:flying_book")),
     ], "Drag to turn it round")
 
 
@@ -490,10 +521,45 @@ def ib_book_staff():
         ("Takes", "Unbreaking, Mending"),
         ("head", "Obtaining"),
         ("Found in", f'<a href="library-chests.html">Library chests</a> ({D["staff_chance"]})'),
-        ("Used in", '<a href="awakening.html">Awakening</a> books (crafting)'),
+        ("Used in", '<a href="flying-book.html#as-an-item">Flying books</a> (crafting)'),
         ("head", "Technical"),
         ("ID", code("bookrooms:book_staff")),
     ])
+
+
+def armour_kinds():
+    """(id, armour, toughness, knockback resistance) of each kind, from BookArmorItem.Kind."""
+    found = re.findall(r"([A-Z]+)\((\d+), (\d+), ([0-9.]+)\)", java_text("BookArmorItem").split("enum Kind {")[1].split(";")[0])
+    if len(found) != 6:
+        raise SystemExit("wiki.py: couldn't read the kinds of book armour from BookArmorItem.java")
+    return [(k.lower(), int(a), int(t), float(r)) for k, a, t, r in found]
+
+
+def c_book_armour(_):
+    made = {"leather": "3 leather", "copper": "3 copper ingots", "iron": "3 iron ingots", "golden": "3 gold ingots", "diamond": "3 diamonds",
+            "netherite": "Diamond book armour, upgraded"}
+    rows = [f'<tr><td><div class="item"><img class="ic" src="img/{k}_book_armor.png" alt="">{k.capitalize()}</div></td><td class=n>{a}</td><td class=n>{t or "-"}</td>'
+            f'<td>{made[k]}{"; fireproof" if k == "netherite" else ""}</td></tr>' for k, a, t, _ in armour_kinds()]
+    return table(["Kind", "Armour", "Toughness", "Made from"], rows)
+
+
+COMPONENTS["book_armour"] = c_book_armour
+
+
+def ib_book_armour():
+    kinds = armour_kinds()
+    return infobox("Book armour", mob_media("book", ["Fly", "Angry"], "A 3D model of a flying book wearing book armour: plates round its covers and spine", armour_menu("iron")), [
+        ("head", "Item"),
+        ("Worn by", 'Your <a href="flying-book.html">flying books</a>'),
+        ("Armour", f"{kinds[0][1]} to {kinds[-1][1]}"),
+        ("Durability", "Never wears out"),
+        ("Stacks", "No"),
+        ("head", "Obtaining"),
+        ("Crafted from", "3 of its material"),
+        ("Found in", f'<a href="library-chests.html">Library chests</a>, {D["armour_chance"]} of them'),
+        ("head", "Technical"),
+        *[("IDs" if i == 0 else "", code(f"bookrooms:{k[0]}_book_armor")) for i, k in enumerate(kinds)],
+    ], "Drag to turn it round")
 
 
 def ib_book_bed():
@@ -534,6 +600,7 @@ def ib_library_chests():
         ("Where", "Corners and dead ends, all over the Bookrooms"),
         ("Draws", f"{rs[0]} to {rs[-1]} per chest"),
         ("Book staff", D["staff_chance"] + " of chests"),
+        ("Book armour", D["armour_chance"] + " of chests"),
         ("Filled", "When first opened"),
         ("head", "Technical"),
         ("Loot table", code("bookrooms:chests/library")),
@@ -688,7 +755,71 @@ def ib_struct(title, shot_name, rows, find=None):
 
 # ---------- the pages ----------
 
-COMPONENTS.update({"zones": c_zones, "room_mix": c_room_mix, "figure": c_figure})
+# ---------- the book staff's screen, drawn as client/BooksScreen draws it, with made-up books ----------
+
+STAFF_BOOKS = [  # name, ribbon, armour, enchantments, health, most, state, mode, stance, where, coordinates
+    ("Dewey", "#3ab3da", "diamond", "Thick Pages IV, Sharpness V +1", 9, 12, "flying", "follow", "attack", "3 blocks above", "396, 71, -160"),
+    ("Flying Book", "#b02e26", None, None, 4, 4, "in_nest", "stay", "neutral", "14 blocks NE", "406, 68, -170"),
+    ("Index", "#80c71f", "golden", "Fresh Ink II", 3, 4, "out_of_reach", "stay", "passive", "371 blocks SW", "101, 64, 63"),
+]
+STAFF_COLOURS = {"follow": "#e4a23c", "stay": "#8ab4f0", "attack": "#f08070", "neutral": "#c8c8c8", "passive": "#8fc77c"}
+
+
+def staff_word(kind, key):
+    return f'<span style="color:{STAFF_COLOURS[key]}">{esc(lang[f"bookrooms.book_{kind}.{key}"])}</span>'
+
+
+def c_staff_screen(_):
+    """The screen, with numbered marks that its notes (c_staff_notes) explain."""
+    def mark(n):
+        return f'<a class="gui-n" href="#staff-{n}">{n}</a>'
+
+    def picture(file, cls=""):
+        return f'<img class="{cls}" src="{T}{file}.png" alt="">'
+
+    def heart(health, i):
+        return "heart" if health >= 2 * i + 2 else "heart_half" if health == 2 * i + 1 else "heart_empty"
+
+    rows = []
+    for i, (title, ribbon, armour, enchants, health, most, state, mode, stance, where, at) in enumerate(STAFF_BOOKS):
+        first, far = i == 0, state == "out_of_reach"
+        worn = f'<img src="img/{armour}_book_armor.png" alt="{armour} armour">' if armour else ""
+        hearts = "".join(picture(heart(health, h)) for h in range(most // 2))
+        rows.append(f'<div class="gui-row{" picked" if first else ""}{" far" if far else ""}">'
+                    f'<i class="gui-ribbon" style="background:{ribbon}"></i>{picture("book", "gui-book")}<span class="gui-slot">{worn}</span>'
+                    f'<div class="gui-l"><b>{esc(title)}</b>{mark(3) if first else ""}<br>'
+                    f'<span class="{"ench" if enchants else "none"}">{esc(enchants or lang["bookrooms.books.no_ability"])}</span><br>'
+                    f'<span class="gui-hearts">{hearts}</span> <span class="state">{esc(lang["bookrooms.books." + state])}</span>{mark(4) if first else mark(7) if far else ""}</div>'
+                    f'<div class="gui-r">{mark(5) if first else ""}{staff_word("mode", mode)} <span class="none">·</span> {staff_word("stance", stance)}<br>'
+                    f'{mark(6) if first else ""}{esc(where)}<br>{esc(at)}</div>'
+                    + (f'<span class="at-pick">{mark(1)}</span><span class="at-slot">{mark(2)}</span>' if first else "") + "</div>")
+
+    def button(icon, label, n=None):
+        return f'<span class="gui-b"><img src="{icon}" alt="">{esc(label)}{mark(n) if n else ""}</span>'
+
+    def order(icon, key, n=None):
+        return button(f"{T}{icon}.png", lang["bookrooms." + key], n)
+
+    foot = [[order("lead", "book_mode.follow", 9), order("bookshelf_item", "book_mode.stay")],
+            [order("iron_sword", "book_stance.attack", 10), order("shield", "book_stance.neutral"), order("poppy", "book_stance.passive")],
+            [order("paper", "books.heal", 11), button("img/flying_book.png", lang["bookrooms.books.drop"], 12),
+             order("shears", "books.disown", 13), button(f"{T}oak_door.png", "Done")]]
+    return ('<div class="gui-wrap"><div class="gui"><div class="gui-head">' + esc(lang["bookrooms.books.title"])
+            + f'<br><span>{esc(lang["bookrooms.books.uses"] % "212")}{mark(8)}</span></div>'
+            + f'<div class="gui-list">{"".join(rows)}</div>'
+            + f'<div class="gui-foot"><p>{esc(lang["bookrooms.books.picked"] % "1")}</p>'
+            + "".join(f'<div class="gui-bs">{"".join(b)}</div>' for b in foot) + "</div></div></div>")
+
+
+def c_staff_notes(_):
+    """One short note a mark, from tools/wiki/staff_notes.html: a line each, its name, a |, then what it says."""
+    lines = [l.split("|", 1) for l in (root / "tools/wiki/staff_notes.html").read_text().strip().splitlines()]
+    return '<div class="wrap"><table class="data notes"><tbody>' + "".join(
+        f'<tr id="staff-{n}"><td><span class="gui-n">{n}</span></td><th>{title.strip()}</th><td>{text.strip()}</td></tr>'
+        for n, (title, text) in enumerate(lines, 1)) + "</tbody></table></div>"
+
+
+COMPONENTS.update({"staff_screen": c_staff_screen, "staff_notes": c_staff_notes, "zones": c_zones, "room_mix": c_room_mix, "figure": c_figure})
 SHELF = T + "bookshelf.png"
 
 
@@ -717,10 +848,12 @@ PAGES = [
     {"slug": "marionette", "title": "Marionette", "group": "Mobs", "icon": "img/marionette_spawn_egg.png", "infobox": ib_marionette},
     {"slug": "soulwick", "title": "Soulwick", "group": "Mobs", "icon": "img/soulwick_spawn_egg.png", "infobox": ib_soulwick},
     {"slug": "book-staff", "title": "Book staff", "group": "Items and blocks", "icon": "img/book_staff.png", "infobox": ib_book_staff},
+    {"slug": "book-armour", "title": "Book armour", "group": "Items and blocks", "icon": "img/iron_book_armor.png", "infobox": ib_book_armour},
     {"slug": "book-bed", "title": "Book bed", "group": "Items and blocks", "icon": T + "book_bed.png", "infobox": ib_book_bed},
     {"slug": "book-nest", "title": "Book nest", "group": "Items and blocks", "icon": T + "bookshelf.png", "infobox": ib_book_nest},
     {"slug": "living-lanterns", "title": "Living lanterns", "group": "Items and blocks", "icon": T + "lantern.png", "infobox": ib_living_lanterns},
     {"slug": "enchantments", "title": "All enchantments", "group": "Enchantments", "icon": T + "enchanted_book.png", "infobox": ib_enchantments},
+    {"slug": "flying-book-enchantments", "title": "For flying books", "group": "Enchantments", "icon": "img/flying_book.png"},
     *[{"slug": e, "title": name("bookrooms:" + e), "group": "Enchantments", "icon": T + "enchanted_book.png",
        "infobox": (lambda e=e: ib_enchantment(e)), "source": "enchantment", "ench": e} for e in ENCH],
     {"slug": "library-chests", "title": "Library chests", "group": "Loot", "icon": T + "book.png", "infobox": ib_library_chests},
@@ -738,6 +871,8 @@ def groups():
 
 D = {
     "staff_chance": pct(pool_chance(chest["pools"][1])),
+    "armour_chance": pct(chance_in_chest(armour_pool, 1 - armour_pool["entries"][0]["weight"] / sum(e["weight"] for e in armour_pool["entries"]))),
+    "armour_draws": f"{rolls_of(armour_pool)[0]} to {rolls_of(armour_pool)[-1]}",
     "staff_uses": num(java("Content", "durability")),
     "book_health": java("BookEntity", "MAX_HEALTH"),
     "book_damage": java("BookEntity", "ATTACK_DAMAGE"),
@@ -956,8 +1091,13 @@ def versioned(text, folder):
 
 
 (out / "img").mkdir(parents=True, exist_ok=True)
-for item in ("book_staff", "book_spawn_egg", "archivist_spawn_egg", "chainwarden_spawn_egg", "marionette_spawn_egg", "soulwick_spawn_egg"):
+for item in ("book_staff", "book_spawn_egg", "archivist_spawn_egg", "chainwarden_spawn_egg", "marionette_spawn_egg", "soulwick_spawn_egg",
+             *(k[0] + "_book_armor" for k in armour_kinds())):
     shutil.copy(root / f"assets/bookrooms/textures/item/{item}.png", out / f"img/{item}.png")
+# The flying book is the game's own book with a ribbon on top, as in its item model.
+ribboned = Image.open(root / "showcase/textures/book.png").convert("RGBA")
+ribboned.alpha_composite(Image.open(root / "assets/bookrooms/textures/item/flying_book_ribbon_red.png"))
+ribboned.save(out / "img/flying_book.png")
 written = set()
 for p in PAGES:
     (out / (p["slug"] + ".html")).write_text(versioned(page(p), out))

@@ -1,6 +1,9 @@
 package dev.chickensplash.bookrooms.client;
 
+import dev.chickensplash.bookrooms.Content;
 import dev.chickensplash.bookrooms.compat.Tags;
+import net.minecraft.world.item.Items;
+import dev.chickensplash.bookrooms.book.BookArmorItem;
 import dev.chickensplash.bookrooms.book.BookEntity;
 import dev.chickensplash.bookrooms.book.BooksMenu;
 
@@ -29,21 +32,25 @@ import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.ItemLike;
 
 /**
  * The book staff's menu (see {@link BooksMenu}): the player's flying books in a list, drawn with the game's
  * own widgets. Click a book to pick it (or not), as many as you like, then a button below: the modes and Drop (back
- * into its book of Awakening, dropped where it is) are orders and cost the staff a use each, Disown is free. With none
+ * into its item, dropped where it is) are orders and cost the staff a use each, Disown is free. With none
  * picked the modes go to every book in reach. Each row: the book in its ribbon colour, its name, enchantments (as many
  * as fit, the rest counted and all in a tooltip), hearts and whether it rests in a nest; on the right its mode, how far
  * away it is and which way, and its coordinates. Books out of reach (beyond simulation distance) are greyed and can
- * only be disowned. Text too long for its place ends in dots.
+ * only be disowned. By each book is a slot with the armour it wears, as in a horse's inventory: clicking it opens
+ * {@link ArmorScreen}, which dresses that book, or every picked one if it is among them. Text too long for its place ends in dots.
  */
 public final class BooksScreen extends Screen implements MenuAccess<BooksMenu> {
-    private static final int HEADER = 32, FOOTER = 70, ROW_HEIGHT = 40, GAP = 4, COLUMNS = 3, MAX_COLUMN = 117;
+    private static final int HEADER = 32, FOOTER = 94, ROW_HEIGHT = 40, GAP = 4, MAX_WIDTH = 359;
     private static final int WHITE = 0xFFFFFFFF, GREY = 0xFFA0A0A0, DARK = 0xFF808080, AMBER = 0xFFE4A23C, RED = 0xFFFF6060, PURPLE = 0xFFB9A0E0;
     /** The modes' colours, in their order. */
-    private static final int[] MODE_COLOURS = {0xFFE4A23C, 0xFF8FC77C, 0xFF8AB4F0};
+    private static final int[] MODE_COLOURS = {0xFFE4A23C, 0xFF8AB4F0};
+    /** The stances', in theirs. */
+    private static final int[] STANCE_COLOURS = {0xFFF08070, 0xFFC8C8C8, 0xFF8FC77C};
     /** The eight ways from east round by south, as their lang keys end. */
     private static final String[] WAYS = {"e", "se", "s", "sw", "w", "nw", "n", "ne"};
 
@@ -52,7 +59,9 @@ public final class BooksScreen extends Screen implements MenuAccess<BooksMenu> {
     private final Set<String> picked = new HashSet<>();
     private BookList list;
     private final List<Button> bulk = new ArrayList<>();
-    private Button drop, disown;
+    private Button heal, drop, disown;
+    /** The buttons' icons: the game's own items (and the mod's), as in the armour picker. */
+    private final java.util.Map<Button, ItemStack> icons = new java.util.LinkedHashMap<>();
 
     public BooksScreen(BooksMenu menu, Inventory inventory, Component title) {
         super(title);
@@ -69,24 +78,39 @@ public final class BooksScreen extends Screen implements MenuAccess<BooksMenu> {
         list = addRenderableWidget(new BookList(minecraft, width, height - HEADER - FOOTER, HEADER));
         list.rebuild();
         bulk.clear();
-        for (BookEntity.Mode mode : BookEntity.Mode.values()) bulk.add(button(bulk.size(), 0, Component.translatable(mode.key()), () -> tellAll(mode)));
-        drop = button(0, 1, Component.translatable("bookrooms.books.drop"), this::dropPicked);
-        disown = button(1, 1, Component.translatable("bookrooms.books.disown"), () -> disown(Set.copyOf(picked)));
-        button(2, 1, CommonComponents.GUI_DONE, this::onClose);
+        icons.clear();
+        ItemLike[] orders = {Items.LEAD, Items.BOOKSHELF, Items.IRON_SWORD, Items.SHIELD, Items.POPPY};
+        for (int i = 0; i < BooksMenu.ORDERS; i++) {
+            int order = i;
+            boolean mode = i < BooksMenu.MODES;
+            Button b = button(mode ? 0 : 1, mode ? i : i - BooksMenu.MODES, mode ? BooksMenu.MODES : BooksMenu.ORDERS - BooksMenu.MODES,
+                orders[i], Component.translatable(key(i)), () -> tellAll(order));
+            b.setTooltip(Tooltip.create(Component.translatable(key(i) + ".tooltip")));
+            bulk.add(b);
+        }
+        heal = button(2, 0, 4, Items.PAPER, Component.translatable("bookrooms.books.heal"), this::healPicked);
+        drop = button(2, 1, 4, Content.flyingBook(), Component.translatable("bookrooms.books.drop"), this::dropPicked);
+        disown = button(2, 2, 4, Items.SHEARS, Component.translatable("bookrooms.books.disown"), () -> disown(Set.copyOf(picked)));
+        button(2, 3, 4, Items.OAK_DOOR, CommonComponents.GUI_DONE, this::onClose);
     }
 
-    /** The width of a column of buttons: three and the gaps between are exactly as wide as the list. */
-    private int column() {
-        return Math.min(MAX_COLUMN, (width - 28 - (COLUMNS - 1) * GAP) / COLUMNS);
+    /** The lang key of an order: a mode's or a stance's name. */
+    private static String key(int order) {
+        return order < BooksMenu.MODES ? BookEntity.Mode.values()[order].key() : BookEntity.Stance.values()[order - BooksMenu.MODES].key();
     }
 
+    /** The list's width, and each row of buttons'. */
     private int rowWidth() {
-        return COLUMNS * column() + (COLUMNS - 1) * GAP;
+        return Math.min(MAX_WIDTH, width - 28);
     }
 
-    private Button button(int across, int down, Component label, Runnable press) {
-        return addRenderableWidget(Button.builder(label, b -> press.run())
-            .bounds(width / 2 - rowWidth() / 2 + across * (column() + GAP), height - FOOTER + 19 + down * 24, column(), 20).build());
+    /** One of so many buttons in a row under the list, together as wide as it. */
+    private Button button(int down, int across, int of, ItemLike icon, Component label, Runnable press) {
+        int left = across * (rowWidth() + GAP) / of, right = (across + 1) * (rowWidth() + GAP) / of - GAP;
+        Button button = addRenderableWidget(Button.builder(label, b -> press.run())
+            .bounds(width / 2 - rowWidth() / 2 + left, height - FOOTER + 19 + down * 24, right - left, 20).build());
+        icons.put(button, new ItemStack(icon));
+        return button;
     }
 
     @Override
@@ -96,6 +120,12 @@ public final class BooksScreen extends Screen implements MenuAccess<BooksMenu> {
         boolean any = false;
         for (Row row : list.children()) any |= row.inReach() && (picked.isEmpty() || picked.contains(row.id()));
         for (Button b : bulk) b.active = any && menu.uses() != 0;
+        int need = 0, have = paper();
+        for (Row row : list.children()) if (toHeal(row)) need += row.paper();
+        boolean free = minecraft.player.getAbilities().instabuild;
+        heal.active = need > 0 && (free || have > 0) && menu.uses() != 0;
+        heal.setTooltip(Tooltip.create(need == 0 ? Component.translatable("bookrooms.books.heal.whole")
+            : free ? Component.translatable("bookrooms.books.heal.free", need) : Component.translatable("bookrooms.books.heal.tooltip", need, have)));
         drop.active = !picked.isEmpty() && any && menu.uses() != 0;
         disown.active = !picked.isEmpty();
         Component none = picked.isEmpty() ? Component.translatable("bookrooms.books.pick_first") : null;
@@ -119,6 +149,9 @@ public final class BooksScreen extends Screen implements MenuAccess<BooksMenu> {
         super.render(graphics, mouseX, mouseY, partial);
         GuiGraphicsExtractor g = new GuiGraphicsExtractor(graphics, mouseX, mouseY, partial);
     *///?}
+        icons.forEach((button, icon) -> {
+            g.item(icon, button.getX() + 3, button.getY() + 2);
+        });
         MutableComponent under = Component.empty();
         if (menu.uses() >= 0) under.append(menu.uses() == 0 ? Component.translatable("bookrooms.books.worn_out")
             : Component.translatable("bookrooms.books.uses", menu.uses()));
@@ -134,29 +167,79 @@ public final class BooksScreen extends Screen implements MenuAccess<BooksMenu> {
     }
 
     /** One button press here: one menu button click per book (as the enchanting table sends its own). */
-    private void tell(int row, BookEntity.Mode mode) {
-        minecraft.gameMode.handleInventoryButtonClick(menu.containerId, row * BooksMenu.MODES + mode.ordinal());
+    private void tell(int row, int order) {
+        minecraft.gameMode.handleInventoryButtonClick(menu.containerId, row * BooksMenu.ORDERS + order);
     }
 
     /** The bulk buttons: every book in reach (one click), or the picked ones (an order, then a click each): one use either way. */
-    private void tellAll(BookEntity.Mode mode) {
+    private void tellAll(int order) {
         if (picked.isEmpty()) {
-            minecraft.gameMode.handleInventoryButtonClick(menu.containerId, BooksMenu.ALL + mode.ordinal());
+            minecraft.gameMode.handleInventoryButtonClick(menu.containerId, BooksMenu.ALL + order);
             return;
         }
         minecraft.gameMode.handleInventoryButtonClick(menu.containerId, BooksMenu.ORDER);
         for (Row row : list.children()) {
-            if (row.inReach() && row.mode() != mode && picked.contains(row.id())) tell(row.index, mode);
+            if (row.inReach() && !row.has(order) && picked.contains(row.id())) tell(row.index, order);
         }
     }
 
-    /** The picked books in reach back to their books of Awakening, as one order: the last row first, as the rows below one move up when it goes. */
+    /** Whether the Heal button is for this book: a hurt one in reach, and picked if any are. */
+    private boolean toHeal(Row row) {
+        return row.inReach() && row.paper() > 0 && (picked.isEmpty() || picked.contains(row.id()));
+    }
+
+    /** Paper to the picked books, or every one in reach, as one order: top row first, while it lasts. */
+    private void healPicked() {
+        minecraft.gameMode.handleInventoryButtonClick(menu.containerId, BooksMenu.ORDER);
+        for (Row row : list.children()) if (toHeal(row)) minecraft.gameMode.handleInventoryButtonClick(menu.containerId, BooksMenu.HEAL + row.index);
+    }
+
+    /** How much paper the player carries. */
+    private int paper() {
+        int n = 0;
+        Inventory inventory = minecraft.player.getInventory();
+        for (int i = 0; i < inventory.getContainerSize(); i++) if (inventory.getItem(i).is(net.minecraft.world.item.Items.PAPER)) n += inventory.getItem(i).getCount();
+        return n;
+    }
+
+    /** The picked books in reach back to their items, as one order: the last row first, as the rows below one move up when it goes. */
     private void dropPicked() {
         minecraft.gameMode.handleInventoryButtonClick(menu.containerId, BooksMenu.ORDER);
         for (int i = list.children().size() - 1; i >= 0; i--) {
             Row row = list.children().get(i);
             if (row.inReach() && picked.contains(row.id())) minecraft.gameMode.handleInventoryButtonClick(menu.containerId, BooksMenu.DROP + row.index);
         }
+    }
+
+    /** The books in reach with these ids put on this kind of armour from the player's inventory, top row first while it lasts, or take theirs off (null). */
+    private void dress(Set<String> ids, BookArmorItem.Kind kind) {
+        minecraft.gameMode.handleInventoryButtonClick(menu.containerId, BooksMenu.ARMOR + (kind == null ? BooksMenu.NONE : kind.ordinal()));
+        for (int row = 0, n = count(); row < n; row++) {
+            CompoundTag d = ItemData.customData(menu.book(row));
+            if (Tags.boolOr(d, "loaded", false) && ids.contains(Tags.string(d, "id").orElse(""))) tell(row, 0);
+        }
+    }
+
+    /** How many of this kind of book armour the player carries. */
+    private int carried(BookArmorItem.Kind kind) {
+        int n = 0;
+        Inventory inventory = minecraft.player.getInventory();
+        for (int i = 0; i < inventory.getContainerSize(); i++) if (BookArmorItem.kind(inventory.getItem(i)) == kind) n += inventory.getItem(i).getCount();
+        return n;
+    }
+
+    /** The armour a book's details say it wears, or null. */
+    private static BookArmorItem.Kind armor(CompoundTag d) {
+        String id = Tags.string(d, "armor").orElse("");
+        for (BookArmorItem.Kind kind : BookArmorItem.Kind.values()) if (kind.id().toString().equals(id)) return kind;
+        return null;
+    }
+
+    private static ItemStack stack(BookArmorItem.Kind kind) {
+        //? if >=1.21.2
+        return new ItemStack(net.minecraft.core.registries.BuiltInRegistries.ITEM.getValue(kind.id()));
+        //? else
+        //return new ItemStack(net.minecraft.core.registries.BuiltInRegistries.ITEM.get(kind.id()));
     }
 
     /** Asks first, then disowns these books: the last row first, as the rows below one move up when it goes. */
@@ -252,6 +335,77 @@ public final class BooksScreen extends Screen implements MenuAccess<BooksMenu> {
         return false;
     }
 
+    /** What to put on these books: a button for each kind of armour with how many the player carries, and one to take it off. */
+    private final class ArmorScreen extends Screen {
+        private static final int WIDE = 150;
+        private final Set<String> ids;
+
+        ArmorScreen(Set<String> ids) {
+            super(Component.translatable("bookrooms.books.armor.title"));
+            this.ids = ids;
+        }
+
+        @Override
+        protected void init() {
+            for (BookArmorItem.Kind kind : BookArmorItem.Kind.values()) {
+                int have = carried(kind);
+                put(kind.ordinal(), Component.translatable("bookrooms.books.armor.kind", Component.translatable("bookrooms.books.armor." + kind.key()), have),
+                    () -> choose(kind)).active = have > 0;
+            }
+            boolean any = false;
+            for (int row = 0, n = count(); row < n; row++) {
+                CompoundTag d = ItemData.customData(menu.book(row));
+                any |= armor(d) != null && ids.contains(Tags.string(d, "id").orElse(""));
+            }
+            put(6, Component.translatable("bookrooms.books.armor.off"), () -> choose(null)).active = any;
+            put(7, CommonComponents.GUI_CANCEL, this::onClose);
+        }
+
+        private int left(int place) {
+            return width / 2 + (place % 2 == 0 ? -WIDE - GAP / 2 : GAP / 2);
+        }
+
+        private int top(int place) {
+            return height / 2 - 40 + place / 2 * 24;
+        }
+
+        private Button put(int place, Component label, Runnable press) {
+            return addRenderableWidget(Button.builder(label, b -> press.run()).bounds(left(place), top(place), WIDE, 20).build());
+        }
+
+        private void choose(BookArmorItem.Kind kind) {
+            // (The server may have closed the menu meanwhile.)
+            if (minecraft.player != null && minecraft.player.containerMenu == menu) dress(ids, kind);
+            onClose();
+        }
+
+        @Override
+        //? if >1.21.1 {
+        public void extractRenderState(GuiGraphicsExtractor g) {
+            super.extractRenderState(g);
+        //?} else {
+        /*public void render(net.minecraft.client.gui.GuiGraphics graphics, int mouseX, int mouseY, float partial) {
+            super.render(graphics, mouseX, mouseY, partial);
+            GuiGraphicsExtractor g = new GuiGraphicsExtractor(graphics, mouseX, mouseY, partial);
+        *///?}
+            g.centeredText(font, title, width / 2, height / 2 - 74, WHITE);
+            g.centeredText(font, ids.size() == 1 ? Component.translatable("bookrooms.books.armor.one") : Component.translatable("bookrooms.books.armor.many", ids.size()),
+                width / 2, height / 2 - 60, GREY);
+            for (BookArmorItem.Kind kind : BookArmorItem.Kind.values()) g.item(BooksScreen.stack(kind), left(kind.ordinal()) + 3, top(kind.ordinal()) + 2);
+        }
+
+        /** Back to the list, or to the game if the server closed it meanwhile. */
+        @Override
+        public void onClose() {
+            show(minecraft.player != null && minecraft.player.containerMenu == menu ? BooksScreen.this : null);
+        }
+
+        @Override
+        public boolean isPauseScreen() {
+            return false;
+        }
+    }
+
     private final class BookList extends ObjectSelectionList<Row> {
         BookList(Minecraft minecraft, int width, int height, int y) {
             //? if >1.20.1 {
@@ -296,6 +450,8 @@ public final class BooksScreen extends Screen implements MenuAccess<BooksMenu> {
 
     private final class Row extends ObjectSelectionList.Entry<Row> {
         final int index;
+        /** Where its armour slot was last drawn. */
+        private int slotX, slotY;
 
         Row(int index) {
             this.index = index;
@@ -314,9 +470,24 @@ public final class BooksScreen extends Screen implements MenuAccess<BooksMenu> {
             return Tags.boolOr(data(), "loaded", false);
         }
 
+        /** How many sheets of paper it needs to be whole, besides any on their way. */
+        int paper() {
+            return Tags.intOr(data(), "paper", 0);
+        }
+
         BookEntity.Mode mode() {
             int m = Tags.intOr(data(), "mode", 0);
             return BookEntity.Mode.values()[Math.floorMod(m, BookEntity.Mode.values().length)];
+        }
+
+        BookEntity.Stance stance() {
+            int s = Tags.intOr(data(), "stance", BookEntity.Stance.NEUTRAL.ordinal());
+            return BookEntity.Stance.values()[Math.floorMod(s, BookEntity.Stance.values().length)];
+        }
+
+        /** Whether an order would change nothing for it. */
+        boolean has(int order) {
+            return order == mode().ordinal() || order == BooksMenu.MODES + stance().ordinal();
         }
 
         @Override
@@ -340,8 +511,20 @@ public final class BooksScreen extends Screen implements MenuAccess<BooksMenu> {
             g.fill(x + 3, y + 3, x + 6, bottom - 3, 0xFF000000 | ribbon);
             bigItem(g, menu.book(index), x + 8, y + 3);
 
-            int text = x + 45, end = x + across - 5, grey = inReach ? GREY : DARK;
-            int room = end - right(g, Component.translatable(mode().key()), end, y + 5, MODE_COLOURS[mode().ordinal()]) - 8 - text;
+            slotX = x + 43;
+            slotY = y + 10;
+            boolean atSlot = inReach && atSlot(g.mouseX(), g.mouseY());
+            g.fill(slotX, slotY, slotX + 18, slotY + 18, atSlot ? WHITE : DARK);
+            g.fill(slotX + 1, slotY + 1, slotX + 17, slotY + 17, 0xFF2B2B2B);
+            BookArmorItem.Kind armor = armor(d);
+            if (armor != null) g.item(stack(armor), slotX + 1, slotY + 1);
+
+            int text = x + 66, end = x + across - 5, grey = inReach ? GREY : DARK;
+            // Its mode, then its stance.
+            int orders = right(g, Component.translatable(stance().key()), end, y + 5, STANCE_COLOURS[stance().ordinal()]);
+            orders += right(g, Component.literal(" · "), end - orders, y + 5, DARK);
+            orders += right(g, Component.translatable(mode().key()), end - orders, y + 5, MODE_COLOURS[mode().ordinal()]);
+            int room = end - orders - 8 - text;
             g.text(font, fit(name(d), room), text, y + 5, inReach ? WHITE : GREY);
 
             room = end - right(g, away(d), end, y + 16, grey) - 8 - text;
@@ -355,7 +538,10 @@ public final class BooksScreen extends Screen implements MenuAccess<BooksMenu> {
 
             if (hovered) {
                 List<FormattedCharSequence> tooltip = new ArrayList<>();
-                if (enchantments.size() > 1) for (Component e : enchantments) tooltip.add(e.copy().withStyle(ChatFormatting.GRAY).getVisualOrderText());
+                if (atSlot) {
+                    tooltip.add((armor == null ? Component.translatable("bookrooms.books.armor.none") : stack(armor).getHoverName()).getVisualOrderText());
+                    tooltip.add(Component.translatable("bookrooms.books.armor.change").withStyle(ChatFormatting.GRAY).getVisualOrderText());
+                } else if (enchantments.size() > 1) for (Component e : enchantments) tooltip.add(e.copy().withStyle(ChatFormatting.GRAY).getVisualOrderText());
                 if (!inReach) tooltip.addAll(font.split(Component.translatable("bookrooms.books.out_of_reach.tooltip"), 200));
                 if (!tooltip.isEmpty()) tooltip(g, tooltip);
             }
@@ -442,6 +628,17 @@ public final class BooksScreen extends Screen implements MenuAccess<BooksMenu> {
                 + (int) Math.floor(Tags.doubleOr(d, "z", 0)));
         }
 
+        private boolean atSlot(double x, double y) {
+            return x >= slotX && x < slotX + 18 && y >= slotY && y < slotY + 18;
+        }
+
+        /** A click: on its armour slot, what to wear (for every picked book, if it is one of them); anywhere else, picks it. */
+        private boolean click(double x, double y) {
+            if (!inReach() || !atSlot(x, y)) return pick();
+            show(new ArmorScreen(picked.contains(id()) ? Set.copyOf(picked) : Set.of(id())));
+            return true;
+        }
+
         private boolean pick() {
             if (!picked.remove(id())) picked.add(id());
             return true;
@@ -451,7 +648,7 @@ public final class BooksScreen extends Screen implements MenuAccess<BooksMenu> {
         //? if >1.21.1 {
         @Override
         public boolean mouseClicked(net.minecraft.client.input.MouseButtonEvent event, boolean twice) {
-            return event.isLeftMouse() && pick();
+            return event.isLeftMouse() && click(event.x(), event.y());
         }
 
         @Override
@@ -461,7 +658,7 @@ public final class BooksScreen extends Screen implements MenuAccess<BooksMenu> {
         //?} else {
         /*@Override
         public boolean mouseClicked(double x, double y, int button) {
-            return button == 0 && pick();
+            return button == 0 && click(x, y);
         }
 
         @Override
@@ -478,6 +675,7 @@ public final class BooksScreen extends Screen implements MenuAccess<BooksMenu> {
             if (picked.contains(id())) line.append(Component.translatable("bookrooms.books.is_picked")).append(", ");
             line.append(name(d)).append(", ").append(Component.translatable(mode().key()));
             for (Component e : enchantments(d)) line.append(", ").append(e);
+            if (armor(d) != null) line.append(", ").append(stack(armor(d)).getHoverName());
             return line.append(", ").append(state(d, inReach())).append(", ").append(away(d));
         }
     }

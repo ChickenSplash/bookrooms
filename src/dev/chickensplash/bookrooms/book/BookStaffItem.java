@@ -27,7 +27,7 @@ import net.minecraft.world.phys.Vec3;
 /**
  * The book staff (working name; the "bookmark wand" picture, painted by tools/staff.py). Used on a wild flying book it claims it, angry
  * or not, for one use of the staff (a player can have at most {@link BookEntity#MAX_PER_PLAYER}); used while
- * sneaking on one of the player's own books it turns it back into its book of Awakening, dropped where it was, for one use. Used anywhere else (the air, a block, one of their books without
+ * sneaking on one of the player's own books it turns it back into its item ({@link FlyingBookItem}), dropped where it was, for one use. Used anywhere else (the air, a block, one of their books without
  * sneaking) it opens the menu of all their books ({@link BooksMenu}), near or far, where each book within
  * simulation distance can be told a mode or turned back the same way, one use an order. Used on a nest it claims its wild books, a use each (as many
  * as the staff has left and the player has room for), or moves the player's own books there all to the next
@@ -165,8 +165,8 @@ public final class BookStaffItem extends Item {
     }
 
     /**
-     * On a wild book: claims it (one use). Sneaking on one of the player's own: back to its enchanted book of
-     * Awakening, bound to them (one use; see {@link BookEntity#toItem}). Plain on their own: the menu, as in the air.
+     * On a wild book: claims it (one use). Sneaking on one of the player's own: back to its item, bound
+     * to them (one use; see {@link BookEntity#toItem}). Plain on their own: the menu, as in the air.
      */
     @Override
     public InteractionResult interactLivingEntity(ItemStack stack, Player player, LivingEntity target, InteractionHand hand) {
@@ -233,14 +233,26 @@ public final class BookStaffItem extends Item {
         return Compat.serverSuccess();
     }
 
-    /** One of the player's books back to its book of Awakening, dropped where the book was. It lies there until it is picked up, however long. */
+    /** One of the player's books back to its item, dropped where the book was, with any armour it wore beside it. They lie there until picked up, however long. */
     static void drop(ServerLevel level, Player player, BookEntity book) {
         Vec3 at = book.position();
-        ItemEntity item = new ItemEntity(level, at.x, at.y, at.z, book.toItem(player));
-        item.setDefaultPickUpDelay();
-        item.setUnlimitedLifetime();
-        level.addFreshEntity(item);
+        ItemStack armor = book.dress(ItemStack.EMPTY);
+        for (ItemStack stack : java.util.List.of(book.toItem(player), armor)) {
+            if (stack.isEmpty()) continue;
+            ItemEntity item = new ItemEntity(level, at.x, at.y, at.z, stack);
+            item.setDefaultPickUpDelay();
+            item.setUnlimitedLifetime();
+            level.addFreshEntity(item);
+        }
         glyphs(level, at);
+    }
+
+    /** Into the player's inventory, or at their feet when it is full. */
+    static void give(Player player, ItemStack stack) {
+        if (stack.isEmpty() || player.getInventory().add(stack)) return;
+        ItemEntity item = new ItemEntity(player.level(), player.getX(), player.getY() + 0.5, player.getZ(), stack);
+        item.setDefaultPickUpDelay();
+        player.level().addFreshEntity(item);
     }
 
     /** Glyphs a book in the burst of an order, and how far they go (blocks, the usual spread each way). */

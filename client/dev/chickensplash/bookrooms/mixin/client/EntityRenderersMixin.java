@@ -3,6 +3,7 @@ package dev.chickensplash.bookrooms.mixin.client;
 import dev.chickensplash.bookrooms.Content;
 import dev.chickensplash.bookrooms.archivist.ArchivistEntity;
 import dev.chickensplash.bookrooms.book.BookEntity;
+import dev.chickensplash.bookrooms.book.HealingPaper;
 import dev.chickensplash.bookrooms.lantern.ChainwardenEntity;
 import dev.chickensplash.bookrooms.lantern.MarionetteEntity;
 import dev.chickensplash.bookrooms.lantern.SoulwickEntity;
@@ -17,6 +18,7 @@ import net.minecraft.core.Registry;
 import net.minecraft.core.WritableRegistry;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.EntityRenderers;
+import net.minecraft.client.renderer.entity.ThrownItemRenderer;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
@@ -31,6 +33,8 @@ abstract class EntityRenderersMixin {
     private static void bookrooms$book(WritableRegistry<EntityRendererProvider<?>> registry, CallbackInfo ci) {
         EntityRendererProvider<BookEntity> book = BookRenderer::new;
         Registry.register(registry, Content.BOOK, book);
+        EntityRendererProvider<HealingPaper> paper = ThrownItemRenderer::new;
+        Registry.register(registry, Content.HEALING_PAPER, paper);
         EntityRendererProvider<ArchivistEntity> archivist = ArchivistRenderer::new;
         Registry.register(registry, Content.ARCHIVIST, archivist);
         EntityRendererProvider<ChainwardenEntity> chainwarden = ChainwardenRenderer::new;
@@ -50,6 +54,8 @@ abstract class EntityRenderersMixin {
             org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable<?> cir) {
         EntityRendererProvider<BookEntity> book = BookRenderer::new;
         PROVIDERS.put(Content.bookType(), book);
+        EntityRendererProvider<HealingPaper> paper = ThrownItemRenderer::new;
+        PROVIDERS.put(Content.healingPaperType(), paper);
         EntityRendererProvider<ArchivistEntity> archivist = ArchivistRenderer::new;
         PROVIDERS.put(Content.archivistType(), archivist);
         EntityRendererProvider<ChainwardenEntity> chainwarden = ChainwardenRenderer::new;

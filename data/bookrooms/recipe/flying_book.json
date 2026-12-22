@@ -1,0 +1,7 @@
+{
+  "type": "bookrooms:book_staff",
+  "ingredient": "minecraft:book",
+  "result": {
+    "id": "bookrooms:flying_book"
+  }
+}

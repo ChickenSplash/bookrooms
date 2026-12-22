@@ -25,9 +25,10 @@
         {
           "type": "minecraft:item",
           "name": "minecraft:book",
-          "weight": 3,
+          "weight": 5,
           "modifier": {"type": "minecraft:enchant_randomly", "options": "#bookrooms:library_loot"}
         },
+        {"type": "minecraft:item", "name": "bookrooms:flying_book", "weight": 1},
         {
           "type": "minecraft:item",
           "name": "minecraft:written_book",
@@ -40,6 +41,16 @@
       "rolls": 1,
       "condition": {"type": "minecraft:random_chance", "chance": 0.2},
       "entries": [{"type": "minecraft:item", "name": "bookrooms:book_staff"}]
+    },
+    {
+      "rolls": {"type": "minecraft:uniform", "min": 2, "max": 4},
+      "entries": [
+        {"type": "minecraft:empty", "weight": 57},
+        {"type": "minecraft:item", "name": "bookrooms:golden_book_armor", "weight": 8},
+        {"type": "minecraft:item", "name": "bookrooms:copper_book_armor", "weight": 5},
+        {"type": "minecraft:item", "name": "bookrooms:iron_book_armor", "weight": 5},
+        {"type": "minecraft:item", "name": "bookrooms:diamond_book_armor", "weight": 3}
+      ]
     }
   ],
   "random_sequence": "bookrooms:chests/library"

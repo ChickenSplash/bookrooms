@@ -20,6 +20,8 @@ def url(png):
 
 
 for file in sorted((root / "assets/bookrooms/entity_models").glob("*.json")):
+    if file.stem == "book_armor":   # worn by the book, not a mob: it goes in with the book's model
+        continue
     model = json.loads(file.read_text())
     png = root / "assets/bookrooms/textures/entity" / (model["texture"] + ".png")
     model["image"] = url(png)
@@ -30,6 +32,9 @@ for file in sorted((root / "assets/bookrooms/entity_models").glob("*.json")):
         model["glow"] = url(glow)
     if file.stem == "marionette":   # the game's own lantern and chain, which it hangs from
         model["blocks"] = {kind: url(root / f"showcase/textures/copper_{kind}.png") for kind in ("lantern", "chain")}
+    if file.stem == "book":   # the plates it can wear, and their texture for each kind
+        model["armor"] = json.loads(file.with_name("book_armor.json").read_text())
+        model["armor"]["images"] = {p.stem: url(p) for p in sorted(png.with_name("book_armor").glob("*.png"))}
     models[file.stem] = model
 
 

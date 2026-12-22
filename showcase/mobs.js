@@ -204,8 +204,8 @@
     };
 
     // A box's six faces, as the game makes them (ModelPart.Cube): which corners, which rectangle of the texture, and a fixed light per side.
-    const [tw, th] = model.size, parts = {};
-    function build(part) {
+    const parts = {};
+    function build(part, [tw, th] = model.size, named = parts) {
       const v = [];
       for (const { uv: [u, t], from: [x0, y0, z0], size: [w, h, d], faces: only } of part.boxes) {
         const x1 = x0 + w, y1 = y0 + h, z1 = z0 + d;
@@ -226,10 +226,19 @@
           for (const i of [0, 1, 2, 0, 2, 3]) v.push(...c[corners[i]], at[i][0] / tw, at[i][1] / th, light);
         }
       }
-      const node = { home: [...part.pivot], pivot: [...part.pivot], rot: [0, 0, 0], scale: [1, 1, 1], visible: true, ...mesh(v), kids: part.children.map(build) };
-      return parts[part.name] = node;
+      const node = { home: [...part.pivot], pivot: [...part.pivot], rot: [0, 0, 0], scale: [1, 1, 1], visible: true, ...mesh(v), kids: part.children.map(p => build(p, [tw, th], named)) };
+      return named[part.name] = node;
     }
-    const roots = model.parts.map(build);
+    const roots = model.parts.map(p => build(p));
+    // Armour: a second model with the same parts, moved the same way, in the kind the menu beside the poses says ('' for none).
+    const worn = {}, plates = model.armor ? model.armor.parts.map(p => build(p, model.armor.size, worn)) : [], menu = box.querySelector('[data-armor]');
+    let armor = null;
+    const dress = () => {
+      const kind = menu.value;
+      if (!kind) { armor = null; return; }
+      const i = new Image(); i.onload = () => { if (menu.value === kind) armor = texture(i); }; i.src = model.armor.images[kind];
+    };
+    if (menu && model.armor) { menu.addEventListener('change', dress); dress(); }
     function draw(n, parent, tex) {
       if (!n.visible) return;
       let m = M.mul(parent, M.tr(...n.pivot));
@@ -266,12 +275,15 @@
       const w = Math.round(canvas.clientWidth * devicePixelRatio), h = Math.round(canvas.clientHeight * devicePixelRatio);
       if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
       gl.viewport(0, 0, w, h); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
-      mob.poses[pose](parts, still.matches ? 0.75 : ms / 1000);
+      const now = still.matches ? 0.75 : ms / 1000;
+      mob.poses[pose](parts, now);
+      if (armor) mob.poses[pose](worn, now);
       const far = mob.camera.distance * (w < h ? h / w : 1) / view.zoom;
       let m = M.mul(M.persp(rad(35), w / h, 1, 1000), M.tr(0, 0, -far));
       m = M.mul(M.mul(M.mul(M.mul(m, M.rx(rad(view.tilt))), M.ry(rad(view.turn))), M.tr(0, -mob.camera.height, 0)), M.upright);
       gl.uniform1f(loc.unlit, 0);
       roots.forEach(r => draw(r, m, skin));
+      if (armor) plates.forEach(r => draw(r, m, armor));
       // What glows is drawn again over the rest, at full brightness.
       if (more.glow) {
         gl.uniform1f(loc.unlit, 1); gl.uniform1f(loc.burn, parts.all && parts.all.burn !== undefined ? parts.all.burn : 1); gl.enable(gl.BLEND);

@@ -52,6 +52,7 @@ public final class BookLedger {
         String name;
         int ribbon;
         BookEntity.Mode mode = BookEntity.Mode.FOLLOW;
+        BookEntity.Stance stance = BookEntity.Stance.NEUTRAL;
         float health, maxHealth = 2;
         ResourceKey<Level> dimension = Level.OVERWORLD;
         Vec3 pos = Vec3.ZERO;
@@ -62,6 +63,10 @@ public final class BookLedger {
         int abilityLevel;
         /** The other enchantments it carries, by id. */
         Map<String, Integer> carried = Map.of();
+        /** The armour it wears: its item's id, or null. */
+        String armor;
+        /** Sheets of paper on their way to it now (see {@link HealingPaper}); not saved, as they aren't. */
+        int healing;
 
         Entry(UUID id, UUID owner) {
             this.id = id;
@@ -108,6 +113,7 @@ public final class BookLedger {
         e.name = book.hasCustomName() ? book.getCustomName().getString() : null;
         e.ribbon = Math.max(0, book.ribbonColour());
         e.mode = book.mode();
+        e.stance = book.stance();
         e.health = book.getHealth();
         e.maxHealth = book.getMaxHealth();
         e.dimension = level.dimension();
@@ -116,6 +122,7 @@ public final class BookLedger {
         e.ability = ability == null ? null : ability.unwrapKey().map(k -> k.identifier().toString()).orElse(null);
         e.abilityLevel = book.abilityLevel();
         e.carried = Map.copyOf(book.carried());
+        e.armor = book.armorId();
         dirty = true;
     }
 
@@ -149,12 +156,15 @@ public final class BookLedger {
         *///?}
         e.ribbon = BookEntity.ribbonOf(tag).getId();
         e.mode = BookEntity.modeOf(tag);
-        e.health = Tags.floatOr(tag, "Health", e.maxHealth);
+        e.stance = BookEntity.stanceOf(tag);
         e.dimension = level.dimension();
         e.pos = Vec3.atCenterOf(pos);
         e.ability = BookEntity.abilityOf(tag);
         e.abilityLevel = Tags.intOr(tag, "ability_level", 0);
         e.carried = Tags.read(tag, "carried", BookEntity.CARRIED).orElse(Map.of());
+        e.maxHealth = BookEntity.maxHealth(e.carried);
+        e.health = Tags.floatOr(tag, "Health", e.maxHealth);
+        e.armor = BookEntity.armorOf(tag);
         dirty = true;
         return added;
     }
@@ -215,6 +225,28 @@ public final class BookLedger {
         return true;
     }
 
+    /** Tells a book what to fight, as {@link #setMode} does its mode. */
+    static boolean setStance(MinecraftServer of, Entry e, BookEntity.Stance to) {
+        BookEntity book = flying(of, e);
+        if (book != null) {
+            if (book.stance() == to) return false;
+            book.setStance(to);
+            BookStaffItem.changed((ServerLevel) book.level(), book.position());
+            return true;
+        }
+        BookNestBlockEntity nest = nest(of, e);
+        if (nest == null || e.stance == to) return false;
+        nest.setStance((ServerLevel) nest.getLevel(), e.id, to);
+        BookStaffItem.changed((ServerLevel) nest.getLevel(), Vec3.atCenterOf(nest.getBlockPos()));
+        return true;
+    }
+
+    /** One of the menu's orders (see BooksMenu.ORDERS): a mode, or past those a stance. */
+    static boolean order(MinecraftServer of, Entry e, int order) {
+        int modes = BookEntity.Mode.values().length;
+        return order < modes ? setMode(of, e, BookEntity.Mode.values()[order]) : setStance(of, e, BookEntity.Stance.values()[order - modes]);
+    }
+
     /**
      * A book no longer its owner's: off the ledger at once, wherever it is, and wild as soon as it can be told: now
      * if it is in reach, or else when it next ticks.
@@ -235,6 +267,15 @@ public final class BookLedger {
         if (book != null) return book;
         BookNestBlockEntity nest = nest(of, e);
         return nest == null ? null : nest.out((ServerLevel) nest.getLevel(), e.id);
+    }
+
+    /** Mends the book, in the air or in its nest, if it is within simulation distance and hurt. True if it did. */
+    static boolean heal(MinecraftServer of, Entry e, float health) {
+        if (books(of).get(e.id) != e) return false;
+        BookEntity book = flying(of, e);
+        if (book != null) return book.mend(health);
+        BookNestBlockEntity nest = nest(of, e);
+        return nest != null && nest.mend((ServerLevel) nest.getLevel(), e.id, health);
     }
 
     private static boolean disowned(MinecraftServer of, UUID id) {
@@ -275,6 +316,7 @@ public final class BookLedger {
                 if (o.has("name")) e.name = o.get("name").getAsString();
                 e.ribbon = o.get("ribbon").getAsInt();
                 e.mode = BookEntity.Mode.of(o.get("mode").getAsString());
+                e.stance = BookEntity.Stance.of(o.has("stance") ? o.get("stance").getAsString() : "", o.get("mode").getAsString());
                 e.health = o.get("health").getAsFloat();
                 e.maxHealth = o.get("max_health").getAsFloat();
                 e.dimension = ResourceKey.create(Registries.DIMENSION, Compat.id(o.get("dimension").getAsString()));
@@ -288,6 +330,7 @@ public final class BookLedger {
                     e.carried = new LinkedHashMap<>();
                     for (var c : o.getAsJsonObject("carried").entrySet()) e.carried.put(c.getKey(), c.getValue().getAsInt());
                 }
+                if (o.has("armor")) e.armor = o.get("armor").getAsString();
                 // Dead books the first menu (0.18) put back by mistake.
                 if (e.health > 0) BOOKS.put(e.id, e);
                 else dirty = true;
@@ -309,6 +352,7 @@ public final class BookLedger {
             if (e.name != null) o.addProperty("name", e.name);
             o.addProperty("ribbon", e.ribbon);
             o.addProperty("mode", e.mode.name());
+            o.addProperty("stance", e.stance.name());
             o.addProperty("health", e.health);
             o.addProperty("max_health", e.maxHealth);
             o.addProperty("dimension", e.dimension.identifier().toString());
@@ -321,6 +365,7 @@ public final class BookLedger {
                 o.addProperty("ability_level", e.abilityLevel);
             }
             if (!e.carried.isEmpty()) o.add("carried", GSON.toJsonTree(e.carried));
+            if (e.armor != null) o.addProperty("armor", e.armor);
             list.add(o);
         }
         for (UUID id : DISOWNED) {

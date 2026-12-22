@@ -15,11 +15,11 @@ Supports Minecraft 1.20.1, 1.21.1 and the latest version (26.4), but is mainly t
 
 - **Five levels** in five zones, linked by stairs, spiral towers, galleries and big openings. The only light is the odd lantern, so bring torches
 - **Loot to find**: chests, lecterns, chiseled bookshelves and rare enchanting rooms
-- **Flying books** nest in bookshelves and leave you alone, like bees, until you break a shelf near them. Claim them with a **book staff** and they follow you, guard your base or stay home
+- **Flying books** nest in bookshelves and leave you alone, like bees, until you break a shelf near them. Claim them with a **book staff** and they follow you or guard your base
 - **The Archivist** comes out of the shelves when you break them, and crawls after you through gaps you thought were safe
 - **Living lanterns:** some lanterns are monsters asleep. The **Chainwarden** drops from an iron one and drags you back on its chain; the **Marionette** hangs from a copper one, and hauls you up to the ceiling to throw you down; the **Soulwick** slips out of a soul lantern by itself and roams, through the bookshelves, unseen until it is close
+- **Five enchantments** found only in the library: Withering, Venom, Frostbite and, for flying books, Thick Pages and Fresh Ink
 - **The book bed** (26.4): the only bed that works in there. Craft it from 3 books over 3 planks and use it to set your spawn inside; anywhere else it explodes
-- **Four enchantments** found only in the library: Withering, Venom, Frostbite and Awakening
 
 Every mob, enchantment and drop, with the odds, is on the **[wiki](https://minecraft-mods.chickensplash.dpdns.org/bookrooms/wiki/)**.
 

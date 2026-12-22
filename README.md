@@ -37,7 +37,7 @@ Everything else, with the figures, is on the **[wiki](https://minecraft-mods.chi
 
 ## Install
 
-Each release has a jar for each Minecraft version and loader: pick the one for yours and put it in the `mods/` folder of the server and of every client.
+New versions are for Minecraft 26.4. On 1.21.1 and 1.20.1 the newest is [0.20.0](https://github.com/ChickenSplash/bookrooms/releases/tag/v0.20.0), without what came after it (flying books as items, book armour, the book bed). Pick the jar for your Minecraft version and loader and put it in the `mods/` folder of the server and of every client.
 
 | Minecraft | Fabric (with [Fabric API](https://modrinth.com/mod/fabric-api), Loader 0.16+) | NeoForge | Forge |
 | --- | --- | --- | --- |
@@ -47,7 +47,7 @@ Each release has a jar for each Minecraft version and loader: pick the one for y
 
 On 1.21.1 and 1.20.1, which have no copper lanterns, the library hangs plain lanterns where it would hang copper ones (the Marionettes are still there), and portals are lit with a plain or soul lantern. See [On Minecraft 1.21.1 and 1.20.1](https://minecraft-mods.chickensplash.dpdns.org/bookrooms/wiki/#on-older-minecraft).
 
-The older versions are supported, but the mod is mainly tested on the latest (26.4).
+The newer features will come to the older versions together, later on.
 
 ## Removing it
 

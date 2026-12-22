@@ -1,6 +1,6 @@
 **An endless, dark library in a new dimension.** Build a bookshelf frame, hang a lantern in it, and step through into five levels of bookshelf corridors, lit only by the odd lantern.
 
-Supports Minecraft 1.20.1, 1.21.1 and the latest version (26.4), but is mainly tested on the latest version.
+New versions are for Minecraft 26.4. On 1.21.1 and 1.20.1 the newest is 0.20.0: flying books as items, book armour and the book bed aren't in it yet.
 
 ![A lantern-lit room of bookshelves with a dark corridor beyond](https://raw.githubusercontent.com/ChickenSplash/bookrooms/main/showcase/shots/room.webp)
 
@@ -15,7 +15,7 @@ Supports Minecraft 1.20.1, 1.21.1 and the latest version (26.4), but is mainly t
 
 - **Five levels** in five zones, linked by stairs, spiral towers, galleries and big openings. The only light is the odd lantern, so bring torches
 - **Loot to find**: chests, lecterns, chiseled bookshelves and rare enchanting rooms
-- **Flying books** nest in bookshelves and leave you alone, like bees, until you break a shelf near them. Claim them with a **book staff** and they follow you or guard your base
+- **Flying books** nest in bookshelves and leave you alone, like bees, until you break a shelf near them. Claim them with a **book staff** and they follow you or guard your base. Craft your own, enchant them and dress them in armour
 - **The Archivist** comes out of the shelves when you break them, and crawls after you through gaps you thought were safe
 - **Living lanterns:** some lanterns are monsters asleep. The **Chainwarden** drops from an iron one and drags you back on its chain; the **Marionette** hangs from a copper one, and hauls you up to the ceiling to throw you down; the **Soulwick** slips out of a soul lantern by itself and roams, through the bookshelves, unseen until it is close
 - **Five enchantments** found only in the library: Withering, Venom, Frostbite and, for flying books, Thick Pages and Fresh Ink
